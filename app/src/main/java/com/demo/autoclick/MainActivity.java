@@ -90,6 +90,10 @@ public class MainActivity extends Activity {
     // -1 表示仅刷新状态。只有用户点击一键申请后，才逐项推进本轮授权。
     private int nextPermission = -1;
     private boolean waitingForNotification;
+    // ColorOS 耗电管理没有可读取的授权结果，离开首页后需等用户返回并明确确认。
+    private PermRow fullBackgroundRow;
+    private boolean waitingForBackgroundCheck;
+    private AlertDialog backgroundCheckDialog;
     private boolean activityResumed;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -127,6 +131,7 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null) {
             nextPermission = savedInstanceState.getInt("nextPermission", -1);
             waitingForNotification = savedInstanceState.getBoolean("waitingForNotification");
+            waitingForBackgroundCheck = savedInstanceState.getBoolean("waitingForBackgroundCheck");
         }
         loadConfig();
         bindActions();
@@ -1113,7 +1118,7 @@ public class MainActivity extends Activity {
         addPermRow("定时触发", v -> openExactAlarmSettings());
         addPermRow("后台打开应用", v -> openOverlaySettings());
         addPermRow("自动点击与熄屏", v -> openAccessibilitySettings());
-        addPermRow("后台保活", v -> openBatterySettings());
+        addPermRow("忽略电池优化", v -> openBatterySettings());
         addPermRow("执行通知", v -> requestNotificationPermission());
         addPermRow("锁屏", v -> toast("请到 设置 → 锁屏，把锁屏方式改成「无」"));
         if (Build.VERSION.SDK_INT >= 34) {
@@ -1121,10 +1126,31 @@ public class MainActivity extends Activity {
                     Uri.parse("package:" + getPackageName())), "无法打开全屏通知设置"));
         }
         if ("OnePlus".equalsIgnoreCase(Build.MANUFACTURER) || "OPPO".equalsIgnoreCase(Build.MANUFACTURER)) {
+            // 本机的耗电行为控制页未对普通应用导出，从本应用详情进入「耗电管理」。
+            addPermRow("允许完全后台行为", v -> {
+                if (waitingForBackgroundCheck) {
+                    return;
+                }
+                try {
+                    Toast.makeText(this, "请点「耗电管理」，开启「允许完全后台行为」后返回", Toast.LENGTH_LONG).show();
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + getPackageName())));
+                    waitingForBackgroundCheck = true;
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    LogBuffer.e("STAGE=OPEN_BACKGROUND_SETTINGS_FAILED", e);
+                    toast("无法打开应用详情，请在系统设置中核对耗电管理");
+                    // 批量申请已推进到下一项，启动失败时不会收到返回事件。
+                    if (nextPermission >= 0) {
+                        refreshPerms();
+                    }
+                }
+            });
+            fullBackgroundRow = permRows.get(permRows.size() - 1);
+
             // 系统撤销跳转许可后，可直接重试当前目标，不重复发起前面的授权。
             addPermRow("目标应用跳转", v -> {
                 if (nextPermission < 0) {
-                    nextPermission = 7;
+                    nextPermission = 8;
                     refreshPerms();
                 }
             });
@@ -1215,6 +1241,15 @@ public class MainActivity extends Activity {
             setPermState(permRows.get(6), fullScreen);
         }
 
+        // 本地记录仅代表用户确认过，和 Android 电池优化白名单、目标应用跳转记录相互独立。
+        boolean backgroundConfirmed = false;
+        if (fullBackgroundRow != null) {
+            backgroundConfirmed = getSharedPreferences(Config.PREFS, MODE_PRIVATE).getBoolean("confirmed_full_background", false);
+            fullBackgroundRow.dot.setBackgroundResource(backgroundConfirmed ? R.drawable.bg_dot_on : R.drawable.bg_dot_off);
+            fullBackgroundRow.state.setText(backgroundConfirmed ? "已确认" : "待确认");
+            fullBackgroundRow.state.setTextColor(backgroundConfirmed ? getColor(R.color.ok) : 0xFFB45309);
+        }
+
         // 收起时概括已检测的系统权限。厂商跳转许可仍需用户在实际跳转时核对。
         boolean xiaomi = "Xiaomi".equalsIgnoreCase(Build.MANUFACTURER)
                 || "Redmi".equalsIgnoreCase(Build.BRAND) || "POCO".equalsIgnoreCase(Build.BRAND);
@@ -1224,12 +1259,36 @@ public class MainActivity extends Activity {
         if (!exact || !overlay || !a11y || !battery || !notif || !fullScreen || popupBlocked || lockBlocked) {
             tvPermissionSummary.setText("待授权");
             tvPermissionSummary.setTextColor(0xFFB45309);
+        } else if (fullBackgroundRow != null && !backgroundConfirmed) {
+            tvPermissionSummary.setText("待确认");
+            tvPermissionSummary.setTextColor(0xFFB45309);
         } else if (secure) {
             tvPermissionSummary.setText("有安全锁");
             tvPermissionSummary.setTextColor(0xFFB45309);
         } else {
-            tvPermissionSummary.setText("已开启");
+            tvPermissionSummary.setText(fullBackgroundRow == null ? "已开启" : "已确认");
             tvPermissionSummary.setTextColor(getColor(R.color.ok));
+        }
+
+        // 单独核对和一键申请共用确认框。返回首页本身不代表开启，弹窗关闭后才继续本轮。
+        if (waitingForBackgroundCheck) {
+            if (activityResumed && backgroundCheckDialog == null) {
+                backgroundCheckDialog = new AlertDialog.Builder(this)
+                        .setTitle("确认后台运行设置")
+                        .setMessage("「耗电管理」中的「允许完全后台行为」是否已开启？\n\n"
+                                + "确认后，一键申请将跳过此项。系统设置变更后，可在权限管理中重新核对。")
+                        .setPositiveButton("已开启", (dialog, which) -> getSharedPreferences(Config.PREFS, MODE_PRIVATE)
+                                .edit().putBoolean("confirmed_full_background", true).apply())
+                        .setNegativeButton("暂未开启", (dialog, which) -> getSharedPreferences(Config.PREFS, MODE_PRIVATE)
+                                .edit().remove("confirmed_full_background").apply())
+                        .setOnDismissListener(dialog -> {
+                            backgroundCheckDialog = null;
+                            waitingForBackgroundCheck = false;
+                            refreshPerms();
+                        })
+                        .show();
+            }
+            return;
         }
 
         // 系统可能先回调通知结果，也可能先恢复首页。两个条件都满足时才打开下一页。
@@ -1278,6 +1337,13 @@ public class MainActivity extends Activity {
             toast("无法打开小米权限设置，请手动核对");
         }
 
+        // 在系统权限之后、试打开目标之前核对。先推进进度，未开启或取消时本轮不再重复跳转。
+        if (nextPermission <= 6 && fullBackgroundRow != null && !backgroundConfirmed) {
+            nextPermission = 7;
+            fullBackgroundRow.row.callOnClick();
+            return;
+        }
+
         // 一加和 OPPO 的跨应用确认由系统在实际跳转时决定，不能从普通权限列表判断。
         List<String> missing = new ArrayList<>();
         String previewMessage = "";
@@ -1285,16 +1351,16 @@ public class MainActivity extends Activity {
         if ("OnePlus".equalsIgnoreCase(Build.MANUFACTURER) || "OPPO".equalsIgnoreCase(Build.MANUFACTURER)) {
             String pkg = Config.targetPackage(this);
             String act = Config.targetActivity(this);
-            // 只记住用户确认过的包名和启动入口。第 7 步由手动重试进入，直接重新试打开。
+            // 只记住用户确认过的包名和启动入口。第 8 步由手动重试进入，直接重新试打开。
             String previewKey = "confirmed_preview:" + pkg + "/" + act;
-            if (nextPermission == 8) {
+            if (nextPermission == 9) {
                 // 取消、单次打开和始终允许都会返回首页，只有用户明确确认后才能跳过以后的试打开。
                 pendingPreviewKey = previewKey;
                 previewMessage = "如果「" + tvAppName.getText() + "」已直接打开或你已选「始终允许打开」，点「确定」记住此目标。"
                         + "如果取消了跳转或只选了「打开」，请点「暂不记住」。";
             } else if (pkg.isEmpty() || getPackageName().equals(pkg)) {
                 previewMessage = "请先在首页点「更换」选择外部应用，再点「一键申请全部权限」。";
-            } else if (nextPermission < 7 && getSharedPreferences(Config.PREFS, MODE_PRIVATE).getBoolean(previewKey, false)) {
+            } else if (nextPermission < 8 && getSharedPreferences(Config.PREFS, MODE_PRIVATE).getBoolean(previewKey, false)) {
                 previewMessage = "已跳过你确认过的「" + tvAppName.getText() + "」。如需重试，请点「目标应用跳转」。";
             } else if (WakeupService.isRunning()) {
                 missing.add("目标应用跳转");
@@ -1314,7 +1380,7 @@ public class MainActivity extends Activity {
                     } else {
                         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
                         // 离开首页前推进进度，复用已有的状态保存机制，防止返回或重建时重复打开。
-                        nextPermission = 8;
+                        nextPermission = 9;
                         toast("如弹出跳转确认，请选「始终允许打开」，再返回本应用");
                         startActivity(intent);
                         LogBuffer.i("STAGE=TARGET_PREVIEW_REQUESTED pkg=" + pkg);
@@ -1341,6 +1407,9 @@ public class MainActivity extends Activity {
         }
         if (!battery) {
             missing.add("忽略电池优化");
+        }
+        if (fullBackgroundRow != null && !backgroundConfirmed) {
+            missing.add("允许完全后台行为");
         }
         if (!fullScreen) {
             missing.add("全屏通知");
@@ -1492,6 +1561,7 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(outState);
         outState.putInt("nextPermission", nextPermission);
         outState.putBoolean("waitingForNotification", waitingForNotification);
+        outState.putBoolean("waitingForBackgroundCheck", waitingForBackgroundCheck);
     }
 
     @Override
