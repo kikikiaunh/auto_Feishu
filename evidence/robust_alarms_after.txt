@@ -1,0 +1,1151 @@
+﻿Current Alarm Manager state:
+  Settings:
+    version=1 
+    min_futurity=+5s0ms
+    min_interval=+1m0s0ms
+    max_interval=+365d0h0m0s0ms
+    min_window=+10m0s0ms
+    listener_timeout=+5s0ms
+    allow_while_idle_quota=72 
+    allow_while_idle_window=+1h0m0s0ms
+    allow_while_idle_compat_quota=7 
+    allow_while_idle_compat_window=+1h0m0s0ms
+    allow_while_idle_whitelist_duration=+10s0ms
+    max_alarms_per_uid=500 
+    app_standby_window=+1h0m0s0ms
+    standby_quota_active=720 
+    standby_quota_working=10 
+    standby_quota_frequent=2 
+    standby_quota_rare=1 
+    standby_quota_never=0 
+    standby_quota_restricted=1 
+    app_standby_restricted_window=+1d0h0m0s0ms
+    time_tick_allowed_while_idle=true 
+    priority_alarm_delay=+1m0s0ms
+    exact_alarm_deny_list=[] 
+    min_device_idle_fuzz=+2m0s0ms
+    max_device_idle_fuzz=+15m0s0ms
+    kill_on_schedule_exact_alarm_revoked=true 
+    enable_tare=ENABLED_MODE_OFF 
+    temporary_quota_bump=0 
+    delay_nonwakeup_alarms_while_screen_off=true 
+    cached_listener_removal_delay=+10s0ms
+  
+  App Standby Parole: true
+  
+  Current AppStateTracker State:
+    Force all apps standby: false
+    Small Battery Device: false
+    Force all apps standby for small battery device: false
+    Plugged In: true
+    Active uids: [u0a70 u0a103 u0a104 u0a106 u0a115 u0a120 u0a122 u0a128 u0a132 u0a162 u0a164 u0a167 u0a168 u0a176 u0a177 u0a214 u0a220 u0a232 u999a120]
+    Except-idle + user exemption list appids: [1001, 2000, 6102, 10071, 10074, 10075, 10078, 10085, 10111, 10115, 10116, 10120, 10126, 10127, 10128, 10132, 10144, 10151, 10152, 10153, 10154, 10155, 10162, 10164, 10166, 10174, 10176, 10177, 10183, 10184, 10224, 10232, 10235, 10249, 10251, 10263, 10264, 10267, 10271, 10272]
+    User exemption list appids: [1001, 10115, 10116, 10126, 10128, 10132, 10144, 10151, 10152, 10153, 10154, 10155, 10162, 10164, 10166, 10176, 10177, 10183, 10224, 10232, 10235, 10249, 10251, 10263, 10264, 10267, 10271, 10272]
+    Temp exemption list appids: []
+    Exempted bucket packages:
+      User 0
+        com.mediatek.ims
+        com.android.providers.telephony
+        com.android.dynsystem
+        com.miui.powerkeeper
+        com.unionpay.tsmservice.mi
+        com.miui.qr
+        com.android.providers.calendar
+        com.miui.contentcatcher
+        com.mediatek.telephony
+        com.milink.service
+        com.miui.dmregservice
+        com.mediatek.location.lppe.main
+        com.xiaomi.account
+        com.bsp.catchlog
+        miui.systemui.plugin
+        com.xiaomi.mi_connect_service
+        com.android.updater
+        com.xiaomi.gamecenter.sdk.service
+        com.miui.gallery
+        com.android.mms.service
+        com.android.providers.downloads
+        com.miui.securitycenter
+        com.mediatek.omacp
+        com.miui.thirdappassistant
+        com.miui.systemAdSolution
+        com.xiaomi.aiasst.vision
+        com.miui.tsmclient
+        com.baidu.input_mi
+        com.xiaomi.trustservice
+        com.android.vending
+        com.android.networkstack
+        com.miui.backup
+        com.miui.notification
+        com.miui.micloudsync
+        com.xiaomi.barrage
+        com.tencent.mm
+        com.miui.daemon
+        com.xiaomi.migameservice
+        android
+        com.miui.huanji
+        com.miui.vsimcore
+        com.miui.securitycore
+        com.miui.uireporter
+        com.android.mms
+        com.android.nfc
+        com.android.ons
+        com.android.stk
+        com.xiaomi.registration
+        com.xiaomi.touchservice
+        com.miui.player
+        com.android.provision
+        com.mediatek.smartratswitch.service
+        com.miui.aod
+        com.miui.cit
+        com.android.providers.settings
+        com.xiaomi.location.fused
+        com.miui.bugreport
+        com.android.se
+        com.android.inputdevices
+        com.mediatek
+        com.miui.cloudbackup
+        com.android.cellbroadcastreceiver
+        com.android.server.telecom
+        com.android.cellbroadcastservice
+        com.android.keychain
+        com.xiaomi.aicr
+        com.xiaomi.xmsf
+        com.google.android.gms
+        com.miui.freeform
+        com.tencent.mobileqq
+        com.android.localtransport
+        com.xiaomi.finddevice
+        com.android.proxyhandler
+        com.xiaomi.joyose
+        com.iflytek.inputmethod.miui
+        com.miui.wmsvc
+        com.xiaomi.market
+        com.xiaomi.misettings
+        com.xiaomi.mirror
+        com.miui.cloudservice
+        com.android.networkstack.tethering
+        com.mediatek.atci.service
+        com.mediatek.capctrl.service
+        com.xiaomi.gnss.polaris
+        com.miui.audiomonitor
+        com.xiaomi.otrpbroker
+        com.sohu.inputmethod.sogou.xiaomi
+        com.miui.touchassistant
+        com.xiaomi.mtb
+        com.mediatek.voicecommand
+        com.trustonic.teeservice
+        com.xiaomi.bluetooth
+        com.xiaomi.metoknlp
+        com.miui.cleanmaster
+        com.miui.analytics
+        com.android.settings
+        com.miui.weather2
+        com.modemdebug
+        com.miui.misightservice
+        com.android.email
+        com.miui.voiceassist
+        com.android.phone
+        com.android.shell
+        com.android.wallpaperbackup
+        com.android.emergency
+        com.miui.greenguard
+        com.android.location.fused
+        com.android.deskclock
+        com.android.systemui
+        com.android.thememanager
+        com.lbe.security.miui
+        com.android.bluetooth
+        com.android.providers.contacts
+        com.android.devicelockcontroller
+        com.mediatek.gbaservice
+        com.miui.core
+        com.miui.face
+        com.miui.home
+        com.wapi.wapicertmanager
+        com.xiaomi.aiasst.service
+        com.xiaomi.digitalkey
+      User 999
+        com.miui.contentcatcher
+        com.xiaomi.gamecenter.sdk.service
+        com.tencent.mm
+        android
+        com.miui.securitycore
+        com.android.nfc
+        com.android.server.telecom
+        com.android.keychain
+        com.google.android.gms
+        com.miui.analytics
+        com.android.phone
+    
+    Restricted packages:
+      u0a276 com.quark.browser
+      u0a230 com.google.android.youtube
+      u0a344 com.tencent.tmgp.dfm
+      u0a233 com.xiaomi.vipaccount
+      u0a343 com.tencent.tmgp.sgame
+      u0a270 com.alicloud.databox
+      u0a282 com.edifier.edifierconnect
+      u0a274 com.pharos.pro
+      u0a278 air.tv.douyu.android
+      u0a292 cn.com.langeasy.LangEasyLexis
+      u0a273 com.ljh.lingjiehui
+      u0a232 com.demo.autoclick
+      u0a325 com.phoenix.read
+      u0a284 com.aliyun.tongyi
+      u0a329 com.gwaihir.palantir
+      u0a263 com.baidu.input_mi
+      u0a300 com.google.ar.core
+      u0a226 com.xiaomi.mibrain.speech
+      u0a287 com.miui.vipservice
+      u0a333 wifi.pojie
+      u0a290 com.duowan.kiwi
+      u0a280 com.xunlei.downloadprovider
+      u0a297 xnj.lazydog.btcontroller
+      u0a336 com.a7m3p9xv.t6qk2z8.app
+      u0a277 com.oray.sunlogin
+      u0a238 cn.wps.moffice_eng.xiaomi.lite
+      u0a279 com.deepseek.chat
+      u0a281 net.easyconn.carman
+      u0a235 com.miui.player
+      u0a289 bin.mt.plus
+      u0a298 com.jiyw.integrated64shell
+      u0a310 top.fumiama.copymanga
+      u0a285 com.mansou.cimoc.qdb2
+      u0a288 com.zbx.ct.tvzhibohd
+      u0a299 com.dxmusic.am
+      u0a341 com.bianda.jian
+      u0a291 com.tencent.qqlive
+      u0a296 com.newsuper.download
+      u0a293 com.tencent.mtt
+      u0a337 com.sausage.download.plugin
+      u0a146 com.android.fileexplorer
+      u0a228 com.wifi.masterkey.lite
+      u0a294 com.shenyaocn.android.EasyTCP
+      u0a311 com.xiaomi.minigame
+      u0a227 com.mipay.wallet
+      u0a334 com.aurora.aurora_flutter
+      u0a307 com.youdao.dict
+      u0a295 com.kingsoft
+      u0a301 com.shanbay.news
+      u0a303 com.UCMobile
+      u0a302 com.ovelin.guitartuna
+      u0a229 com.ss.android.ugc.aweme
+      u0a326 com.baidu.input
+      u0a234 com.ss.android.lark
+      u0a304 com.jiaohua_browser
+      u0a305 hello.litiaotiao.app
+      u0a264 com.iflytek.inputmethod.miui
+      u0a319 com.baidu.carlife
+      u0a306 com.wangc.bill
+      u0a308 com.xjs.ehviewer
+      u0a335 app.hiddify.com
+      u0a327 com.szlangpai.hdcardvr
+      u0a314 com.google.android.apps.translate
+      u0a225 com.tencent.lolm
+      u0a330 com.cmcc.cmvideo
+      u0a313 com.zidongdianji
+      u0a312 com.lazyxue
+      u0a240 com.miui.mediaeditor
+      u0a331 com.kmxs.reader
+      u0a124 com.miui.yellowpage
+      u0a316 org.zwanoo.android.speedtest.china
+      u0a339 com.vmos.pro
+      u0a315 com.picacomic.fregata
+      u0a317 org.chromium.webapk.a27f165f53388a8e1_v2
+      u0a247 com.smile.gifmaker
+      u0a318 com.ikf.earphone
+      u0a320 com.baidu.netdisk
+      u0a237 com.miui.newmidrive
+      u0a323 com.ss.android.yumme.video
+      u0a338 com.netease.cloudmusic
+      u0a262 tv.danmaku.bili
+      u0a322 com.github.metacubex.clash.meta
+      u0a340 xy.mh.yumi
+      u0a321 cn.wps.moffice_eng
+      u0a324 com.greenpoint.android.mc10086.activity
+    Stats:
+      UID_FG_STATE_CHANGED: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms
+      UID_ACTIVE_STATE_CHANGED: count=135, total=112.8ms, avg=0.836ms, max calls/s=27 max dur/s=100.0ms max time=100.0ms
+      RUN_ANY_CHANGED: count=174, total=225.2ms, avg=1.295ms, max calls/s=87 max dur/s=120.8ms max time=23.3ms
+      ALL_UNEXEMPTED: count=1, total=0.4ms, avg=0.447ms, max calls/s=0 max dur/s=0.0ms max time=0.4ms
+      ALL_EXEMPTION_LIST_CHANGED: count=1, total=8.0ms, avg=8.009ms, max calls/s=0 max dur/s=0.0ms max time=8.0ms
+      TEMP_EXEMPTION_LIST_CHANGED: count=98, total=65.8ms, avg=0.671ms, max calls/s=30 max dur/s=39.6ms max time=31.7ms
+      EXEMPTED_BUCKET_CHANGED: count=6, total=3.3ms, avg=0.546ms, max calls/s=1 max dur/s=1.5ms max time=1.5ms
+      FORCE_ALL_CHANGED: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms
+      IS_UID_ACTIVE_CACHED: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms
+      IS_UID_ACTIVE_RAW: count=2, total=11.8ms, avg=5.887ms, max calls/s=1 max dur/s=11.7ms max time=11.7ms
+  
+  nowRTC=1794037407097=2026-11-07 15:43:27.097 nowELAPSED=624797
+  mLastTimeChangeClockTime=0=1970-01-01 08:00:00.000
+  mLastTimeChangeRealtime=0
+  mLastTickReceived=2026-11-07 15:43:02.303
+  mLastTickSet=2026-11-07 15:43:02.303
+  
+  Recent TIME_TICK history:
+    2026-11-07 15:43:02.302
+    2026-11-07 15:42:46.996
+    2026-11-07 15:39:33.924
+    2026-11-07 15:37:08.044
+    2026-11-07 15:36:47.076
+    2026-11-07 15:35:20.743
+    2026-11-07 15:34:00.001
+    -
+    -
+    -
+  
+  RuntimeStarted=2026-11-07 15:33:13.715
+  Runtime uptime (elapsed): +10m13s382ms
+  Runtime uptime (uptime): +10m13s382ms
+  
+  Time since non-interactive: +7m40s357ms
+  Max wakeup delay: +15m0s0ms
+  Time since last dispatch: +24s795ms
+  Next non-wakeup delivery time: +22m2s904ms
+  Next non-wakeup alarm: +32s903ms = 657700 = 2026-11-07 15:44:00.000
+    set at -16s659ms
+  Next wakeup alarm: +53s995ms = 678792 = 2026-11-07 15:44:21.092
+    set at -16s659ms
+  Next kernel non-wakeup alarm: +32s901ms
+  Next kernel wakeup alarm: +53s993ms
+  Last wakeup: -24s795ms = 600002
+  Last trigger: -24s795ms = 600002
+  Num time change events: 0
+  
+  App ids requesting SCHEDULE_EXACT_ALARM: {1000, 1001, 1027, 2000, 6100, 6110, 10070, 10090, 10115, 10116, 10126, 10127, 10149, 10152, 10155, 10176, 10225, 10227, 10232, 10233, 10235, 10236, 10243, 10251, 10252, 10262, 10271, 10277, 10278, 10284, 10286, 10288, 10290, 10291, 10292, 10320, 10321, 10324, 10326, 10332, 10338, 10343, 10344}
+  
+  Last OP_SCHEDULE_EXACT_ALARM: [1000:default, 1001:default, 1027:default, 2000:default, 6100:default, 6110:default, u0a70:default, u0a90:default, u0a115:default, u0a116:default, u0a126:default, u0a127:default, u0a149:default, u0a152:default, u0a155:default, u0a176:default, u0a225:default, u0a227:default, u0a232:allow, u0a233:default, u0a235:default, u0a236:default, u0a243:default, u0a251:default, u0a252:default, u0a262:default, u0a271:default, u0a277:default, u0a278:default, u0a284:default, u0a286:default, u0a288:default, u0a290:default, u0a291:default, u0a292:default, u0a320:default, u0a321:default, u0a324:default, u0a326:default, u0a332:default, u0a338:default, u0a343:default, u0a344:default, u999s1000:default, u999s1001:default, u999s1027:default, u999a70:default, u999a126:default]
+  
+  Next alarm clock information: 
+    user:0 pendingSend:false time:1794066600000 = 2026-11-07 23:50:00.000 = +8h6m32s903ms
+  
+  92 pending alarms: 
+    ELAPSED_WAKEUP #1: Alarm{deb7270 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 2 origWhen 618792 whenElapsed 618792 android}
+      tag=*walarm*:DeviceIdleController.motion
+      type=ELAPSED_WAKEUP origWhen=-6s5ms window=+1m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=-6s5ms app_standby=-10m4s63ms device_idle=-- battery_saver=-- tare=-10m6s4ms power_pending=--
+      whenElapsed=-6s5ms maxWhenElapsed=+53s995ms
+      listener=android.app.AlarmManager$ListenerWrapper@cbe09e9
+    ELAPSED #2: Alarm{725666e uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 3 origWhen 657700 whenElapsed 657700 android}
+      tag=*alarm*:TIME_TICK
+      type=ELAPSED origWhen=+32s903ms window=0 exactAllowReason=allow-listed repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+32s903ms app_standby=-24s794ms device_idle=-- battery_saver=-- tare=-24s794ms power_pending=--
+      whenElapsed=+32s903ms maxWhenElapsed=+32s903ms
+      listener=com.android.server.alarm.AlarmManagerService$3@736510f
+    ELAPSED #3: Alarm{f6d459c uId =1000 creatorUid =1000 packageName =com.miui.powerkeeper sourcePackage =com.miui.powerkeeper operation =PendingIntent{d7b8e35: PendingIntentRecord{4ede2ca com.miui.powerkeeper startService}} type 3 origWhen 639787 whenElapsed 911374 com.miui.powerkeeper}
+      tag=*alarm*:miui.intent.action.powerkeeper_alarm
+      type=ELAPSED origWhen=+14s990ms window=0 repeatInterval=300000 count=0 flags=0x8
+      policyWhenElapsed: requester=+4m46s577ms app_standby=-1m5s99ms device_idle=-- battery_saver=-- tare=-1m5s99ms power_pending=--
+      whenElapsed=+4m46s577ms maxWhenElapsed=+4m46s577ms
+      operation=PendingIntent{d7b8e35: PendingIntentRecord{4ede2ca com.miui.powerkeeper startService}}
+    ELAPSED #4: Alarm{f645ba5 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =PendingIntent{8457b7a: PendingIntentRecord{b90ef2b android broadcastIntent}} type 3 origWhen 917254 whenElapsed 917254 android}
+      tag=*alarm*:android.net.wifi.24htimeup
+      type=ELAPSED origWhen=+4m52s457ms window=+18h0m0s0ms repeatInterval=86400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+4m52s457ms app_standby=-10m4s63ms device_idle=-- battery_saver=-- tare=-10m7s543ms power_pending=--
+      whenElapsed=+4m52s457ms maxWhenElapsed=+18h4m52s457ms
+      operation=PendingIntent{8457b7a: PendingIntentRecord{b90ef2b android broadcastIntent}}
+    RTC #5: Alarm{bd71f88 uId =1000 creatorUid =1000 packageName =com.miui.securitycenter sourcePackage =com.miui.securitycenter operation =PendingIntent{1640d21: PendingIntentRecord{c1fd546 com.miui.securitycenter startService}} type 1 origWhen 1794037715671 whenElapsed 933371 com.miui.securitycenter}
+      tag=*alarm*:com.miui.powercenter.action.BATTERYHISTORY_CHECKRESET
+      type=RTC origWhen=2026-11-07 15:48:35.671 window=+11m15s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+5m8s574ms app_standby=-9m51s426ms device_idle=-- battery_saver=-- tare=-9m51s426ms power_pending=--
+      whenElapsed=+5m8s574ms maxWhenElapsed=+16m23s574ms
+      operation=PendingIntent{1640d21: PendingIntentRecord{c1fd546 com.miui.securitycenter startService}}
+    ELAPSED #6: Alarm{6ad5307 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 3 origWhen 935356 whenElapsed 935356 android}
+      tag=*alarm*:*CountQuotaTracker.cleanup*
+      type=ELAPSED origWhen=+5m10s559ms window=+11m15s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+5m10s559ms app_standby=-9m49s437ms device_idle=-- battery_saver=-- tare=-9m49s437ms power_pending=--
+      whenElapsed=+5m10s559ms maxWhenElapsed=+16m25s559ms
+      listener=android.app.AlarmManager$ListenerWrapper@582ac34
+    ELAPSED #7: Alarm{d535a5d uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 3 origWhen 1035487 whenElapsed 1035487 android}
+      tag=*alarm*:*job.delay*
+      type=ELAPSED origWhen=+6m50s690ms window=+5m38s70ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+6m50s690ms app_standby=-40s71ms device_idle=-- battery_saver=-- tare=-40s71ms power_pending=--
+      whenElapsed=+6m50s690ms maxWhenElapsed=+12m28s760ms
+      listener=android.app.AlarmManager$ListenerWrapper@2f3ffd2
+    ELAPSED_WAKEUP #8: Alarm{84218a3 uId =10177 creatorUid =10177 packageName =com.xiaomi.xmsf sourcePackage =com.xiaomi.xmsf operation =PendingIntent{8b857a0: PendingIntentRecord{f4ad703 com.xiaomi.xmsf broadcastIntent}} type 2 origWhen 1200000 whenElapsed 1200000 com.xiaomi.xmsf}
+      tag=*walarm*:com.xiaomi.push.PING_TIMER
+      type=ELAPSED_WAKEUP origWhen=+9m35s203ms window=0 exactAllowReason=allow-listed repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+9m35s203ms app_standby=-24s768ms device_idle=-- battery_saver=-24s768ms tare=-24s768ms power_pending=--
+      whenElapsed=+9m35s203ms maxWhenElapsed=+9m35s203ms
+      operation=PendingIntent{8b857a0: PendingIntentRecord{f4ad703 com.xiaomi.xmsf broadcastIntent}}
+    ELAPSED #9: Alarm{6f03f59 uId =1000 creatorUid =1000 packageName =com.miui.misightservice sourcePackage =com.miui.misightservice operation =PendingIntent{f6e471e: PendingIntentRecord{40e686c com.miui.misightservice startService}} type 3 origWhen 1184923 whenElapsed 1211374 com.miui.misightservice}
+      tag=*alarm*:com.miui.misightservice/.MiSightManagerService
+      type=ELAPSED origWhen=+9m20s126ms window=+5m0s0ms repeatInterval=600000 count=0 flags=0x8
+      policyWhenElapsed: requester=+9m46s577ms app_standby=-39s874ms device_idle=-- battery_saver=-- tare=-39s874ms power_pending=--
+      whenElapsed=+9m46s577ms maxWhenElapsed=+14m46s577ms
+      operation=PendingIntent{f6e471e: PendingIntentRecord{40e686c com.miui.misightservice startService}}
+    ELAPSED #10: Alarm{ad39bff uId =1000 creatorUid =1000 packageName =com.miui.powerkeeper sourcePackage =com.miui.powerkeeper operation =PendingIntent{bdb4dcc: PendingIntentRecord{5dc7815 com.miui.powerkeeper broadcastIntent}} type 3 origWhen 1364391 whenElapsed 1364391 com.miui.powerkeeper}
+      tag=*alarm*:com.miui.powerkeeper.clean_app
+      type=ELAPSED origWhen=+12m19s594ms window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+12m19s594ms app_standby=-7m40s405ms device_idle=-- battery_saver=-- tare=-7m40s405ms power_pending=--
+      whenElapsed=+12m19s594ms maxWhenElapsed=+12m19s594ms
+      operation=PendingIntent{bdb4dcc: PendingIntentRecord{5dc7815 com.miui.powerkeeper broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED_WAKEUP #11: Alarm{b3b72a uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 2 origWhen 1456222 whenElapsed 1456222 android}
+      tag=*walarm*:*job.deadline*
+      type=ELAPSED_WAKEUP origWhen=+13m51s425ms window=+15m22s499ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+13m51s425ms app_standby=-6m38s573ms device_idle=-- battery_saver=-- tare=-6m38s573ms power_pending=--
+      whenElapsed=+13m51s425ms maxWhenElapsed=+29m13s924ms
+      listener=android.app.AlarmManager$ListenerWrapper@2cff91b
+    ELAPSED_WAKEUP #12: Alarm{6557ab8 uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{198091: PendingIntentRecord{12e1bf6 com.google.android.gms/com.google.android.gms.gcm broadcastIntent}} type 2 origWhen 1494679 whenElapsed 1494679 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms.gcm.HEARTBEAT_ALARM
+      type=ELAPSED_WAKEUP origWhen=+14m29s882ms window=0 exactAllowReason=allow-listed repeatInterval=0 count=0 flags=0x21
+      policyWhenElapsed: requester=+14m29s882ms app_standby=-9m34s370ms device_idle=-- battery_saver=-8m5s653ms tare=-9m50s117ms power_pending=--
+      whenElapsed=+14m29s882ms maxWhenElapsed=+14m29s882ms
+      operation=PendingIntent{198091: PendingIntentRecord{12e1bf6 com.google.android.gms/com.google.android.gms.gcm broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=-1, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=1, android:broadcast.flags=8}]
+    ELAPSED_WAKEUP #13: Alarm{36b0bf7 uId =1000 creatorUid =1000 packageName =com.miui.securitycenter sourcePackage =com.miui.securitycenter operation =PendingIntent{a438a64: PendingIntentRecord{4494cd com.miui.securitycenter startService}} type 2 origWhen 1653363 whenElapsed 1653363 com.miui.securitycenter}
+      tag=*walarm*:com.miui.powercenter.action.BATTERYHISTORY_RECORD
+      type=ELAPSED_WAKEUP origWhen=+17m8s566ms window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+17m8s566ms app_standby=-9m51s429ms device_idle=-- battery_saver=-- tare=-9m51s429ms power_pending=--
+      whenElapsed=+17m8s566ms maxWhenElapsed=+17m8s566ms
+      operation=PendingIntent{a438a64: PendingIntentRecord{4494cd com.miui.securitycenter startService}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED #14: Alarm{6180182 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =PendingIntent{53a7093: PendingIntentRecord{ce0e8d0 android broadcastIntent}} type 3 origWhen 1800000 whenElapsed 1800000 android}
+      tag=*alarm*:miui.intent.action.CHECK_TIME_UP
+      type=ELAPSED origWhen=+19m35s203ms window=+1h30m0s0ms repeatInterval=7200000 count=0 flags=0x8
+      policyWhenElapsed: requester=+19m35s203ms app_standby=-9m59s94ms device_idle=-- battery_saver=-- tare=-9m59s94ms power_pending=--
+      whenElapsed=+19m35s203ms maxWhenElapsed=+1h49m35s203ms
+      operation=PendingIntent{53a7093: PendingIntentRecord{ce0e8d0 android broadcastIntent}}
+    RTC #15: Alarm{392b0c9 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 1 origWhen 1794038598327 whenElapsed 1816027 android}
+      tag=*alarm*:upload_shortcut_status
+      type=RTC origWhen=2026-11-07 16:03:18.327 window=0 exactAllowReason=listener repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+19m51s230ms app_standby=-10m4s63ms device_idle=-- battery_saver=-- tare=-10m8s770ms power_pending=--
+      whenElapsed=+19m51s230ms maxWhenElapsed=+19m51s230ms
+      listener=android.app.AlarmManager$ListenerWrapper@bc8b3ce
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC #16: Alarm{a9182ef uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 1 origWhen 1794038600369 whenElapsed 1818070 android}
+      tag=*alarm*:upload_dark_mode_switch
+      type=RTC origWhen=2026-11-07 16:03:20.369 window=0 exactAllowReason=listener repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+19m53s273ms app_standby=-10m4s63ms device_idle=-- battery_saver=-- tare=-10m6s727ms power_pending=--
+      whenElapsed=+19m53s273ms maxWhenElapsed=+19m53s273ms
+      listener=android.app.AlarmManager$ListenerWrapper@9b3c1fc
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED #17: Alarm{b8c9085 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =PendingIntent{a69d700: PendingIntentRecord{892bb39 android broadcastIntent}} type 3 origWhen 1818102 whenElapsed 1818102 android}
+      tag=*alarm*:com.android.server.action.NETWORK_STATS_POLL
+      type=ELAPSED origWhen=+19m53s305ms window=+22m30s0ms repeatInterval=1800000 count=0 flags=0x8
+      policyWhenElapsed: requester=+19m53s305ms app_standby=-9m30s282ms device_idle=-- battery_saver=-- tare=-9m30s282ms power_pending=--
+      whenElapsed=+19m53s305ms maxWhenElapsed=+42m23s305ms
+      operation=PendingIntent{a69d700: PendingIntentRecord{892bb39 android broadcastIntent}}
+    RTC #18: Alarm{ac03eda uId =1000 creatorUid =1000 packageName =com.xiaomi.touchservice sourcePackage =com.xiaomi.touchservice operation =PendingIntent{d9d5f0b: PendingIntentRecord{c7901e8 com.xiaomi.touchservice broadcastIntent}} type 1 origWhen 1794038619732 whenElapsed 1837432 com.xiaomi.touchservice}
+      tag=*alarm*:com.xiaomi.touchservice/.TouchBootReceiver
+      type=RTC origWhen=2026-11-07 16:03:39.732 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+20m12s635ms app_standby=-9m47s359ms device_idle=-- battery_saver=-- tare=-9m47s359ms power_pending=--
+      whenElapsed=+20m12s635ms maxWhenElapsed=+20m12s635ms
+      operation=PendingIntent{d9d5f0b: PendingIntentRecord{c7901e8 com.xiaomi.touchservice broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED_WAKEUP #19: Alarm{f8ab001 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 2 origWhen 2024699 whenElapsed 2024699 android}
+      tag=*walarm*:JS idleness
+      type=ELAPSED_WAKEUP origWhen=+23m19s902ms window=+5m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+23m19s902ms app_standby=-7m40s98ms device_idle=-- battery_saver=-- tare=-7m40s98ms power_pending=--
+      whenElapsed=+23m19s902ms maxWhenElapsed=+28m19s902ms
+      listener=android.app.AlarmManager$ListenerWrapper@1736ea6
+    ELAPSED #20: Alarm{440e0e7 uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{dd05494: PendingIntentRecord{9f14b3d com.google.android.gms/com.google.android.gms.scheduler broadcastIntent}} type 3 origWhen 1874295 whenElapsed 2100000 com.google.android.gms}
+      tag=*alarm*:com.google.android.gms.gcm.ACTION_CHECK_QUEUE
+      type=ELAPSED origWhen=+20m49s498ms window=+15m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+24m35s203ms app_standby=-16s659ms device_idle=-- battery_saver=-16s659ms tare=-16s659ms power_pending=--
+      whenElapsed=+24m35s203ms maxWhenElapsed=+39m35s203ms
+      operation=PendingIntent{dd05494: PendingIntentRecord{9f14b3d com.google.android.gms/com.google.android.gms.scheduler broadcastIntent}}
+    RTC #21: Alarm{ed7cf32 uId =10132 creatorUid =10132 packageName =com.miui.analytics sourcePackage =com.miui.analytics operation =PendingIntent{5b0a483: PendingIntentRecord{ea82600 com.miui.analytics startService}} type 1 origWhen 1794040607754 whenElapsed 3825455 com.miui.analytics}
+      tag=*alarm*:com.miui.analytics/.internal.WakeupService
+      type=RTC origWhen=2026-11-07 16:36:47.754 window=+1h50m37s422ms repeatInterval=8849897 count=0 flags=0x8
+      policyWhenElapsed: requester=+53m20s658ms app_standby=-9m55s562ms device_idle=-- battery_saver=-8m5s653ms tare=-9m55s562ms power_pending=--
+      whenElapsed=+53m20s658ms maxWhenElapsed=+2h43m58s80ms
+      operation=PendingIntent{5b0a483: PendingIntentRecord{ea82600 com.miui.analytics startService}}
+    RTC #22: Alarm{d2c5e39 uId =99910132 creatorUid =99910132 packageName =com.miui.analytics sourcePackage =com.miui.analytics operation =PendingIntent{9afac7e: PendingIntentRecord{dcf05df com.miui.analytics startService}} type 1 origWhen 1794042059924 whenElapsed 5277624 com.miui.analytics}
+      tag=*alarm*:com.miui.analytics/.internal.WakeupService
+      type=RTC origWhen=2026-11-07 17:00:59.924 window=+2h3m22s467ms repeatInterval=9869956 count=0 flags=0x8
+      policyWhenElapsed: requester=+1h17m32s827ms app_standby=-9m40s986ms device_idle=-- battery_saver=-8m5s653ms tare=-9m40s986ms power_pending=--
+      whenElapsed=+1h17m32s827ms maxWhenElapsed=+3h20m55s294ms
+      operation=PendingIntent{9afac7e: PendingIntentRecord{dcf05df com.miui.analytics startService}}
+    RTC_WAKEUP #23: Alarm{e69a22c uId =1000 creatorUid =1000 packageName =com.miui.powerkeeper sourcePackage =com.miui.powerkeeper operation =PendingIntent{c6ba4f5: PendingIntentRecord{96128a com.miui.powerkeeper startService}} type 0 origWhen 1794045636055 whenElapsed 8853755 com.miui.powerkeeper}
+      tag=*walarm*:settlement
+      type=RTC_WAKEUP origWhen=2026-11-07 18:00:36.055 window=+18h0m0s0ms repeatInterval=86400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+2h17m8s958ms app_standby=-9m50s908ms device_idle=-- battery_saver=-- tare=-9m50s908ms power_pending=--
+      whenElapsed=+2h17m8s958ms maxWhenElapsed=+20h17m8s958ms
+      operation=PendingIntent{c6ba4f5: PendingIntentRecord{96128a com.miui.powerkeeper startService}}
+    RTC_WAKEUP #24: Alarm{a4820fb uId =10155 creatorUid =10155 packageName =com.miui.systemAdSolution sourcePackage =com.miui.systemAdSolution operation =PendingIntent{7e4b518: PendingIntentRecord{41e9b71 com.miui.systemAdSolution startService}} type 0 origWhen 1794047770110 whenElapsed 10987811 com.miui.systemAdSolution}
+      tag=*walarm*:com.miui.systemAdSolution/com.miui.app.WakeupService
+      type=RTC_WAKEUP origWhen=2026-11-07 18:36:10.110 window=+3h0m0s0ms repeatInterval=14400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+2h52m43s14ms app_standby=-9m42s837ms device_idle=-- battery_saver=-8m5s653ms tare=-9m42s837ms power_pending=--
+      whenElapsed=+2h52m43s14ms maxWhenElapsed=+5h52m43s14ms
+      operation=PendingIntent{7e4b518: PendingIntentRecord{41e9b71 com.miui.systemAdSolution startService}}
+    RTC_WAKEUP #25: Alarm{ecacd56 uId =10155 creatorUid =10155 packageName =com.miui.systemAdSolution sourcePackage =com.miui.systemAdSolution operation =PendingIntent{d6dd1d7: PendingIntentRecord{fc0ac4 com.miui.systemAdSolution startService}} type 0 origWhen 1794049445137 whenElapsed 12662837 com.miui.systemAdSolution}
+      tag=*walarm*:com.miui.systemAdSolution/com.miui.app.WakeupService
+      type=RTC_WAKEUP origWhen=2026-11-07 19:04:05.137 window=+3h0m0s0ms repeatInterval=14400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+3h20m38s40ms app_standby=-9m42s863ms device_idle=-- battery_saver=-8m5s653ms tare=-9m42s863ms power_pending=--
+      whenElapsed=+3h20m38s40ms maxWhenElapsed=+6h20m38s40ms
+      operation=PendingIntent{d6dd1d7: PendingIntentRecord{fc0ac4 com.miui.systemAdSolution startService}}
+    RTC_WAKEUP #26: Alarm{e307dad uId =10155 creatorUid =10155 packageName =com.miui.systemAdSolution sourcePackage =com.miui.systemAdSolution operation =PendingIntent{1be68e2: PendingIntentRecord{2d3b473 com.miui.systemAdSolution startService}} type 0 origWhen 1794049517445 whenElapsed 12735145 com.miui.systemAdSolution}
+      tag=*walarm*:com.miui.systemAdSolution/com.miui.app.WakeupService
+      type=RTC_WAKEUP origWhen=2026-11-07 19:05:17.445 window=+3h0m0s0ms repeatInterval=14400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+3h21m50s348ms app_standby=-9m42s627ms device_idle=-- battery_saver=-8m5s653ms tare=-9m42s627ms power_pending=--
+      whenElapsed=+3h21m50s348ms maxWhenElapsed=+6h21m50s348ms
+      operation=PendingIntent{1be68e2: PendingIntentRecord{2d3b473 com.miui.systemAdSolution startService}}
+    ELAPSED #27: Alarm{9110f30 uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =null type 3 origWhen 14625903 whenElapsed 14711374 com.google.android.gms}
+      tag=*alarm*:CMAlarm
+      type=ELAPSED origWhen=+3h53m21s106ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+3h54m46s577ms app_standby=-6m38s892ms device_idle=-- battery_saver=-6m38s892ms tare=-6m38s892ms power_pending=--
+      whenElapsed=+3h54m46s577ms maxWhenElapsed=+4h54m46s577ms
+      listener=android.os.BinderProxy@e0447a9
+    ELAPSED #28: Alarm{b5e312e uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 3 origWhen 19546907 whenElapsed 19546907 android}
+      tag=*alarm*:*usage.launchTime*
+      type=ELAPSED origWhen=+5h15m22s110ms window=0 exactAllowReason=listener repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+5h15m22s110ms app_standby=-9m57s394ms device_idle=-- battery_saver=-- tare=-9m57s394ms power_pending=--
+      whenElapsed=+5h15m22s110ms maxWhenElapsed=+5h15m22s110ms
+      listener=android.app.AlarmManager$ListenerWrapper@1ab24cf
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC_WAKEUP #29: Alarm{22fee5c uId =10155 creatorUid =10155 packageName =com.miui.systemAdSolution sourcePackage =com.miui.systemAdSolution operation =PendingIntent{30b565: PendingIntentRecord{d20323a com.miui.systemAdSolution startService}} type 0 origWhen 1794057190867 whenElapsed 20408567 com.miui.systemAdSolution}
+      tag=*walarm*:com.miui.systemAdSolution/com.miui.app.WakeupService
+      type=RTC_WAKEUP origWhen=2026-11-07 21:13:10.867 window=+3h0m0s0ms repeatInterval=14400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+5h29m43s770ms app_standby=-9m42s391ms device_idle=-- battery_saver=-8m5s653ms tare=-9m42s391ms power_pending=--
+      whenElapsed=+5h29m43s770ms maxWhenElapsed=+8h29m43s770ms
+      operation=PendingIntent{30b565: PendingIntentRecord{d20323a com.miui.systemAdSolution startService}}
+    RTC #30: Alarm{8df3eeb uId =1000 creatorUid =1000 packageName =com.miui.securitycenter sourcePackage =com.miui.securitycenter operation =PendingIntent{fb9448: PendingIntentRecord{9fc42e1 com.miui.securitycenter broadcastIntent}} type 1 origWhen 1794057339688 whenElapsed 20557388 com.miui.securitycenter}
+      tag=*alarm*:com.miui.securitycenter/.receiver.CleanerReceiver
+      type=RTC origWhen=2026-11-07 21:15:39.688 window=+18h0m0s0ms repeatInterval=86400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+5h32m12s591ms app_standby=-9m54s601ms device_idle=-- battery_saver=-- tare=-9m54s601ms power_pending=--
+      whenElapsed=+5h32m12s591ms maxWhenElapsed=+23h32m12s591ms
+      operation=PendingIntent{fb9448: PendingIntentRecord{9fc42e1 com.miui.securitycenter broadcastIntent}}
+    ELAPSED_WAKEUP #31: Alarm{7cf3806 uId =10074 creatorUid =10074 packageName =com.android.providers.calendar sourcePackage =com.android.providers.calendar operation =PendingIntent{f0dec7: PendingIntentRecord{f59acf4 com.android.providers.calendar broadcastIntent}} type 2 origWhen 21600000 whenElapsed 21600000 com.android.providers.calendar}
+      tag=*walarm*:com.android.providers.calendar.intent.CalendarProvider2
+      type=ELAPSED_WAKEUP origWhen=+5h49m35s203ms window=+4h30m0s0ms repeatInterval=21600000 count=0 flags=0x0
+      policyWhenElapsed: requester=+5h49m35s203ms app_standby=-9m46s528ms device_idle=-- battery_saver=-6m58s690ms tare=-9m46s528ms power_pending=--
+      whenElapsed=+5h49m35s203ms maxWhenElapsed=+10h19m35s203ms
+      operation=PendingIntent{f0dec7: PendingIntentRecord{f59acf4 com.android.providers.calendar broadcastIntent}}
+    ELAPSED_WAKEUP #32: Alarm{4992c1d uId =1002 creatorUid =1002 packageName =com.android.bluetooth sourcePackage =com.android.bluetooth operation =null type 2 origWhen 21619759 whenElapsed 21619759 com.android.bluetooth}
+      tag=*walarm*:BluetoothMetricsLogger
+      type=ELAPSED_WAKEUP origWhen=+5h49m54s962ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+5h49m54s962ms app_standby=-10m4s46ms device_idle=-- battery_saver=-- tare=-10m5s37ms power_pending=--
+      whenElapsed=+5h49m54s962ms maxWhenElapsed=+6h49m54s962ms
+      listener=android.os.BinderProxy@c16ce92
+    ELAPSED_WAKEUP #33: Alarm{f92a063 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =PendingIntent{ddea460: PendingIntentRecord{216d19 android broadcastIntent}} type 2 origWhen 21631808 whenElapsed 21631808 android}
+      tag=*walarm*:android.appwidget.action.APPWIDGET_UPDATE
+      type=ELAPSED_WAKEUP origWhen=+5h50m7s11ms window=+4h30m0s0ms repeatInterval=21600000 count=0 flags=0x8
+      policyWhenElapsed: requester=+5h50m7s11ms app_standby=-9m52s983ms device_idle=-- battery_saver=-- tare=-9m52s983ms power_pending=--
+      whenElapsed=+5h50m7s11ms maxWhenElapsed=+10h20m7s11ms
+      operation=PendingIntent{ddea460: PendingIntentRecord{216d19 android broadcastIntent}}
+    RTC_WAKEUP #34: Alarm{7cf41de uId =10155 creatorUid =10155 packageName =com.miui.systemAdSolution sourcePackage =com.miui.systemAdSolution operation =PendingIntent{904dfbf: PendingIntentRecord{ff9a68c com.miui.systemAdSolution startService}} type 0 origWhen 1794062628442 whenElapsed 25846143 com.miui.systemAdSolution}
+      tag=*walarm*:com.miui.systemAdSolution/com.miui.app.WakeupService
+      type=RTC_WAKEUP origWhen=2026-11-07 22:43:48.442 window=+4h30m0s0ms repeatInterval=21600000 count=0 flags=0x8
+      policyWhenElapsed: requester=+7h0m21s346ms app_standby=-9m42s371ms device_idle=-- battery_saver=-8m5s653ms tare=-9m42s371ms power_pending=--
+      whenElapsed=+7h0m21s346ms maxWhenElapsed=+11h30m21s346ms
+      operation=PendingIntent{904dfbf: PendingIntentRecord{ff9a68c com.miui.systemAdSolution startService}}
+    RTC #35: Alarm{a52c1d5 uId =1000 creatorUid =1000 packageName =com.miui.powerkeeper sourcePackage =com.miui.powerkeeper operation =PendingIntent{c099dea: PendingIntentRecord{b31b8db com.miui.powerkeeper broadcastIntent}} type 1 origWhen 1794063600001 whenElapsed 26817701 com.miui.powerkeeper}
+      tag=*alarm*:com.miui.powerkeeper.enter_night
+      type=RTC origWhen=2026-11-07 23:00:00.001 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+7h16m32s904ms app_standby=-9m51s341ms device_idle=-- battery_saver=-- tare=-9m51s341ms power_pending=--
+      whenElapsed=+7h16m32s904ms maxWhenElapsed=+7h16m32s904ms
+      operation=PendingIntent{c099dea: PendingIntentRecord{b31b8db com.miui.powerkeeper broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC_WAKEUP #36: Alarm{ee09f78 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =PendingIntent{50aa651: PendingIntentRecord{7dbaeb6 android broadcastIntent}} type 0 origWhen 1794063600000 whenElapsed 26817701 android}
+      tag=*walarm*:ScheduleConditionProvider.EVALUATE
+      type=RTC_WAKEUP origWhen=2026-11-07 23:00:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+7h16m32s904ms app_standby=-6m39s981ms device_idle=-- battery_saver=-- tare=-6m39s981ms power_pending=--
+      whenElapsed=+7h16m32s904ms maxWhenElapsed=+7h16m32s904ms
+      operation=PendingIntent{50aa651: PendingIntentRecord{7dbaeb6 android broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC #37: Alarm{e8907b7 uId =1000 creatorUid =1000 packageName =com.miui.powerkeeper sourcePackage =com.miui.powerkeeper operation =PendingIntent{f3c3b24: PendingIntentRecord{882568d com.miui.powerkeeper broadcastIntent}} type 1 origWhen 1794063600895 whenElapsed 26818595 com.miui.powerkeeper}
+      tag=*alarm*:miui.intent.action.powerkeeper_schedule
+      type=RTC origWhen=2026-11-07 23:00:00.895 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+7h16m33s798ms app_standby=-9m51s188ms device_idle=-- battery_saver=-- tare=-9m51s188ms power_pending=--
+      whenElapsed=+7h16m33s798ms maxWhenElapsed=+7h16m33s798ms
+      operation=PendingIntent{f3c3b24: PendingIntentRecord{882568d com.miui.powerkeeper broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED #38: Alarm{3ec0042 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 3 origWhen 26845634 whenElapsed 26845634 android}
+      tag=*alarm*:WifiHealthMonitor Schedule Daily Detection Timer
+      type=ELAPSED origWhen=+7h17m0s837ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+7h17m0s837ms app_standby=-9m59s163ms device_idle=-- battery_saver=-- tare=-9m59s163ms power_pending=--
+      whenElapsed=+7h17m0s837ms maxWhenElapsed=+8h17m0s837ms
+      listener=android.app.AlarmManager$ListenerWrapper@89c6853
+    RTC_WAKEUP #39: Alarm{593e590 uId =10232 creatorUid =10232 packageName =com.demo.autoclick sourcePackage =com.demo.autoclick operation =PendingIntent{d4ace89: PendingIntentRecord{abdde8e com.demo.autoclick broadcastIntent}} type 0 origWhen 1794066600000 whenElapsed 29817700 com.demo.autoclick}
+      tag=*walarm*:com.demo.autoclick.DAILY_ALARM
+      type=RTC_WAKEUP origWhen=2026-11-07 23:50:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x3
+      policyWhenElapsed: requester=+8h6m32s903ms app_standby=-8m5s655ms device_idle=-- battery_saver=-- tare=-9m44s807ms power_pending=--
+      whenElapsed=+8h6m32s903ms maxWhenElapsed=+8h6m32s903ms
+      Alarm clock:
+        triggerTime=2026-11-07 23:50:00.000
+        showIntent=PendingIntent{c7b36af: PendingIntentRecord{579cabc com.demo.autoclick startActivity}}
+      operation=PendingIntent{d4ace89: PendingIntentRecord{abdde8e com.demo.autoclick broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=301, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC #40: Alarm{a08ca45 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =PendingIntent{9bd559a: PendingIntentRecord{4ce8ecb android broadcastIntent}} type 1 origWhen 1794067200000 whenElapsed 30417700 android}
+      tag=*alarm*:android.intent.action.DATE_CHANGED
+      type=RTC origWhen=2026-11-08 00:00:00.000 window=0 exactAllowReason=allow-listed repeatInterval=0 count=0 flags=0x1
+      policyWhenElapsed: requester=+8h16m32s903ms app_standby=-10m4s63ms device_idle=-- battery_saver=-- tare=-10m7s749ms power_pending=--
+      whenElapsed=+8h16m32s903ms maxWhenElapsed=+8h16m32s903ms
+      operation=PendingIntent{9bd559a: PendingIntentRecord{4ce8ecb android broadcastIntent}}
+    RTC #41: Alarm{776d6a8 uId =10164 creatorUid =10164 packageName =com.sohu.inputmethod.sogou.xiaomi sourcePackage =com.sohu.inputmethod.sogou.xiaomi operation =PendingIntent{f0c5c1: PendingIntentRecord{70b3166 com.sohu.inputmethod.sogou.xiaomi broadcastIntent}} type 1 origWhen 1794067200000 whenElapsed 30417700 com.sohu.inputmethod.sogou.xiaomi}
+      tag=*alarm*:sogou.action.statisticsdata.onedayup
+      type=RTC origWhen=2026-11-08 00:00:00.000 window=+18h0m0s0ms repeatInterval=86400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+8h16m32s903ms app_standby=-8m3s566ms device_idle=-- battery_saver=-8m3s566ms tare=-8m3s566ms power_pending=--
+      whenElapsed=+8h16m32s903ms maxWhenElapsed=+1d2h16m32s903ms
+      operation=PendingIntent{f0c5c1: PendingIntentRecord{70b3166 com.sohu.inputmethod.sogou.xiaomi broadcastIntent}}
+    RTC_WAKEUP #42: Alarm{3b54ca7 uId =10155 creatorUid =10155 packageName =com.miui.systemAdSolution sourcePackage =com.miui.systemAdSolution operation =PendingIntent{1b6b554: PendingIntentRecord{902fcfd com.miui.systemAdSolution broadcastIntent}} type 0 origWhen 1794067200000 whenElapsed 30417700 com.miui.systemAdSolution}
+      tag=*walarm*:miui.intent.miad.PUSH_AD.clear
+      type=RTC_WAKEUP origWhen=2026-11-08 00:00:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+8h16m32s903ms app_standby=-9m42s804ms device_idle=-- battery_saver=-8m5s653ms tare=-9m42s804ms power_pending=--
+      whenElapsed=+8h16m32s903ms maxWhenElapsed=+8h16m32s903ms
+      operation=PendingIntent{1b6b554: PendingIntentRecord{902fcfd com.miui.systemAdSolution broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC_WAKEUP #43: Alarm{808fdf2 uId =10266 creatorUid =10266 packageName =com.android.calendar sourcePackage =com.android.calendar operation =PendingIntent{4600c43: PendingIntentRecord{f73d2c0 com.android.calendar broadcastIntent}} type 0 origWhen 1794067200000 whenElapsed 30417701 com.android.calendar}
+      tag=*walarm*:com.miui.action.MIDNIGHT
+      type=RTC_WAKEUP origWhen=2026-11-08 00:00:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x3
+      policyWhenElapsed: requester=+8h16m32s904ms app_standby=-9m45s201ms device_idle=-- battery_saver=-- tare=-9m45s201ms power_pending=--
+      whenElapsed=+8h16m32s904ms maxWhenElapsed=+8h16m32s904ms
+      Alarm clock:
+        triggerTime=2026-11-08 00:00:00.000
+        showIntent=PendingIntent{f076bf9: PendingIntentRecord{4a5073e com.android.calendar startService}}
+      operation=PendingIntent{4600c43: PendingIntentRecord{f73d2c0 com.android.calendar broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=301, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC_WAKEUP #44: Alarm{a6d299f uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{3235aec: PendingIntentRecord{a49ceb5 com.google.android.gms/com.google.android.gms.reminders startService}} type 0 origWhen 1794067200000 whenElapsed 30417701 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms.reminders.notification.ACTION_REFRESH_TIME_REMINDERS
+      type=RTC_WAKEUP origWhen=2026-11-08 00:00:00.000 window=0 exactAllowReason=allow-listed repeatInterval=0 count=0 flags=0x21
+      policyWhenElapsed: requester=+8h16m32s904ms app_standby=-9m10s837ms device_idle=-- battery_saver=-8m5s653ms tare=-9m10s837ms power_pending=--
+      whenElapsed=+8h16m32s904ms maxWhenElapsed=+8h16m32s904ms
+      operation=PendingIntent{3235aec: PendingIntentRecord{a49ceb5 com.google.android.gms/com.google.android.gms.reminders startService}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=-1, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=1, android:broadcast.flags=8}]
+    RTC #45: Alarm{366594a uId =10164 creatorUid =10164 packageName =com.sohu.inputmethod.sogou.xiaomi sourcePackage =com.sohu.inputmethod.sogou.xiaomi operation =PendingIntent{b04c0bb: PendingIntentRecord{f6139d8 com.sohu.inputmethod.sogou.xiaomi broadcastIntent}} type 1 origWhen 1794067200000 whenElapsed 30417701 com.sohu.inputmethod.sogou.xiaomi}
+      tag=*alarm*:ACTION_S_TIMER_PROCESS_TARGET
+      type=RTC origWhen=2026-11-08 00:00:00.000 window=+18h0m0s0ms repeatInterval=86400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+8h16m32s904ms app_standby=-8m2s532ms device_idle=-- battery_saver=-8m2s532ms tare=-8m2s532ms power_pending=--
+      whenElapsed=+8h16m32s904ms maxWhenElapsed=+1d2h16m32s904ms
+      operation=PendingIntent{b04c0bb: PendingIntentRecord{f6139d8 com.sohu.inputmethod.sogou.xiaomi broadcastIntent}}
+    RTC #46: Alarm{115a131 uId =1000 creatorUid =1000 packageName =com.miui.misightservice sourcePackage =com.miui.misightservice operation =PendingIntent{a38c016: PendingIntentRecord{bb4ad97 com.miui.misightservice broadcastIntent}} type 1 origWhen 1794067169000 whenElapsed 30611374 com.miui.misightservice}
+      tag=*alarm*:com.misightserviceability.intent.action.intelligencenotification_frequency_clear
+      type=RTC origWhen=2026-11-07 23:59:29.000 window=+18h0m0s0ms repeatInterval=86400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+8h19m46s577ms app_standby=-39s844ms device_idle=-- battery_saver=-- tare=-39s844ms power_pending=--
+      whenElapsed=+8h19m46s577ms maxWhenElapsed=+1d2h19m46s577ms
+      operation=PendingIntent{a38c016: PendingIntentRecord{bb4ad97 com.miui.misightservice broadcastIntent}}
+    RTC #47: Alarm{29c1b84 uId =99910132 creatorUid =99910132 packageName =com.miui.analytics sourcePackage =com.miui.analytics operation =PendingIntent{8f21f6d: PendingIntentRecord{ff8c7a2 com.miui.analytics startService}} type 1 origWhen 1794067828175 whenElapsed 31045875 com.miui.analytics}
+      tag=*alarm*:com.miui.analytics/.internal.WakeupService
+      type=RTC origWhen=2026-11-08 00:10:28.175 window=+9h0m0s0ms repeatInterval=43200000 count=0 flags=0x8
+      policyWhenElapsed: requester=+8h27m1s78ms app_standby=-9m40s989ms device_idle=-- battery_saver=-8m5s653ms tare=-9m40s989ms power_pending=--
+      whenElapsed=+8h27m1s78ms maxWhenElapsed=+17h27m1s78ms
+      operation=PendingIntent{8f21f6d: PendingIntentRecord{ff8c7a2 com.miui.analytics startService}}
+    RTC #48: Alarm{30c8c33 uId =10132 creatorUid =10132 packageName =com.miui.analytics sourcePackage =com.miui.analytics operation =PendingIntent{1816bf0: PendingIntentRecord{e9e4569 com.miui.analytics startService}} type 1 origWhen 1794071955764 whenElapsed 35173465 com.miui.analytics}
+      tag=*alarm*:com.miui.analytics/.internal.WakeupService
+      type=RTC origWhen=2026-11-08 01:19:15.764 window=+9h0m0s0ms repeatInterval=43200000 count=0 flags=0x8
+      policyWhenElapsed: requester=+9h35m48s668ms app_standby=-9m55s584ms device_idle=-- battery_saver=-8m5s653ms tare=-9m55s584ms power_pending=--
+      whenElapsed=+9h35m48s668ms maxWhenElapsed=+18h35m48s668ms
+      operation=PendingIntent{1816bf0: PendingIntentRecord{e9e4569 com.miui.analytics startService}}
+    ELAPSED_WAKEUP #49: Alarm{abfbbee uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 2 origWhen 43217024 whenElapsed 43217024 android}
+      tag=*walarm*:report_switch_stats
+      type=ELAPSED_WAKEUP origWhen=+11h49m52s227ms window=0 exactAllowReason=listener repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+11h49m52s227ms app_standby=-10m4s63ms device_idle=-- battery_saver=-- tare=-10m7s772ms power_pending=--
+      whenElapsed=+11h49m52s227ms maxWhenElapsed=+11h49m52s227ms
+      listener=android.app.AlarmManager$ListenerWrapper@6f9b88f
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED_WAKEUP #50: Alarm{c29571c uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 2 origWhen 43219223 whenElapsed 43219223 android}
+      tag=*walarm*:NetworkStatsReporter
+      type=ELAPSED_WAKEUP origWhen=+11h49m54s426ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+11h49m54s426ms app_standby=-10m4s63ms device_idle=-- battery_saver=-- tare=-10m5s574ms power_pending=--
+      whenElapsed=+11h49m54s426ms maxWhenElapsed=+12h49m54s426ms
+      listener=android.app.AlarmManager$ListenerWrapper@1cccf25
+    RTC_WAKEUP #51: Alarm{6efa8fa uId =1002 creatorUid =1002 packageName =com.android.bluetooth sourcePackage =com.android.bluetooth operation =PendingIntent{4e34eab: PendingIntentRecord{a02c908 com.android.bluetooth broadcastIntent}} type 0 origWhen 1794080002056 whenElapsed 43219756 com.android.bluetooth}
+      tag=*walarm*:com_android_bluetooth_onetrack
+      type=RTC_WAKEUP origWhen=2026-11-08 03:33:22.056 window=+9h0m0s0ms repeatInterval=43200000 count=0 flags=0x8
+      policyWhenElapsed: requester=+11h49m54s959ms app_standby=-10m4s46ms device_idle=-- battery_saver=-- tare=-10m5s39ms power_pending=--
+      whenElapsed=+11h49m54s959ms maxWhenElapsed=+20h49m54s959ms
+      operation=PendingIntent{4e34eab: PendingIntentRecord{a02c908 com.android.bluetooth broadcastIntent}}
+    RTC_WAKEUP #52: Alarm{a038a1 uId =1001 creatorUid =1001 packageName =com.xiaomi.registration sourcePackage =com.xiaomi.registration operation =PendingIntent{2ff5ac6: PendingIntentRecord{f862a87 com.xiaomi.registration broadcastIntent}} type 0 origWhen 1794080008036 whenElapsed 43225736 com.xiaomi.registration}
+      tag=*walarm*:com.qualcomm.qti.action.AUTO_REGISTRATION_PERIOD_TRIGGER
+      type=RTC_WAKEUP origWhen=2026-11-08 03:33:28.036 window=+9h0m0s0ms repeatInterval=43200000 count=0 flags=0x8
+      policyWhenElapsed: requester=+11h50m0s939ms app_standby=-9m59s59ms device_idle=-- battery_saver=-- tare=-9m59s59ms power_pending=--
+      whenElapsed=+11h50m0s939ms maxWhenElapsed=+20h50m0s939ms
+      operation=PendingIntent{2ff5ac6: PendingIntentRecord{f862a87 com.xiaomi.registration broadcastIntent}}
+    RTC_WAKEUP #53: Alarm{87f6db4 uId =1001 creatorUid =1001 packageName =com.xiaomi.registration sourcePackage =com.xiaomi.registration operation =PendingIntent{ee6bddd: PendingIntentRecord{c065d52 com.xiaomi.registration broadcastIntent}} type 0 origWhen 1794080008129 whenElapsed 43225829 com.xiaomi.registration}
+      tag=*walarm*:miui.intent.action.SMS_AUTO_REGISTRATION_PERIOD_TRIGGER
+      type=RTC_WAKEUP origWhen=2026-11-08 03:33:28.129 window=+9h0m0s0ms repeatInterval=43200000 count=0 flags=0x8
+      policyWhenElapsed: requester=+11h50m1s32ms app_standby=-9m58s951ms device_idle=-- battery_saver=-- tare=-9m58s951ms power_pending=--
+      whenElapsed=+11h50m1s32ms maxWhenElapsed=+20h50m1s32ms
+      operation=PendingIntent{ee6bddd: PendingIntentRecord{c065d52 com.xiaomi.registration broadcastIntent}}
+    ELAPSED_WAKEUP #54: Alarm{e90e823 uId =1073 creatorUid =1073 packageName =com.android.networkstack sourcePackage =com.android.networkstack operation =null type 2 origWhen 43231823 whenElapsed 43231823 com.android.networkstack}
+      tag=*walarm*:DhcpClient.wlan0.RENEW
+      type=ELAPSED_WAKEUP origWhen=+11h50m7s26ms window=0 exactAllowReason=listener repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+11h50m7s26ms app_standby=-9m52s472ms device_idle=-- battery_saver=-- tare=-9m52s472ms power_pending=--
+      whenElapsed=+11h50m7s26ms maxWhenElapsed=+11h50m7s26ms
+      listener=android.os.BinderProxy@87fb120
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC #55: Alarm{5165ad9 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 1 origWhen 1794096000000 whenElapsed 59217700 android}
+      tag=*alarm*:GraphicsStatsService
+      type=RTC origWhen=2026-11-08 08:00:00.000 window=0 exactAllowReason=listener repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+16h16m32s903ms app_standby=-10m4s63ms device_idle=-- battery_saver=-- tare=-10m4s149ms power_pending=--
+      whenElapsed=+16h16m32s903ms maxWhenElapsed=+16h16m32s903ms
+      listener=android.app.AlarmManager$ListenerWrapper@708fc9e
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED_WAKEUP #56: Alarm{bffe37f uId =10177 creatorUid =10177 packageName =com.xiaomi.xmsf sourcePackage =com.xiaomi.xmsf operation =PendingIntent{67ebf4c: PendingIntentRecord{308cb95 com.xiaomi.xmsf broadcastIntent}} type 2 origWhen 63813974 whenElapsed 63911374 com.xiaomi.xmsf}
+      tag=*walarm*:com.xiaomi.xmsf.TIMER_TASK_safe_mode_stat
+      type=ELAPSED_WAKEUP origWhen=+17h33m9s177ms window=+15m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+17h34m46s577ms app_standby=-5m50s821ms device_idle=-- battery_saver=-5m50s821ms tare=-5m50s821ms power_pending=--
+      whenElapsed=+17h34m46s577ms maxWhenElapsed=+17h49m46s577ms
+      operation=PendingIntent{67ebf4c: PendingIntentRecord{308cb95 com.xiaomi.xmsf broadcastIntent}}
+    RTC_WAKEUP #57: Alarm{30444aa uId =10155 creatorUid =10155 packageName =com.miui.systemAdSolution sourcePackage =com.miui.systemAdSolution operation =PendingIntent{b39389b: PendingIntentRecord{97e8438 com.miui.systemAdSolution startService}} type 0 origWhen 1794100738468 whenElapsed 63956168 com.miui.systemAdSolution}
+      tag=*walarm*:com.miui.systemAdSolution/com.miui.app.WakeupService
+      type=RTC_WAKEUP origWhen=2026-11-08 09:18:58.468 window=+9h0m0s0ms repeatInterval=43200000 count=0 flags=0x8
+      policyWhenElapsed: requester=+17h35m31s371ms app_standby=-9m42s645ms device_idle=-- battery_saver=-8m5s653ms tare=-9m42s645ms power_pending=--
+      whenElapsed=+17h35m31s371ms maxWhenElapsed=+1d2h35m31s371ms
+      operation=PendingIntent{b39389b: PendingIntentRecord{97e8438 com.miui.systemAdSolution startService}}
+    ELAPSED #58: Alarm{2778c11 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =PendingIntent{fba0176: PendingIntentRecord{5e8c377 android broadcastIntent}} type 3 origWhen 64832506 whenElapsed 64832506 android}
+      tag=*alarm*:com.android.server.timedetector.NetworkTimeUpdateService.action.POLL
+      type=ELAPSED origWhen=+17h50m7s709ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+17h50m7s709ms app_standby=-9m52s278ms device_idle=-- battery_saver=-- tare=-9m52s278ms power_pending=--
+      whenElapsed=+17h50m7s709ms maxWhenElapsed=+18h50m7s709ms
+      operation=PendingIntent{fba0176: PendingIntentRecord{5e8c377 android broadcastIntent}}
+    ELAPSED_WAKEUP #59: Alarm{4b3abe4 uId =1073 creatorUid =1073 packageName =com.android.networkstack sourcePackage =com.android.networkstack operation =null type 2 origWhen 75631449 whenElapsed 75631449 com.android.networkstack}
+      tag=*walarm*:DhcpClient.wlan0.REBIND
+      type=ELAPSED_WAKEUP origWhen=+20h50m6s652ms window=0 exactAllowReason=listener repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+20h50m6s652ms app_standby=-9m52s462ms device_idle=-- battery_saver=-- tare=-9m52s462ms power_pending=--
+      whenElapsed=+20h50m6s652ms maxWhenElapsed=+20h50m6s652ms
+      listener=android.os.BinderProxy@537d84d
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED_WAKEUP #60: Alarm{53cbf02 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 2 origWhen 86416571 whenElapsed 86416571 android}
+      tag=*walarm*:AutomaticOnOffKeepaliveTracker
+      type=ELAPSED_WAKEUP origWhen=+23h49m51s774ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+23h49m51s774ms app_standby=-10m4s63ms device_idle=-- battery_saver=-- tare=-10m8s226ms power_pending=--
+      whenElapsed=+23h49m51s774ms maxWhenElapsed=+1d0h49m51s774ms
+      listener=android.app.AlarmManager$ListenerWrapper@a9c2013
+    RTC #61: Alarm{7f1a250 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 1 origWhen 1794123199422 whenElapsed 86417122 android}
+      tag=*alarm*:report_scheduled_task_dfs
+      type=RTC origWhen=2026-11-08 15:33:19.422 window=0 exactAllowReason=listener repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+23h49m52s325ms app_standby=-10m4s63ms device_idle=-- battery_saver=-- tare=-10m7s675ms power_pending=--
+      whenElapsed=+23h49m52s325ms maxWhenElapsed=+23h49m52s325ms
+      listener=android.app.AlarmManager$ListenerWrapper@b36ac49
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC #62: Alarm{83bc94e uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =PendingIntent{4addcaf: PendingIntentRecord{59e78bc android broadcastIntent}} type 1 origWhen 1794096000000 whenElapsed 86417264 android}
+      tag=*alarm*:WIFI_SCAN_REPORT_ALARM
+      type=RTC origWhen=2026-11-08 08:00:00.000 window=+18h0m0s0ms repeatInterval=86400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+23h49m52s467ms app_standby=-9m30s282ms device_idle=-- battery_saver=-- tare=-9m30s282ms power_pending=--
+      whenElapsed=+23h49m52s467ms maxWhenElapsed=+1d17h49m52s467ms
+      operation=PendingIntent{4addcaf: PendingIntentRecord{59e78bc android broadcastIntent}}
+    ELAPSED_WAKEUP #63: Alarm{91eaa6f uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 2 origWhen 86425552 whenElapsed 86425552 android}
+      tag=*walarm*:report_power_statistic
+      type=ELAPSED_WAKEUP origWhen=+23h50m0s755ms window=0 exactAllowReason=listener repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+23h50m0s755ms app_standby=-9m59s244ms device_idle=-- battery_saver=-- tare=-9m59s244ms power_pending=--
+      whenElapsed=+23h50m0s755ms maxWhenElapsed=+23h50m0s755ms
+      listener=android.app.AlarmManager$ListenerWrapper@ad6937c
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED_WAKEUP #64: Alarm{c34c405 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =PendingIntent{e9c02b0: PendingIntentRecord{55ef529 android broadcastIntent}} type 2 origWhen 86425571 whenElapsed 86425571 android}
+      tag=*walarm*:miui.intent.action.UPDATE_BATTERY_DATA
+      type=ELAPSED_WAKEUP origWhen=+23h50m0s774ms window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+23h50m0s774ms app_standby=-9m59s225ms device_idle=-- battery_saver=-- tare=-9m59s225ms power_pending=--
+      whenElapsed=+23h50m0s774ms maxWhenElapsed=+23h50m0s774ms
+      operation=PendingIntent{e9c02b0: PendingIntentRecord{55ef529 android broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED #65: Alarm{70f2c5a uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =null type 3 origWhen 86426294 whenElapsed 86426294 android}
+      tag=*alarm*:*CountQuotaTracker.cleanup*
+      type=ELAPSED origWhen=+23h50m1s497ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+23h50m1s497ms app_standby=-9m58s500ms device_idle=-- battery_saver=-- tare=-9m58s500ms power_pending=--
+      whenElapsed=+23h50m1s497ms maxWhenElapsed=+1d0h50m1s497ms
+      listener=android.app.AlarmManager$ListenerWrapper@8957e8b
+    RTC_WAKEUP #66: Alarm{eb76b68 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =PendingIntent{1429b81: PendingIntentRecord{b83b426 android broadcastIntent}} type 0 origWhen 1794123211099 whenElapsed 86428799 android}
+      tag=*walarm*:PolicyWarningUIController.ACTION_SEND_NOTIFICATION
+      type=RTC_WAKEUP origWhen=2026-11-08 15:33:31.099 window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+23h50m4s2ms app_standby=-9m55s976ms device_idle=-- battery_saver=-- tare=-9m55s976ms power_pending=--
+      whenElapsed=+23h50m4s2ms maxWhenElapsed=+1d0h50m4s2ms
+      operation=PendingIntent{1429b81: PendingIntentRecord{b83b426 android broadcastIntent}}
+    RTC #67: Alarm{35b7867 uId =1000 creatorUid =1000 packageName =com.miui.securitycenter sourcePackage =com.miui.securitycenter operation =PendingIntent{40365e7: PendingIntentRecord{628f594 com.miui.securitycenter startService}} type 1 origWhen 1794106651679 whenElapsed 86429382 com.miui.securitycenter}
+      tag=*alarm*:com.miui.securitycenter/.service.CloudDataUpdateService
+      type=RTC origWhen=2026-11-08 10:57:31.679 window=+18h0m0s0ms repeatInterval=86400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+23h50m4s585ms app_standby=-9m30s282ms device_idle=-- battery_saver=-- tare=-9m30s282ms power_pending=--
+      whenElapsed=+23h50m4s585ms maxWhenElapsed=+1d17h50m4s585ms
+      operation=PendingIntent{40365e7: PendingIntentRecord{628f594 com.miui.securitycenter startService}}
+    RTC #68: Alarm{34bd614 uId =1000 creatorUid =1000 packageName =com.miui.securitycenter sourcePackage =com.miui.securitycenter operation =PendingIntent{e0bd832: PendingIntentRecord{f967983 com.miui.securitycenter broadcastIntent}} type 1 origWhen 1794067200000 whenElapsed 86430081 com.miui.securitycenter}
+      tag=*alarm*:com.miui.action.REFRESH_DATA_USAGE_DAILY
+      type=RTC origWhen=2026-11-08 00:00:00.000 window=+18h0m0s0ms repeatInterval=86400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+23h50m5s284ms app_standby=-9m30s283ms device_idle=-- battery_saver=-- tare=-9m30s283ms power_pending=--
+      whenElapsed=+23h50m5s284ms maxWhenElapsed=+1d17h50m5s284ms
+      operation=PendingIntent{e0bd832: PendingIntentRecord{f967983 com.miui.securitycenter broadcastIntent}}
+    ELAPSED_WAKEUP #69: Alarm{9fc6ebd uId =1073 creatorUid =1073 packageName =com.android.networkstack sourcePackage =com.android.networkstack operation =null type 2 origWhen 86431325 whenElapsed 86431325 com.android.networkstack}
+      tag=*walarm*:DhcpClient.wlan0.EXPIRY
+      type=ELAPSED_WAKEUP origWhen=+23h50m6s528ms window=0 exactAllowReason=listener repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+23h50m6s528ms app_standby=-9m52s447ms device_idle=-- battery_saver=-- tare=-9m52s447ms power_pending=--
+      whenElapsed=+23h50m6s528ms maxWhenElapsed=+23h50m6s528ms
+      listener=android.os.BinderProxy@d66ecb2
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED_WAKEUP #70: Alarm{49d3403 uId =10090 creatorUid =10090 packageName =com.mobiletools.systemhelper sourcePackage =com.mobiletools.systemhelper operation =PendingIntent{a1a3f80: PendingIntentRecord{98639b9 com.mobiletools.systemhelper broadcastIntent}} type 2 origWhen 86437208 whenElapsed 86437208 com.mobiletools.systemhelper}
+      tag=*walarm*:com.mobiletools.systemhelper/.control.ScheduleRegisterReceiver
+      type=ELAPSED_WAKEUP origWhen=+23h50m12s411ms window=0 exactAllowReason=compat repeatInterval=0 count=0 flags=0x21
+      policyWhenElapsed: requester=+23h50m12s411ms app_standby=-3m53s160ms device_idle=-- battery_saver=-2m43s123ms tare=-9m47s589ms power_pending=--
+      whenElapsed=+23h50m12s411ms maxWhenElapsed=+23h50m12s411ms
+      operation=PendingIntent{a1a3f80: PendingIntentRecord{98639b9 com.mobiletools.systemhelper broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC_WAKEUP #71: Alarm{1d321fe uId =1000 creatorUid =1000 packageName =com.android.settings sourcePackage =com.android.settings operation =PendingIntent{59f32ff: PendingIntentRecord{68c98cc com.android.settings startService}} type 0 origWhen 1794096000701 whenElapsed 86438402 com.android.settings}
+      tag=*walarm*:com.android.settings/.wifi.OneTrackService
+      type=RTC_WAKEUP origWhen=2026-11-08 08:00:00.701 window=+18h0m0s0ms repeatInterval=86400000 count=0 flags=0x8
+      policyWhenElapsed: requester=+23h50m13s605ms app_standby=-9m15s410ms device_idle=-- battery_saver=-- tare=-9m15s410ms power_pending=--
+      whenElapsed=+23h50m13s605ms maxWhenElapsed=+1d17h50m13s605ms
+      operation=PendingIntent{59f32ff: PendingIntentRecord{68c98cc com.android.settings startService}}
+    ELAPSED #72: Alarm{3b50d5f uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =null type 3 origWhen 86625907 whenElapsed 86711374 com.google.android.gms}
+      tag=*alarm*:CMAlarm
+      type=ELAPSED origWhen=+23h53m21s110ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+23h54m46s577ms app_standby=-6m38s888ms device_idle=-- battery_saver=-6m38s888ms tare=-6m38s888ms power_pending=--
+      whenElapsed=+23h54m46s577ms maxWhenElapsed=+1d0h54m46s577ms
+      listener=android.os.BinderProxy@4a3d3ac
+    RTC_WAKEUP #73: Alarm{747b875 uId =10232 creatorUid =10232 packageName =com.demo.autoclick sourcePackage =com.demo.autoclick operation =PendingIntent{33b600a: PendingIntentRecord{947207b com.demo.autoclick broadcastIntent}} type 0 origWhen 1794183000000 whenElapsed 146217700 com.demo.autoclick}
+      tag=*walarm*:com.demo.autoclick.DAILY_ALARM
+      type=RTC_WAKEUP origWhen=2026-11-09 08:10:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x3
+      policyWhenElapsed: requester=+1d16h26m32s903ms app_standby=-8m5s655ms device_idle=-- battery_saver=-- tare=-9m44s818ms power_pending=--
+      whenElapsed=+1d16h26m32s903ms maxWhenElapsed=+1d16h26m32s903ms
+      Alarm clock:
+        triggerTime=2026-11-09 08:10:00.000
+        showIntent=PendingIntent{9507e98: PendingIntentRecord{f6866f1 com.demo.autoclick startActivity}}
+      operation=PendingIntent{33b600a: PendingIntentRecord{947207b com.demo.autoclick broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=301, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC_WAKEUP #74: Alarm{e3772d6 uId =10232 creatorUid =10232 packageName =com.demo.autoclick sourcePackage =com.demo.autoclick operation =PendingIntent{a1d4957: PendingIntentRecord{b1aec44 com.demo.autoclick broadcastIntent}} type 0 origWhen 1794220500000 whenElapsed 183717700 com.demo.autoclick}
+      tag=*walarm*:com.demo.autoclick.DAILY_ALARM
+      type=RTC_WAKEUP origWhen=2026-11-09 18:35:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x3
+      policyWhenElapsed: requester=+2d2h51m32s903ms app_standby=-8m5s655ms device_idle=-- battery_saver=-- tare=-9m44s839ms power_pending=--
+      whenElapsed=+2d2h51m32s903ms maxWhenElapsed=+2d2h51m32s903ms
+      Alarm clock:
+        triggerTime=2026-11-09 18:35:00.000
+        showIntent=PendingIntent{f0b812d: PendingIntentRecord{f0fe662 com.demo.autoclick startActivity}}
+      operation=PendingIntent{a1d4957: PendingIntentRecord{b1aec44 com.demo.autoclick broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=301, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED #75: Alarm{3c323f3 uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{ffc88b0: PendingIntentRecord{84c0329 com.google.android.gms/com.google.android.gms.platformconfigurator startService}} type 3 origWhen 300000 whenElapsed 259500000 com.google.android.gms}
+      tag=*alarm*:com.google.android.gms.platformconfigurator.POST_BOOT
+      type=ELAPSED origWhen=-5m24s797ms window=+2m49s555ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=-5m24s797ms app_standby=-9m10s867ms device_idle=-- battery_saver=-8m5s653ms tare=-9m10s867ms power_pending=+2d23h54m35s203ms
+      whenElapsed=+2d23h54m35s203ms maxWhenElapsed=+2d23h54m35s203ms
+      operation=PendingIntent{ffc88b0: PendingIntentRecord{84c0329 com.google.android.gms/com.google.android.gms.platformconfigurator startService}}
+    ELAPSED #76: Alarm{c0a06ae uId =10109 creatorUid =10109 packageName =com.google.android.configupdater sourcePackage =com.google.android.configupdater operation =PendingIntent{6e20c4f: PendingIntentRecord{2197fdc com.google.android.configupdater broadcastIntent}} type 3 origWhen 939511 whenElapsed 260139511 com.google.android.configupdater}
+      tag=*alarm*:com.google.android.configupdater.DELAYED_FLAG_COMMIT
+      type=ELAPSED origWhen=+5m14s714ms window=+15m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+5m14s714ms app_standby=-9m45s284ms device_idle=-- battery_saver=-8m5s653ms tare=-9m45s284ms power_pending=+3d0h5m14s714ms
+      whenElapsed=+3d0h5m14s714ms maxWhenElapsed=+3d0h5m14s714ms
+      operation=PendingIntent{6e20c4f: PendingIntentRecord{2197fdc com.google.android.configupdater broadcastIntent}}
+    ELAPSED #77: Alarm{9f8a8e5 uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{873dfba: PendingIntentRecord{b5d1e6b com.google.android.gms/com.google.android.gms.scheduler broadcastIntent}} type 3 origWhen 1064748 whenElapsed 260411374 com.google.android.gms}
+      tag=*alarm*:com.google.android.gms.gcm.TRIGGER_IDLE
+      type=ELAPSED origWhen=+7m19s951ms window=+10m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+9m46s577ms app_standby=-7m40s38ms device_idle=-- battery_saver=-7m40s38ms tare=-7m40s38ms power_pending=+3d0h9m46s577ms
+      whenElapsed=+3d0h9m46s577ms maxWhenElapsed=+3d0h9m46s577ms
+      operation=PendingIntent{873dfba: PendingIntentRecord{b5d1e6b com.google.android.gms/com.google.android.gms.scheduler broadcastIntent}}
+    ELAPSED #78: Alarm{7acbdc8 uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{70fee61: PendingIntentRecord{c703d86 com.google.android.gms/com.google.android.gms.core startService}} type 3 origWhen 1843209 whenElapsed 261043209 com.google.android.gms}
+      tag=*alarm*:com.google.android.gms.common.operation.LOG_CORE_ANALYTICS
+      type=ELAPSED origWhen=+20m18s412ms window=+22m30s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+20m18s412ms app_standby=-9m34s370ms device_idle=-- battery_saver=-8m5s653ms tare=-9m41s588ms power_pending=+3d0h20m18s412ms
+      whenElapsed=+3d0h20m18s412ms maxWhenElapsed=+3d0h20m18s412ms
+      operation=PendingIntent{70fee61: PendingIntentRecord{c703d86 com.google.android.gms/com.google.android.gms.core startService}}
+    ELAPSED #79: Alarm{a2d3647 uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{db3ee74: PendingIntentRecord{9fc0f9d com.google.android.gms/com.google.android.gms.westworld startService}} type 3 origWhen 14483115 whenElapsed 273683115 com.google.android.gms}
+      tag=*alarm*:com.google.android.gms.westworld.action.METADATA_ALARM
+      type=ELAPSED origWhen=+3h50m58s318ms window=+3h0m0s0ms repeatInterval=14400000 count=0 flags=0x0
+      policyWhenElapsed: requester=+3h50m58s318ms app_standby=-9m1s680ms device_idle=-- battery_saver=-8m5s653ms tare=-9m1s680ms power_pending=+3d3h50m58s318ms
+      whenElapsed=+3d3h50m58s318ms maxWhenElapsed=+3d3h50m58s318ms
+      operation=PendingIntent{db3ee74: PendingIntentRecord{9fc0f9d com.google.android.gms/com.google.android.gms.westworld startService}}
+    RTC_WAKEUP #80: Alarm{d82ac12 uId =1000 creatorUid =1000 packageName =com.miui.securitycenter sourcePackage =com.miui.securitycenter operation =PendingIntent{8fcefe3: PendingIntentRecord{15b7de0 com.miui.securitycenter startService}} type 0 origWhen 1794339000000 whenElapsed 302217701 com.miui.securitycenter}
+      tag=*walarm*:com.miui.powercenter.SHUTDOWN_ORNOT
+      type=RTC_WAKEUP origWhen=2026-11-11 03:30:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+3d11h46m32s904ms app_standby=-9m45s896ms device_idle=-- battery_saver=-- tare=-9m45s896ms power_pending=--
+      whenElapsed=+3d11h46m32s904ms maxWhenElapsed=+3d11h46m32s904ms
+      operation=PendingIntent{8fcefe3: PendingIntentRecord{15b7de0 com.miui.securitycenter startService}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC_WAKEUP #81: Alarm{f8f0899 uId =1000 creatorUid =1000 packageName =android sourcePackage =android operation =PendingIntent{3db775e: PendingIntentRecord{384a73f android broadcastIntent}} type 0 origWhen 1794351600000 whenElapsed 314817700 android}
+      tag=*walarm*:?
+      type=RTC_WAKEUP origWhen=2026-11-11 07:00:00.000 window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+3d15h16m32s903ms app_standby=-9m45s924ms device_idle=-- battery_saver=-- tare=-9m45s924ms power_pending=--
+      whenElapsed=+3d15h16m32s903ms maxWhenElapsed=+3d16h16m32s903ms
+      operation=PendingIntent{3db775e: PendingIntentRecord{384a73f android broadcastIntent}}
+    RTC_WAKEUP #82: Alarm{42a980c uId =1000 creatorUid =1000 packageName =com.miui.securitycenter sourcePackage =com.miui.securitycenter operation =PendingIntent{5be9555: PendingIntentRecord{863ab6a com.miui.securitycenter startService}} type 0 origWhen 1794351600000 whenElapsed 314817701 com.miui.securitycenter}
+      tag=*walarm*:com.miui.powercenter.RESET_BOOT_TIME
+      type=RTC_WAKEUP origWhen=2026-11-11 07:00:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x9
+      policyWhenElapsed: requester=+3d15h16m32s904ms app_standby=-9m45s882ms device_idle=-- battery_saver=-- tare=-9m45s882ms power_pending=--
+      whenElapsed=+3d15h16m32s904ms maxWhenElapsed=+3d15h16m32s904ms
+      operation=PendingIntent{5be9555: PendingIntentRecord{863ab6a com.miui.securitycenter startService}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED #83: Alarm{ea6785b uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{6ef28f8: PendingIntentRecord{a2031d1 com.google.android.gms/com.google.android.gms.analytics startService}} type 3 origWhen 86400000 whenElapsed 345600000 com.google.android.gms}
+      tag=*alarm*:com.google.android.gms/.analytics.internal.PlayLogReportingService
+      type=ELAPSED origWhen=+23h49m35s203ms window=+18h0m0s0ms repeatInterval=86400000 count=0 flags=0x0
+      policyWhenElapsed: requester=+23h49m35s203ms app_standby=-9m34s370ms device_idle=-- battery_saver=-8m5s653ms tare=-9m42s780ms power_pending=+3d23h49m35s203ms
+      whenElapsed=+3d23h49m35s203ms maxWhenElapsed=+3d23h49m35s203ms
+      operation=PendingIntent{6ef28f8: PendingIntentRecord{a2031d1 com.google.android.gms/com.google.android.gms.analytics startService}}
+    ELAPSED #84: Alarm{7891436 uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{14a3f37: PendingIntentRecord{769dca4 com.google.android.gms/com.google.android.gms.stats startService}} type 3 origWhen 86482762 whenElapsed 345682762 com.google.android.gms}
+      tag=*alarm*:com.google.android.gms.stats.eastworld.action.EASTWORLD_ALARM
+      type=ELAPSED origWhen=+23h50m57s965ms window=+1h30m0s0ms repeatInterval=7200000 count=0 flags=0x0
+      policyWhenElapsed: requester=+23h50m57s965ms app_standby=-9m2s34ms device_idle=-- battery_saver=-8m5s653ms tare=-9m2s34ms power_pending=+3d23h50m57s965ms
+      whenElapsed=+3d23h50m57s965ms maxWhenElapsed=+3d23h50m57s965ms
+      operation=PendingIntent{14a3f37: PendingIntentRecord{769dca4 com.google.android.gms/com.google.android.gms.stats startService}}
+    ELAPSED #85: Alarm{4251a0d uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{4ca3dc2: PendingIntentRecord{ef997d3 com.google.android.gms/com.google.android.gms.auth_authzen__phone startService}} type 3 origWhen 101605709 whenElapsed 360805709 com.google.android.gms}
+      tag=*alarm*:com.google.android.gms.auth.authzen.CHECK_REGISTRATION
+      type=ELAPSED origWhen=+1d4h3m0s912ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+1d4h3m0s912ms app_standby=-9m12s280ms device_idle=-- battery_saver=-8m5s653ms tare=-9m12s280ms power_pending=+4d4h3m0s912ms
+      whenElapsed=+4d4h3m0s912ms maxWhenElapsed=+4d4h3m0s912ms
+      operation=PendingIntent{4ca3dc2: PendingIntentRecord{ef997d3 com.google.android.gms/com.google.android.gms.auth_authzen__phone startService}}
+    ELAPSED_WAKEUP #86: Alarm{cba1f10 uId =10090 creatorUid =10090 packageName =com.mobiletools.systemhelper sourcePackage =com.mobiletools.systemhelper operation =PendingIntent{7164a09: PendingIntentRecord{b02740e com.mobiletools.systemhelper broadcastIntent}} type 2 origWhen 604837209 whenElapsed 604837209 com.mobiletools.systemhelper}
+      tag=*walarm*:com.mobiletools.systemhelper/.control.AppInfoRegisterReceiver
+      type=ELAPSED_WAKEUP origWhen=+6d23h50m12s412ms window=0 exactAllowReason=compat repeatInterval=0 count=0 flags=0x21
+      policyWhenElapsed: requester=+6d23h50m12s412ms app_standby=-3m53s160ms device_idle=-- battery_saver=-2m43s123ms tare=-9m47s561ms power_pending=--
+      whenElapsed=+6d23h50m12s412ms maxWhenElapsed=+6d23h50m12s412ms
+      operation=PendingIntent{7164a09: PendingIntentRecord{b02740e com.mobiletools.systemhelper broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    RTC_WAKEUP #87: Alarm{3bde2f uId =10266 creatorUid =10266 packageName =com.android.calendar sourcePackage =com.android.calendar operation =PendingIntent{e8a1c3c: PendingIntentRecord{7d07dc5 com.android.calendar broadcastIntent}} type 0 origWhen 1795310982000 whenElapsed 1274199700 com.android.calendar}
+      tag=*walarm*:com.miui.action.CALENDARALARM
+      type=RTC_WAKEUP origWhen=2026-11-22 09:29:42.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x3
+      policyWhenElapsed: requester=+14d17h46m14s903ms app_standby=-9m45s41ms device_idle=-- battery_saver=-- tare=-9m45s41ms power_pending=--
+      whenElapsed=+14d17h46m14s903ms maxWhenElapsed=+14d17h46m14s903ms
+      Alarm clock:
+        triggerTime=2026-11-22 09:29:42.000
+        showIntent=PendingIntent{575c31a: PendingIntentRecord{4a5073e com.android.calendar startService}}
+      operation=PendingIntent{e8a1c3c: PendingIntentRecord{7d07dc5 com.android.calendar broadcastIntent}}
+      idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=301, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+    ELAPSED_WAKEUP #88: Alarm{4b22e4b uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{2fac028: PendingIntentRecord{2403141 com.google.android.gms/com.google.android.gms.contextmanager startService}} type 2 origWhen 315360225872 whenElapsed 315360311374 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms/com.google.android.contextmanager.service.ContextManagerService
+      type=ELAPSED_WAKEUP origWhen=+3649d23h53m21s75ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+3649d23h54m46s577ms app_standby=-6m38s919ms device_idle=-- battery_saver=-6m38s919ms tare=-6m38s919ms power_pending=--
+      whenElapsed=+3649d23h54m46s577ms maxWhenElapsed=+3650d0h54m46s577ms
+      operation=PendingIntent{2fac028: PendingIntentRecord{2403141 com.google.android.gms/com.google.android.gms.contextmanager startService}}
+    ELAPSED_WAKEUP #89: Alarm{d9cf6e6 uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{af36427: PendingIntentRecord{f4fb6d4 com.google.android.gms/geofencer_provider startService}} type 2 origWhen 315360029788 whenElapsed 315619229788 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService
+      type=ELAPSED_WAKEUP origWhen=+3649d23h50m4s991ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+3649d23h50m4s991ms app_standby=-9m34s370ms device_idle=-- battery_saver=-8m5s653ms tare=-9m54s979ms power_pending=+3652d23h50m4s991ms
+      whenElapsed=+3652d23h50m4s991ms maxWhenElapsed=+3652d23h50m4s991ms
+      operation=PendingIntent{af36427: PendingIntentRecord{f4fb6d4 com.google.android.gms/geofencer_provider startService}}
+    ELAPSED_WAKEUP #90: Alarm{a9da07d uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{9b19b72: PendingIntentRecord{a281bc3 com.google.android.gms/com.google.android.gms.fitness startService}} type 2 origWhen 315360034247 whenElapsed 315619234247 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms/.fitness.cache.DataUpdateListenerCacheService
+      type=ELAPSED_WAKEUP origWhen=+3649d23h50m9s450ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+3649d23h50m9s450ms app_standby=-9m34s370ms device_idle=-- battery_saver=-8m5s653ms tare=-9m50s538ms power_pending=+3652d23h50m9s450ms
+      whenElapsed=+3652d23h50m9s450ms maxWhenElapsed=+3652d23h50m9s450ms
+      operation=PendingIntent{9b19b72: PendingIntentRecord{a281bc3 com.google.android.gms/com.google.android.gms.fitness startService}}
+    ELAPSED #91: Alarm{75b6c40 uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{668c779: PendingIntentRecord{7f9fcbe com.google.android.gms/com.google.android.gms.container startService}} type 3 origWhen 315360040148 whenElapsed 315619240148 com.google.android.gms}
+      tag=*alarm*:com.google.android.chimera.container.IntentOperationService.SAVED_INTENT
+      type=ELAPSED origWhen=+3649d23h50m15s351ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+3649d23h50m15s351ms app_standby=-9m34s370ms device_idle=-- battery_saver=-8m5s653ms tare=-9m44s647ms power_pending=+3652d23h50m15s351ms
+      whenElapsed=+3652d23h50m15s351ms maxWhenElapsed=+3652d23h50m15s351ms
+      operation=PendingIntent{668c779: PendingIntentRecord{7f9fcbe com.google.android.gms/com.google.android.gms.container startService}}
+    ELAPSED_WAKEUP #92: Alarm{966b11f uId =10120 creatorUid =10120 packageName =com.google.android.gms sourcePackage =com.google.android.gms operation =PendingIntent{7ab0c6c: PendingIntentRecord{9256235 com.google.android.gms/com.google.android.gms.pay startService}} type 2 origWhen 315360145769 whenElapsed 315619345769 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms/.pay.security.storagekey.service.StorageKeyCacheService
+      type=ELAPSED_WAKEUP origWhen=+3649d23h52m0s972ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+3649d23h52m0s972ms app_standby=-7m59s27ms device_idle=-- battery_saver=-7m59s27ms tare=-7m59s27ms power_pending=+3652d23h52m0s972ms
+      whenElapsed=+3652d23h52m0s972ms maxWhenElapsed=+3652d23h52m0s972ms
+      operation=PendingIntent{7ab0c6c: PendingIntentRecord{9256235 com.google.android.gms/com.google.android.gms.pay startService}}
+  LazyAlarmStore stats:
+    GET_NEXT_DELIVERY_TIME: count=442, total=0.6ms, avg=0.001ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms
+    GET_NEXT_WAKEUP_DELIVERY_TIME: count=442, total=2.1ms, avg=0.005ms, max calls/s=30 max dur/s=0.7ms max time=0.6ms
+    GET_COUNT: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms
+  
+  Pending user blocked background alarms: 
+    none
+  
+  Pending alarms per uid: [1000:44, 1001:2, 1002:2, 1073:3, u0a74:1, u0a90:2, u0a109:1, u0a120:17, u0a132:2, u0a155:7, u0a164:2, u0a177:2, u0a232:3, u0a266:2, u999a132:2]
+  
+  App Alarm history:
+    com.mobiletools.systemhelper, u0: -3m53s173ms, -5m47s590ms, 
+    com.google.android.gms, u0: -9m34s372ms, 
+    com.ss.android.lark, u0: -7m42s758ms, 
+  
+  Temporary Quota Reserves:
+  
+  Next wake from idle: Alarm{593e590 uId =10232 creatorUid =10232 packageName =com.demo.autoclick sourcePackage =com.demo.autoclick operation =PendingIntent{d4ace89: PendingIntentRecord{abdde8e com.demo.autoclick broadcastIntent}} type 0 origWhen 1794066600000 whenElapsed 29817700 com.demo.autoclick}
+    tag=*walarm*:com.demo.autoclick.DAILY_ALARM
+    type=RTC_WAKEUP origWhen=2026-11-07 23:50:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x3
+    policyWhenElapsed: requester=+8h6m32s903ms app_standby=-8m5s655ms device_idle=-- battery_saver=-- tare=-9m44s807ms power_pending=--
+    whenElapsed=+8h6m32s903ms maxWhenElapsed=+8h6m32s903ms
+    Alarm clock:
+      triggerTime=2026-11-07 23:50:00.000
+      showIntent=PendingIntent{c7b36af: PendingIntentRecord{579cabc com.demo.autoclick startActivity}}
+    operation=PendingIntent{d4ace89: PendingIntentRecord{abdde8e com.demo.autoclick broadcastIntent}}
+    idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=301, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
+  
+  Past-due non-wakeup alarms: (none)
+    Number of delayed alarms: 15, total delay time: +6m16s859ms
+    Max delay time: +2m46s996ms, max non-interactive time: +34s855ms
+  
+  Broadcast ref count: 0
+  PendingIntent send count: 16
+  PendingIntent finish count: 16
+  Listener send count: 20
+  Listener finish count: 20
+  
+  Allow while idle history:
+  
+  Allow while idle compat history:
+  
+  Removal history:
+    1000:
+      #1: Reason=alarm_cancelled elapsed=-39s897ms rtc=2026-11-07 15:42:47.200
+        Snapshot:
+          type=RTC tag=*alarm*:com.misightserviceability.intent.action.intelligencenotification_frequency_clear 
+          policyWhenElapsed: requester=+8h16m1s903ms app_standby=-9m49s981ms device_idle=-- battery_saver=-- tare=-9m49s981ms power_pending=--
+      #2: Reason=alarm_cancelled elapsed=-39s898ms rtc=2026-11-07 15:42:47.198
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.miui.misightservice/.MiSightManagerService 
+          policyWhenElapsed: requester=+4m46s577ms app_standby=-1m5s98ms device_idle=-- battery_saver=-- tare=-1m5s98ms power_pending=--
+      #3: Reason=alarm_cancelled elapsed=-6m39s987ms rtc=2026-11-07 15:36:47.109
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:ScheduleConditionProvider.EVALUATE 
+          policyWhenElapsed: requester=+7h16m32s903ms app_standby=-7m39s925ms device_idle=-- battery_saver=-- tare=-7m39s925ms power_pending=--
+      #4: Reason=alarm_cancelled elapsed=-7m36s95ms rtc=2026-11-07 15:35:51.002
+        Snapshot:
+          type=ELAPSED_WAKEUP tag=*walarm*:FoldCoordinator.fold 
+          policyWhenElapsed: requester=+5h51m54s568ms app_standby=-8m5s431ms device_idle=-- battery_saver=-- tare=-8m5s431ms power_pending=--
+      #5: Reason=alarm_cancelled elapsed=-7m39s927ms rtc=2026-11-07 15:35:47.170
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:ScheduleConditionProvider.EVALUATE 
+          policyWhenElapsed: requester=+7h16m32s904ms app_standby=-8m5s974ms device_idle=-- battery_saver=-- tare=-8m5s974ms power_pending=--
+      #6: Reason=alarm_cancelled elapsed=-7m39s979ms rtc=2026-11-07 15:35:47.118
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:miui.extm.action.mark 
+          policyWhenElapsed: requester=-6m5s992ms app_standby=-8m5s992ms device_idle=-- battery_saver=-- tare=-8m5s992ms power_pending=--
+      #7: Reason=alarm_cancelled elapsed=-7m56s609ms rtc=2026-11-07 15:35:30.487
+        Snapshot:
+          type=ELAPSED_WAKEUP tag=*walarm*:WificondScannerImpl Scan Timeout 
+          policyWhenElapsed: requester=-7m43s0ms app_standby=-7m58s0ms device_idle=-- battery_saver=-- tare=-7m58s0ms power_pending=--
+      #8: Reason=alarm_cancelled elapsed=-8m5s975ms rtc=2026-11-07 15:35:21.122
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:ScheduleConditionProvider.EVALUATE 
+          policyWhenElapsed: requester=+7h16m32s903ms app_standby=-8m6s300ms device_idle=-- battery_saver=-- tare=-8m6s300ms power_pending=--
+      #9: Reason=alarm_cancelled elapsed=-8m6s30ms rtc=2026-11-07 15:35:21.067
+        Snapshot:
+          type=RTC_WAKEUP tag=*walarm*:com.miui.powercenter.action.CLEAN_MEMORY 
+          policyWhenElapsed: requester=-7m40s347ms app_standby=-8m40s327ms device_idle=-- battery_saver=-- tare=-8m40s327ms power_pending=--
+      #10: Reason=alarm_cancelled elapsed=-8m6s101ms rtc=2026-11-07 15:35:20.995
+        Snapshot:
+          type=ELAPSED_WAKEUP tag=*walarm*:JS idleness 
+          policyWhenElapsed: requester=+22m19s542ms app_standby=-8m40s458ms device_idle=-- battery_saver=-- tare=-8m40s458ms power_pending=--
+    1073:
+      #1: Reason=alarm_cancelled elapsed=-9m53s431ms rtc=2026-11-07 15:33:33.666
+        Snapshot:
+          type=ELAPSED_WAKEUP tag=*walarm*:IpClient.wlan0.EVENT_PROVISIONING_TIMEOUT 
+          policyWhenElapsed: requester=-9m38s159ms app_standby=-9m56s158ms device_idle=-- battery_saver=-- tare=-9m56s158ms power_pending=--
+      #2: Reason=alarm_cancelled elapsed=-9m53s464ms rtc=2026-11-07 15:33:33.633
+        Snapshot:
+          type=ELAPSED_WAKEUP tag=*walarm*:IpClient.wlan0.EVENT_DHCPACTION_TIMEOUT 
+          policyWhenElapsed: requester=-9m35s515ms app_standby=-9m53s505ms device_idle=-- battery_saver=-- tare=-9m53s505ms power_pending=--
+    u0a120:
+      #1: Reason=alarm_cancelled elapsed=-16s742ms rtc=2026-11-07 15:43:10.355
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.google.android.gms.gcm.ACTION_CHECK_QUEUE 
+          policyWhenElapsed: requester=+24m46s577ms app_standby=-37s368ms device_idle=-- battery_saver=-37s368ms tare=-37s368ms power_pending=--
+      #2: Reason=alarm_cancelled elapsed=-37s373ms rtc=2026-11-07 15:42:49.724
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.google.android.gms.gcm.ACTION_CHECK_QUEUE 
+          policyWhenElapsed: requester=+24m46s577ms app_standby=-47s295ms device_idle=-- battery_saver=-47s295ms tare=-47s295ms power_pending=--
+      #3: Reason=alarm_cancelled elapsed=-47s304ms rtc=2026-11-07 15:42:39.793
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.google.android.gms.gcm.ACTION_CHECK_QUEUE 
+          policyWhenElapsed: requester=-13s423ms app_standby=-1m17s372ms device_idle=-- battery_saver=-1m17s372ms tare=-1m17s372ms power_pending=--
+      #4: Reason=alarm_cancelled elapsed=-1m17s458ms rtc=2026-11-07 15:42:09.639
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.google.android.gms.gcm.ACTION_CHECK_QUEUE 
+          policyWhenElapsed: requester=-13s423ms app_standby=-4m10s317ms device_idle=-- battery_saver=-4m10s317ms tare=-4m10s317ms power_pending=--
+      #5: Reason=alarm_cancelled elapsed=-3m52s627ms rtc=2026-11-07 15:39:34.470
+        Snapshot:
+          type=ELAPSED_WAKEUP tag=*walarm*:NetworkLocationActivityDetection 
+          policyWhenElapsed: requester=-5m12s642ms app_standby=-9m10s732ms device_idle=-- battery_saver=-8m5s653ms tare=-9m10s732ms power_pending=+2d23h54m47s358ms
+      #6: Reason=alarm_cancelled elapsed=-4m10s323ms rtc=2026-11-07 15:39:16.774
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.google.android.gms.gcm.ACTION_CHECK_QUEUE 
+          policyWhenElapsed: requester=-13s423ms app_standby=-4m10s450ms device_idle=-- battery_saver=-4m10s450ms tare=-4m10s450ms power_pending=--
+      #7: Reason=alarm_cancelled elapsed=-4m10s506ms rtc=2026-11-07 15:39:16.591
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.google.android.gms.gcm.ACTION_CHECK_QUEUE 
+          policyWhenElapsed: requester=-13s423ms app_standby=-4m50s306ms device_idle=-- battery_saver=-4m50s306ms tare=-4m50s306ms power_pending=--
+      #8: Reason=alarm_cancelled elapsed=-4m50s308ms rtc=2026-11-07 15:38:36.789
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.google.android.gms.gcm.ACTION_CHECK_QUEUE 
+          policyWhenElapsed: requester=-13s423ms app_standby=-4m50s546ms device_idle=-- battery_saver=-4m50s546ms tare=-4m50s546ms power_pending=--
+      #9: Reason=alarm_cancelled elapsed=-4m50s586ms rtc=2026-11-07 15:38:36.511
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.google.android.gms.gcm.ACTION_CHECK_QUEUE 
+          policyWhenElapsed: requester=-13s423ms app_standby=-4m50s622ms device_idle=-- battery_saver=-4m50s622ms tare=-4m50s622ms power_pending=--
+      #10: Reason=alarm_cancelled elapsed=-4m50s717ms rtc=2026-11-07 15:38:36.380
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.google.android.gms.gcm.ACTION_CHECK_QUEUE 
+          policyWhenElapsed: requester=-13s423ms app_standby=-5m10s460ms device_idle=-- battery_saver=-5m10s460ms tare=-5m10s460ms power_pending=--
+    u999a120:
+      #1: Reason=alarm_cancelled elapsed=-4m41s866ms rtc=2026-11-07 15:38:45.230
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.google.android.chimera.container.IntentOperationService.SAVED_INTENT 
+          policyWhenElapsed: requester=+3649d23h59m46s577ms app_standby=-4m48s902ms device_idle=-- battery_saver=-4m48s902ms tare=-4m48s902ms power_pending=--
+      #2: Reason=alarm_cancelled elapsed=-5m41s602ms rtc=2026-11-07 15:37:45.494
+        Snapshot:
+          type=ELAPSED tag=*alarm*:com.google.android.chimera.container.IntentOperationService.SAVED_INTENT 
+          policyWhenElapsed: requester=+3649d23h54m46s577ms app_standby=-5m48s652ms device_idle=-- battery_saver=-5m48s652ms tare=-5m48s652ms power_pending=--
+  
+  Top Alarms:
+    +277ms running, 1 wakeups, 1 alarms: u0a90:com.mobiletools.systemhelper
+      *walarm*:com.mobiletools.systemhelper/.control.OnBootReceiver
+    +124ms running, 0 wakeups, 6 alarms: 1000:com.android.systemui
+      *alarm*:lock_screen_next_alarm
+    +103ms running, 0 wakeups, 7 alarms: 1000:android
+      *alarm*:TIME_TICK
+    +83ms running, 1 wakeups, 1 alarms: u0a74:com.android.providers.calendar
+      *walarm*:com.android.providers.calendar.intent.CalendarProvider2
+    +68ms running, 1 wakeups, 1 alarms: u0a232:com.demo.autoclick
+      *walarm*:com.demo.autoclick.ALARM_FIRE
+    +63ms running, 1 wakeups, 1 alarms: 1000:android
+      *walarm*:WifiHealthMonitor Schedule Post-Boot Detection Timer
+    +58ms running, 1 wakeups, 1 alarms: 1000:com.miui.securitycenter
+      *walarm*:com.miui.powercenter.action.CLEAN_MEMORY
+    +54ms running, 0 wakeups, 2 alarms: 1000:android
+      *alarm*:*job.delay*
+    +46ms running, 1 wakeups, 1 alarms: u0a90:com.mobiletools.systemhelper
+      *walarm*:com.mobiletools.systemhelper/.control.SIMStateReceiver
+    +38ms running, 0 wakeups, 1 alarms: 1000:android
+      *alarm*:com.android.server.action.NETWORK_STATS_POLL
+  
+  Alarm Stats:
+  1000:com.miui.powerkeeper +34ms running, 0 wakeups:
+    +34ms 0 wakes 1 alarms, last -40s101ms:
+      *alarm*:miui.intent.action.powerkeeper_alarm
+  1000:com.miui.securitycenter +91ms running, 1 wakeups:
+    +58ms 1 wakes 1 alarms, last -6m40s21ms:
+      *walarm*:com.miui.powercenter.action.CLEAN_MEMORY
+    +33ms 0 wakes 1 alarms, last -9m30s284ms:
+      *alarm*:com.miui.action.REFRESH_DATA_USAGE_DAILY
+    +18ms 0 wakes 1 alarms, last -9m30s284ms:
+      *alarm*:com.miui.securitycenter/.service.CloudDataUpdateService
+  1000:android +222ms running, 4 wakeups:
+    +103ms 0 wakes 7 alarms, last -24s795ms:
+      *alarm*:TIME_TICK
+    +63ms 1 wakes 1 alarms, last -9m15s413ms:
+      *walarm*:WifiHealthMonitor Schedule Post-Boot Detection Timer
+    +54ms 0 wakes 2 alarms, last -40s101ms:
+      *alarm*:*job.delay*
+    +38ms 0 wakes 1 alarms, last -9m30s284ms:
+      *alarm*:com.android.server.action.NETWORK_STATS_POLL
+    +25ms 1 wakes 1 alarms, last -40s101ms:
+      *walarm*:JS idleness
+    +18ms 0 wakes 1 alarms, last -9m30s284ms:
+      *alarm*:WIFI_SCAN_REPORT_ALARM
+    +9ms 1 wakes 1 alarms, last -9m34s55ms:
+      *walarm*:$android.alarm.generated:1000:50742
+    +5ms 1 wakes 1 alarms, last -9m59s231ms:
+      *walarm*:miui.intent.action.UPDATE_BATTERY_DATA
+  1000:com.android.settings +17ms running, 1 wakeups:
+    +17ms 1 wakes 1 alarms, last -9m15s413ms:
+      *walarm*:com.android.settings/.wifi.OneTrackService
+  1000:com.miui.misightservice +33ms running, 0 wakeups:
+    +33ms 0 wakes 1 alarms, last -40s101ms:
+      *alarm*:com.miui.misightservice/.MiSightManagerService
+  1000:com.android.systemui +124ms running, 0 wakeups:
+    +124ms 0 wakes 6 alarms, last -6m19s53ms:
+      *alarm*:lock_screen_next_alarm
+  1073:com.android.networkstack +18ms running, 2 wakeups:
+    +13ms 1 wakes 1 alarms, last -9m52s577ms:
+      *walarm*:DhcpClient.wlan0.KICK
+    +5ms 1 wakes 1 alarms, last -9m48s494ms:
+      *walarm*:DhcpClient.wlan0.TIMEOUT
+  u0a74:com.android.providers.calendar +83ms running, 1 wakeups:
+    +83ms 1 wakes 1 alarms, last -9m41s505ms:
+      *walarm*:com.android.providers.calendar.intent.CalendarProvider2
+  u0a90:com.mobiletools.systemhelper +323ms running, 2 wakeups:
+    +277ms 1 wakes 1 alarms, last -5m47s590ms:
+      *walarm*:com.mobiletools.systemhelper/.control.OnBootReceiver
+    +46ms 1 wakes 1 alarms, last -3m53s173ms:
+      *walarm*:com.mobiletools.systemhelper/.control.SIMStateReceiver
+  u0a120:com.google.android.gms +20ms running, 1 wakeups:
+    +20ms 1 wakes 1 alarms, last -9m34s372ms:
+      *walarm*:com.google.android.intent.action.GCM_RECONNECT
+  u0a177:com.xiaomi.xmsf +34ms running, 1 wakeups:
+    +34ms 1 wakes 1 alarms, last -24s795ms:
+      *walarm*:com.xiaomi.push.PING_TIMER
+  u0a232:com.demo.autoclick +68ms running, 1 wakeups:
+    +68ms 1 wakes 1 alarms, last -8m6s354ms:
+      *walarm*:com.demo.autoclick.ALARM_FIRE
+  u0a234:com.ss.android.lark +12ms running, 0 wakeups:
+    +12ms 0 wakes 1 alarms, last -7m42s758ms:
+      *alarm*:com.privacy.azerothprivacy.alarm.receiver.ColdBootDelayExecutor
+  
+  Alarm manager stats:
+    REORDER_ALARMS_FOR_STANDBY: count=667, total=20.0ms, avg=0.030ms, max calls/s=306 max dur/s=6.0ms max time=0.9ms
+    HAS_SCHEDULE_EXACT_ALARM: count=781, total=26.6ms, avg=0.034ms, max calls/s=322 max dur/s=12.6ms max time=6.7ms
+    REORDER_ALARMS_FOR_TARE: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms

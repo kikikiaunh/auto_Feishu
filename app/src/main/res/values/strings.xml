@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">定时唤醒点击 Demo</string>
+    <string name="target_title">点击靶子</string>
+    <string name="a11y_label">定时点击 · 无障碍服务</string>
+    <string name="a11y_desc">用于验证"闹钟唤醒后自动点击"。仅在本 Demo 的点击序列执行时读取窗口节点并派发手势，不做任何其他事情。</string>
+</resources>

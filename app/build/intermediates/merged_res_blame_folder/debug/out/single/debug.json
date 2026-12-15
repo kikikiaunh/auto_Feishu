@@ -1,0 +1,134 @@
+[
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_chip_card_warn.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_chip_card_warn.xml"
+    },
+    {
+        "merged": "com.demo.autoclick.app-merged_res-4:/layout_item_daily_task.xml.flat",
+        "source": "com.demo.autoclick.app-main-6:/layout/item_daily_task.xml"
+    },
+    {
+        "merged": "com.demo.autoclick.app-merged_res-4:/layout_activity_main.xml.flat",
+        "source": "com.demo.autoclick.app-main-6:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.demo.autoclick.app-merged_res-4:/color_day_toggle_text.xml.flat",
+        "source": "com.demo.autoclick.app-main-6:/color/day_toggle_text.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_chip_wait.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_chip_wait.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\layout_activity_main.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\layout\\activity_main.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\mipmap-anydpi-v26\\ic_launcher_round.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_card.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_card.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_chip_card_ok.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_chip_card_ok.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_log.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_log.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\layout_dialog_time_picker.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\layout\\dialog_time_picker.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_status_card.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_status_card.xml"
+    },
+    {
+        "merged": "com.demo.autoclick.app-merged_res-4:/drawable_bg_day_toggle.xml.flat",
+        "source": "com.demo.autoclick.app-main-6:/drawable/bg_day_toggle.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_chip_run.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_chip_run.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\xml_accessibility_config.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\xml\\accessibility_config.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\mipmap-anydpi-v26\\ic_launcher.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_btn_on_card.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_btn_on_card.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\mipmap-anydpi_ic_launcher.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\mipmap-anydpi\\ic_launcher.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\layout_item_daily_task.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\layout\\item_daily_task.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\mipmap-anydpi_ic_launcher_round.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\mipmap-anydpi\\ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.demo.autoclick.app-merged_res-4:/color_preset_chip_text.xml.flat",
+        "source": "com.demo.autoclick.app-main-6:/color/preset_chip_text.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_dot_info.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_dot_info.xml"
+    },
+    {
+        "merged": "com.demo.autoclick.app-merged_res-4:/layout_dialog_time_picker.xml.flat",
+        "source": "com.demo.autoclick.app-main-6:/layout/dialog_time_picker.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_chip_off.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_chip_off.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_dot_on.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_dot_on.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_dot_off.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_dot_off.xml"
+    },
+    {
+        "merged": "com.demo.autoclick.app-merged_res-4:/drawable_bg_preset_chip.xml.flat",
+        "source": "com.demo.autoclick.app-main-6:/drawable/bg_preset_chip.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\layout_activity_target.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\layout\\activity_target.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_soft_info.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_soft_info.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\layout_activity_launch.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\layout\\activity_launch.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_bg_chip_card_run.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\bg_chip_card_run.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_ic_launcher_foreground.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\drawable_ic_launcher_background.xml.flat",
+        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-main-6:\\drawable\\ic_launcher_background.xml"
+    }
+]

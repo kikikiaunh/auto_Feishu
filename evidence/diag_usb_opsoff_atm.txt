@@ -1,0 +1,38 @@
+﻿
+11-09 18:45:57.129  1537  1561 D WindowManager: Collecting in transition 99: ActivityRecord{a829cf2 u0 com.demo.autocli
+ck/.LaunchActivity init visibleRequested:false
+11-09 18:45:57.130  1537  1561 I wm_finish_activity: [0,162213288,110,com.demo.autoclick/.LaunchActivity,clear-task-top
+]
+11-09 18:45:57.130  1537  1561 D MiuiFreeFormGestureController: deliverResultForFinishActivity resultTo: null resultFro
+m: ActivityRecord{9ab2da8 u0 com.demo.autoclick/.LaunchActivity t110 f}} isInVideoOrGameScene: false intent: Intent { f
+lg=0x54800000 cmp=com.demo.autoclick/.LaunchActivity }
+11-09 18:45:57.130  1537  1561 D WindowManager: Collecting in transition 99: ActivityRecord{9ab2da8 u0 com.demo.autocli
+ck/.LaunchActivity t110 f}} init visibleRequested:false
+11-09 18:45:57.130  1537  1561 I wm_destroy_activity: [0,162213288,110,com.demo.autoclick/.LaunchActivity,finish-imm:fi
+nishIfPossible]
+11-09 18:45:57.130  1537  1561 D WindowManager: Collecting in transition 99: ActivityRecord{9ab2da8 u0 com.demo.autocli
+ck/.LaunchActivity t110 f}} init visibleRequested:false
+11-09 18:45:57.130  1537  1920 W UsageStatsService: Unexpected activity event reported! (com.demo.autoclick/com.demo.au
+toclick.LaunchActivity event : 23 instanceId : 230412481)
+11-09 18:45:57.131  1537  1561 D WindowManager: setParent old=Task{62a1afb #110 type=standard A=10232:com.demo.autoclic
+k},new=null,this window=ActivityRecord{9ab2da8 u0 com.demo.autoclick/.LaunchActivity t110 f}},callers=com.android.serve
+r.wm.WindowContainer.removeChild:840 com.android.server.wm.TaskFragment.removeChild:3119 com.android.server.wm.Task.rem
+oveChild:1822 com.android.server.wm.Task.removeChild:1802 com.android.server.wm.WindowContainer.removeImmediately:898 c
+om.android.server.wm.WindowToken.removeImmediately:376 
+11-09 18:45:57.132   937  1745 E BufferQueueDebug: [ActivityRecord{a829cf2 u0 com.demo.autoclick/.LaunchActivity t110}#
+1277](this:0xb4000076b002fa80,id:-1,api:0,p:-1,c:-1) id info cannot be read from 'ActivityRecord{a829cf2 u0 com.demo.au
+toclick/.LaunchActivity t110}#1277'
+11-09 18:45:57.132   937  1745 I BufferQueueDebug: [ActivityRecord{a829cf2 u0 com.demo.autoclick/.LaunchActivity t110}#
+1277](this:0xb4000076b002fa80,id:-1,api:0,p:-1,c:-1) BufferQueue core=(937:/system/bin/surfaceflinger)
+11-09 18:45:57.132  1537  1561 I wm_create_activity: [0,176332018,110,com.demo.autoclick/.LaunchActivity,NULL,NULL,NULL
+,1417674752]
+11-09 18:45:57.132  1537  1561 D WindowManager: Collecting in transition 99: ActivityRecord{a829cf2 u0 com.demo.autocli
+ck/.LaunchActivity t110} init visibleRequested:false
+11-09 18:45:57.133  1537  1561 I ActivityTaskManager: START u0 {flg=0x54000000 cmp=com.demo.autoclick/.LaunchActivity} 
+with LAUNCH_MULTIPLE from uid 10232 (BAL_ALLOW_SAW_PERMISSION) result code=0
+11-09 18:46:00.048   937   937 I BufferQueueDebug: [ActivityRecord{5485fee u0 com.demo.autoclick/.LaunchActivity t110}#
+1275](this:0xb4000076a954da80,id:-1,api:0,p:-1,c:937) onDestructor()
+11-09 18:46:00.048   937   937 I BufferQueueDebug: [ActivityRecord{9ab2da8 u0 com.demo.autoclick/.LaunchActivity t110}#
+1276](this:0xb4000076b0017a80,id:-1,api:0,p:-1,c:937) onDestructor()
+
+

@@ -1,0 +1,8 @@
+﻿
+  *APP* UID 10232 ProcessRecord{5ead789 32682:com.demo.autoclick/u0a232}
+    dir=/data/app/~~leO7WXjMlZWgZVoTgIrKAg==/com.demo.autoclick-wi9XiqQqLkjNNjp6UdWScg==/base.apk publicDir=/data/app/~
+~leO7WXjMlZWgZVoTgIrKAg==/com.demo.autoclick-wi9XiqQqLkjNNjp6UdWScg==/base.apk data=/data/user/0/com.demo.autoclick
+    packageList={com.demo.autoclick}
+      - ServiceRecord{87546ff u0 com.demo.autoclick/.WakeupService}
+
+

@@ -1,0 +1,25 @@
+﻿
+11-07 13:34:12.299 I/AlarmClickDemo(25723): 13:34:12.295  STAGE=TEST_HOLIDAY_SYNC_REQUEST
+11-07 13:34:12.305 I/AlarmClickDemo(25723): 13:34:12.302  STAGE=HOLIDAY_JOB_PRESENT id=4201 period=24h flex=72min
+11-07 13:34:12.313 I/AlarmClickDemo(25723): 13:34:12.310  STAGE=HOLIDAY_JOB_ONCE tag=TEST id=4202 network=ANY result=1
+11-07 13:34:44.704 I/AlarmClickDemo(25723): 13:34:44.689  STAGE=HOLIDAY_JOB_START id=4202
+11-07 13:34:44.710 I/AlarmClickDemo(25723): 13:34:44.708  STAGE=HOLIDAY_SYNC_START trigger=JOB id=4202 years=2026,2027 
+localYears=2026、2027
+11-07 13:34:44.727 E/AlarmClickDemo(25723): 13:34:44.725  STAGE=HOLIDAY_NET_FAIL year=2026 host=cdn.jsdelivr.net :: jav
+a.net.UnknownHostException: Unable to resolve host "cdn.jsdelivr.net": No address associated with hostname
+11-07 13:34:44.734 E/AlarmClickDemo(25723): 13:34:44.732  STAGE=HOLIDAY_NET_FAIL year=2026 host=raw.githubusercontent.c
+om :: java.net.UnknownHostException: Unable to resolve host "raw.githubusercontent.com": No address associated with hos
+tname
+11-07 13:34:44.735 I/AlarmClickDemo(25723): 13:34:44.734  STAGE=HOLIDAY_SYNC_YEAR_FAIL year=2026 reason=UnknownHostExce
+ption
+11-07 13:34:44.740 E/AlarmClickDemo(25723): 13:34:44.738  STAGE=HOLIDAY_NET_FAIL year=2027 host=cdn.jsdelivr.net :: jav
+a.net.UnknownHostException: Unable to resolve host "cdn.jsdelivr.net": No address associated with hostname
+11-07 13:34:44.744 E/AlarmClickDemo(25723): 13:34:44.743  STAGE=HOLIDAY_NET_FAIL year=2027 host=raw.githubusercontent.c
+om :: java.net.UnknownHostException: Unable to resolve host "raw.githubusercontent.com": No address associated with hos
+tname
+11-07 13:34:44.745 I/AlarmClickDemo(25723): 13:34:44.744  STAGE=HOLIDAY_SYNC_YEAR_FAIL year=2027 reason=UnknownHostExce
+ption
+11-07 13:34:44.747 I/AlarmClickDemo(25723): 13:34:44.746  STAGE=HOLIDAY_SYNC_DONE trigger=JOB id=4202 ok=false reschedu
+led=0 msg=失败 · 2026(UnknownHostException)、2027(UnknownHostException)，已保留本地数据
+
+

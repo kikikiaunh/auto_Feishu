@@ -1,0 +1,101 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.demo.autoclick.app-merged_res-4:/values_values.arsc.flat",
+            "map": [
+                {
+                    "source": "C:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\src\\main\\res\\values\\styles.xml",
+                    "from": {
+                        "startLines": "2,64,19,47,10,58,27,38,-1",
+                        "startColumns": "4,4,4,4,4,4,4,4,-1",
+                        "startOffsets": "55,2861,832,2116,440,2648,1186,1705,-1",
+                        "endLines": "7,67,24,56,16,62,36,44,-1",
+                        "endColumns": "12,12,12,12,12,12,12,12,-1",
+                        "endOffsets": "399,3017,1143,2642,801,2855,1699,2079,-1"
+                    },
+                    "to": {
+                        "startLines": "22,28,32,38,48,55,60,70,77",
+                        "startColumns": "4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "979,1328,1489,1805,2336,2702,2914,3432,3811",
+                        "endLines": "27,31,37,47,54,59,69,76,82",
+                        "endColumns": "12,12,12,12,12,12,12,12,12",
+                        "endOffsets": "1323,1484,1800,2331,2697,2909,3427,3806,4172"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\src\\main\\res\\values\\colors.xml",
+                    "from": {
+                        "startLines": "3,2,7,8,9,17,16,10,11,14,15,6,4,5,12,13",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "97,55,279,319,364,697,652,409,446,571,609,235,139,186,488,527",
+                        "endColumns": "41,41,39,44,44,41,44,36,41,37,42,43,46,48,38,43",
+                        "endOffsets": "134,92,314,359,404,734,692,441,483,604,647,274,181,230,522,566"
+                    },
+                    "to": {
+                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,97,139,179,224,269,311,356,393,435,473,516,560,607,656,695",
+                        "endColumns": "41,41,39,44,44,41,44,36,41,37,42,43,46,48,38,43",
+                        "endOffsets": "92,134,174,219,264,306,351,388,430,468,511,555,602,651,690,734"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\src\\main\\res\\values\\strings.xml",
+                    "from": {
+                        "startLines": "-1,-1,-1,-1",
+                        "startColumns": "-1,-1,-1,-1",
+                        "startOffsets": "-1,-1,-1,-1"
+                    },
+                    "to": {
+                        "startLines": "18,19,20,21",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "739,832,884,933",
+                        "endColumns": "92,51,48,45",
+                        "endOffsets": "827,879,928,974"
+                    }
+                }
+            ]
+        },
+        {
+            "outputFile": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-merged_res-4:\\values_values.arsc.flat",
+            "map": [
+                {
+                    "source": "C:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\src\\main\\res\\values\\styles.xml",
+                    "from": {
+                        "startLines": "2,7",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,275",
+                        "endLines": "5,12",
+                        "endColumns": "12,12",
+                        "endOffsets": "269,636"
+                    },
+                    "to": {
+                        "startLines": "6,10",
+                        "startColumns": "4,4",
+                        "startOffsets": "295,514",
+                        "endLines": "9,15",
+                        "endColumns": "12,12",
+                        "endOffsets": "509,875"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\src\\main\\res\\values\\strings.xml",
+                    "from": {
+                        "startLines": "5,4,2,3",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "202,150,55,104",
+                        "endColumns": "92,51,48,45",
+                        "endOffsets": "290,197,99,145"
+                    },
+                    "to": {
+                        "startLines": "2,3,4,5",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "55,148,200,249",
+                        "endColumns": "92,51,48,45",
+                        "endOffsets": "143,195,244,290"
+                    }
+                }
+            ]
+        }
+    ]
+}

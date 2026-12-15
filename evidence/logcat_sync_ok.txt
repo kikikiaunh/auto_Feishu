@@ -1,0 +1,31 @@
+﻿
+11-07 13:32:53.709 I/AlarmClickDemo(25723): 13:32:53.707  STAGE=HOLIDAY_DATA_LOADED years=2026、2027 days=73 source=loca
+l>asset
+11-07 13:32:53.730 I/AlarmClickDemo(25723): 13:32:53.729  STAGE=DAILY_SCHEDULED id=1793936000000 at=18:35 stayMin=3 rul
+e=周一至周五 · 跳过法定节假日 · 调休日照常执行 next=11-09 周一 18:35 holidayData=工作日
+11-07 13:32:53.749 I/AlarmClickDemo(25723): 13:32:53.748  STAGE=DAILY_SCHEDULED id=1793938276878 at=08:10 stayMin=3 rul
+e=周一至周五 · 跳过法定节假日 · 调休日照常执行 next=11-09 周一 08:10 holidayData=工作日
+11-07 13:32:53.755 I/AlarmClickDemo(25723): 13:32:53.754  STAGE=DAILY_SCHEDULED id=1794021882580 at=12:35 stayMin=2 rul
+e=每天 next=11-08 周日 12:35 holidayData=工作日
+11-07 13:32:53.762 I/AlarmClickDemo(25723): 13:32:53.761  STAGE=DAILY_SCHEDULE_ALL count=3 next=11-08 周日 12:35
+11-07 13:32:53.767 I/AlarmClickDemo(25723): 13:32:53.766  STAGE=BOOT_RESCHEDULED action=android.intent.action.MY_PACKAG
+E_REPLACED count=3 next=11-08 周日 12:35
+11-07 13:32:53.767 I/AlarmClickDemo(25723): STAGE=BOOT_RESCHEDULED action=android.intent.action.MY_PACKAGE_REPLACED cou
+nt=3 next=11-08 周日 12:35
+11-07 13:32:53.770 I/AlarmClickDemo(25723): 13:32:53.769  STAGE=HOLIDAY_JOB_PRESENT id=4201 period=24h flex=72min
+11-07 13:32:53.777 I/AlarmClickDemo(25723): 13:32:53.776  STAGE=HOLIDAY_JOB_ONCE tag=BOOT id=4203 network=ANY result=1
+11-07 13:32:53.803 I/AlarmClickDemo(25723): 13:32:53.802  STAGE=A11Y_CONNECTED
+11-07 13:32:53.804 I/AlarmClickDemo(25723): 13:32:53.803  STAGE=HOLIDAY_JOB_START id=4203
+11-07 13:32:53.806 I/AlarmClickDemo(25723): 13:32:53.805  STAGE=HOLIDAY_SYNC_START trigger=JOB id=4203 years=2026,2027 
+localYears=2026、2027
+11-07 13:32:54.532 I/AlarmClickDemo(25723): 13:32:54.531  STAGE=HOLIDAY_JOB_PRESENT id=4201 period=24h flex=72min
+11-07 13:32:55.798 I/AlarmClickDemo(25723): 13:32:55.797  STAGE=HOLIDAY_SYNC_YEAR_OK year=2026 days=39 url=cdn.jsdelivr
+.net action=write_local
+11-07 13:32:56.216 I/AlarmClickDemo(25723): 13:32:56.214  STAGE=HOLIDAY_SYNC_YEAR_OK year=2027 days=34 url=cdn.jsdelivr
+.net action=write_local
+11-07 13:32:56.282 I/AlarmClickDemo(25723): 13:32:56.281  STAGE=HOLIDAY_DATA_LOADED years=2026、2027 days=73 source=loca
+l>asset
+11-07 13:32:56.286 I/AlarmClickDemo(25723): 13:32:56.285  STAGE=HOLIDAY_SYNC_DONE trigger=JOB id=4203 ok=true reschedul
+ed=0 msg=成功 · 2026(39天)、2027(34天)
+
+

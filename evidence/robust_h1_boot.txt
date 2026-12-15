@@ -1,0 +1,25 @@
+﻿
+11-07 15:19:38.161  4098  4098 I AlarmClickDemo: 15:19:38.160  STAGE=DAILY_SCHEDULED id=1793938276878 at=08:10 stayMin=
+3 rule=周一至周五 · 跳过法定节假日 · 调休日照常执行 next=11-09 周一 08:10 holidayData=工作日
+11-07 15:19:38.167  4098  4098 I AlarmClickDemo: 15:19:38.166  STAGE=DAILY_SCHEDULED id=990001 at=23:50 stayMin=1 rule=
+每天 · 跳过法定节假日 · 调休日照常执行 next=11-07 周六 23:50 holidayData=工作日
+11-07 15:19:38.190  4098  4098 I AlarmClickDemo: 15:19:38.189  STAGE=BOOT_RESCHEDULED action=android.intent.action.BOOT
+_COMPLETED count=3 next=11-07 周六 23:50
+11-07 15:19:38.190  4098  4098 I AlarmClickDemo: STAGE=BOOT_RESCHEDULED action=android.intent.action.BOOT_COMPLETED cou
+nt=3 next=11-07 周六 23:50
+11-07 15:19:38.198  4098  4098 I AlarmClickDemo: 15:19:38.195  STAGE=HOLIDAY_JOB_PRESENT id=4201 period=24h flex=72min
+11-07 15:19:38.227  4098  4098 I AlarmClickDemo: 15:19:38.225  STAGE=HOLIDAY_JOB_ONCE tag=BOOT id=4203 network=ANY resu
+lt=1
+11-07 15:19:38.255  4098  4098 I AlarmClickDemo: 15:19:38.251  STAGE=HOLIDAY_JOB_START id=4203
+11-07 15:19:38.298  4098  8373 I AlarmClickDemo: 15:19:38.294  STAGE=HOLIDAY_SYNC_START trigger=JOB id=4203 years=2026,
+2027 localYears=2026、2027
+11-07 15:19:39.199  4098  8373 I AlarmClickDemo: 15:19:39.197  STAGE=HOLIDAY_SYNC_YEAR_OK year=2026 days=39 url=cdn.jsd
+elivr.net action=write_local
+11-07 15:19:39.337  4098  8373 I AlarmClickDemo: 15:19:39.336  STAGE=HOLIDAY_SYNC_YEAR_OK year=2027 days=34 url=cdn.jsd
+elivr.net action=write_local
+11-07 15:19:39.395  4098  8373 I AlarmClickDemo: 15:19:39.394  STAGE=HOLIDAY_DATA_LOADED years=2026、2027 days=73 source
+=local>asset
+11-07 15:19:39.402  4098  8373 I AlarmClickDemo: 15:19:39.401  STAGE=HOLIDAY_SYNC_DONE trigger=JOB id=4203 ok=true resc
+heduled=0 msg=成功 · 2026(39天)、2027(34天)
+
+

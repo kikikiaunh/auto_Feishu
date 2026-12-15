@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="target_act"></string>
+    <string name="daily_list">[{&quot;id&quot;:1793936000000,&quot;h&quot;:11,&quot;m&quot;:34,&quot;stay&quot;:1,&quot;on&quot;:true},{&quot;id&quot;:1793937014485,&quot;h&quot;:12,&quot;m&quot;:2,&quot;stay&quot;:2,&quot;on&quot;:false},{&quot;id&quot;:1793938276878,&quot;h&quot;:10,&quot;m&quot;:5,&quot;stay&quot;:3,&quot;on&quot;:true},{&quot;id&quot;:1793939000000,&quot;h&quot;:12,&quot;m&quot;:20,&quot;stay&quot;:2,&quot;on&quot;:true}]</string>
+    <int name="alarm_mode" value="0" />
+    <string name="target_pkg">com.ss.android.lark</string>
+    <int name="delay_sec" value="20" />
+    <int name="default_stay" value="1" />
+    <long name="last_trigger_at" value="1794017100000" />
+</map>

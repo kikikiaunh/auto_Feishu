@@ -1,0 +1,322 @@
+﻿  Settings:
+    flex_time_short=+1m0s0ms
+    light_after_inactive_to=+4m0s0ms
+    light_idle_to=+15m0s0ms
+    light_idle_to_initial_flex=+1m0s0ms
+    light_max_idle_to_flex=+15m0s0ms
+    light_idle_factor=2.0
+    light_max_idle_to=+30m0s0ms
+    light_idle_maintenance_min_budget=+1m0s0ms
+    light_idle_maintenance_max_budget=+5m0s0ms
+    min_light_maintenance_time=+5s0ms
+    min_deep_maintenance_time=+30s0ms
+    inactive_to=+15m0s0ms
+    sensing_to=+4m0s0ms
+    locating_to=+5s0ms
+    location_accuracy=20.0m
+    motion_inactive_to=+10m0s0ms
+    motion_inactive_to_flex=+1m0s0ms
+    idle_after_inactive_to=+15m0s0ms
+    idle_pending_to=+5m0s0ms
+    max_idle_pending_to=+10m0s0ms
+    idle_pending_factor=2.0
+    quick_doze_delay_to=+1m0s0ms
+    idle_to=+1h0m0s0ms
+    max_idle_to=+6h0m0s0ms
+    idle_factor=2.0
+    min_time_to_alarm=+10m0s0ms
+    max_temp_app_allowlist_duration_ms=+3m0s0ms
+    mms_temp_app_allowlist_duration_ms=+1m0s0ms
+    sms_temp_app_allowlist_duration_ms=+20s0ms
+    notification_allowlist_duration_ms=+30s0ms
+    wait_for_unlock=true
+    pre_idle_factor_long=1.67
+    pre_idle_factor_short=0.33
+    use_window_alarms=true
+  Idling history:
+    light-maint: -2d3h9m57s731ms
+     light-idle: -2d3h9m52s673ms
+      deep-idle: -2d2h57m50s666ms
+     deep-maint: -2d1h57m50s629ms
+      deep-idle: -2d1h57m20s551ms
+         normal: -2d0h57m10s732ms (alarm)
+     light-idle: -2d0h52m10s517ms
+         normal: -2d0h49m17s596ms (unlocked)
+     light-idle: -2d0h43m23s766ms
+    light-maint: -1d23h56m22s755ms
+     light-idle: -1d23h56m11s519ms
+      deep-idle: -1d23h37m38s722ms
+         normal: -1d22h57m44s675ms (unlocked)
+     light-idle: -1d22h51m49s199ms
+    light-maint: -1d22h35m49s129ms
+     light-idle: -1d22h35m44s98ms
+      deep-idle: -1d22h24m34s203ms
+     deep-maint: -1d21h24m34s176ms
+      deep-idle: -1d21h23m41s6ms
+     deep-maint: -1d19h36m9s273ms
+      deep-idle: -1d19h35m39s163ms
+         normal: -1d19h29m53s925ms (alarm)
+     light-idle: -1d19h24m53s863ms
+    light-maint: -1d19h8m53s905ms
+     light-idle: -1d19h8m15s928ms
+      deep-idle: -1d18h52m38s882ms
+         normal: -1d18h36m29s581ms (alarm)
+     light-idle: -1d18h31m29s557ms
+      deep-idle: -1d18h3m13s721ms
+     deep-maint: -1d17h3m12s785ms
+      deep-idle: -1d17h2m42s696ms
+     deep-maint: -1d15h2m41s759ms
+      deep-idle: -1d15h2m11s624ms
+     deep-maint: -1d11h2m11s616ms
+      deep-idle: -1d11h1m41s516ms
+         normal: -1d9h17m40s487ms (alarm)
+     light-idle: -1d8h44m41s761ms
+         normal: -1d8h33m46s789ms (unlocked)
+     light-idle: -1d8h27m39s752ms
+    light-maint: -1d8h11m39s658ms
+     light-idle: -1d8h11m34s596ms
+      deep-idle: -1d8h0m24s686ms
+     deep-maint: -1d7h0m24s628ms
+      deep-idle: -1d6h59m53s150ms
+     deep-maint: -1d4h59m53s144ms
+      deep-idle: -1d4h59m23s42ms
+     deep-maint: -1d0h59m23s34ms
+         normal: -1d0h58m52s949ms (alarm)
+     light-idle: -1d0h53m52s902ms
+         normal: -1d0h49m18s659ms (unlocked)
+     light-idle: -1d0h42m18s989ms
+    light-maint: -1d0h26m18s955ms
+     light-idle: -1d0h26m13s915ms
+      deep-idle: -1d0h15m3s959ms
+     deep-maint: -23h15m3s863ms
+      deep-idle: -23h14m33s770ms
+     deep-maint: -21h14m33s695ms
+      deep-idle: -21h13m32s731ms
+         normal: -20h15m12s951ms (alarm)
+     light-idle: -20h10m12s928ms
+      deep-idle: -19h48m6s695ms
+         normal: -19h31m7s752ms (alarm)
+     light-idle: -19h26m7s736ms
+      deep-idle: -18h52m1s712ms
+     deep-maint: -17h51m59s789ms
+      deep-idle: -17h48m12s66ms
+     deep-maint: -15h48m11s665ms
+         normal: -15h48m8s18ms (motion)
+     light-idle: -15h43m7s787ms
+      deep-idle: -15h20m51s769ms
+     deep-maint: -14h20m51s749ms
+      deep-idle: -14h20m21s634ms
+     deep-maint: -12h20m21s612ms
+      deep-idle: -12h19m51s510ms
+         normal: -11h17m58s707ms (alarm)
+     light-idle: -11h13m31s763ms
+    light-maint: -10h42m3s616ms
+         normal: -10h42m3s61ms (unlocked)
+     light-idle: -10h16m15s739ms
+    light-maint: -10h0m15s683ms
+     light-idle: -10h0m10s597ms
+      deep-idle: -9h48m0s907ms
+     deep-maint: -8h47m59s730ms
+      deep-idle: -8h47m29s649ms
+     deep-maint: -6h47m29s645ms
+      deep-idle: -6h46m58s65ms
+         normal: -3h14m4s699ms (alarm)
+     light-idle: -2h45m35s478ms
+    light-maint: -2h29m34s747ms
+     light-idle: -2h29m29s611ms
+      deep-idle: -2h18m20s388ms
+     deep-maint: -1h18m20s287ms
+      deep-idle: -1h17m50s138ms
+     deep-maint: -1h1m37s299ms
+      deep-idle: -1h1m7s207ms
+         normal: -57m18s321ms (alarm)
+     light-idle: -52m18s283ms
+         normal: -48m47s423ms (unlocked)
+     light-idle: -42m2s668ms
+         normal: -41m57s868ms (unlocked)
+  Whitelist (except idle) system apps:
+    com.android.providers.calendar
+    com.android.updater
+    com.android.providers.downloads
+    com.android.vending
+    com.android.mms
+    com.android.cellbroadcastreceiver
+    com.google.android.gms
+    com.android.proxyhandler
+    com.android.shell
+    com.android.emergency
+    com.android.providers.contacts
+    com.miui.core
+  Whitelist system apps:
+    com.android.providers.calendar
+    com.android.updater
+    com.android.providers.downloads
+    com.android.mms
+    com.android.cellbroadcastreceiver
+    com.google.android.gms
+    com.android.shell
+    com.android.emergency
+    com.miui.core
+  Whitelist user apps:
+    com.unionpay.tsmservice.mi
+    com.milink.service
+    com.xiaomi.account
+    com.demo.autoclick
+    com.xiaomi.gamecenter.sdk.service
+    com.miui.gallery
+    com.miui.systemAdSolution
+    com.baidu.input_mi
+    com.miui.micloudsync
+    com.tencent.mm
+    com.miui.player
+    com.miui.cloudbackup
+    com.xiaomi.aicr
+    com.xiaomi.xmsf
+    com.tencent.mobileqq
+    com.iflytek.inputmethod.miui
+    com.xiaomi.market
+    com.miui.cloudservice
+    com.sohu.inputmethod.sogou.xiaomi
+    com.xiaomi.metoknlp
+    com.miui.analytics
+    com.miui.weather2
+    com.android.email
+    com.miui.voiceassist
+    com.android.phone
+    com.miui.greenguard
+    com.android.deskclock
+    com.lbe.security.miui
+    com.miui.home
+  Whitelist (except idle) all app ids:
+    1001
+    2000
+    6102
+    10071
+    10074
+    10075
+    10078
+    10085
+    10111
+    10115
+    10116
+    10120
+    10126
+    10127
+    10128
+    10132
+    10144
+    10151
+    10152
+    10153
+    10154
+    10155
+    10162
+    10164
+    10166
+    10174
+    10176
+    10177
+    10183
+    10184
+    10224
+    10232
+    10235
+    10249
+    10251
+    10263
+    10264
+    10267
+    10271
+    10272
+  Whitelist user app ids:
+    1001
+    10115
+    10116
+    10126
+    10128
+    10132
+    10144
+    10151
+    10152
+    10153
+    10154
+    10155
+    10162
+    10164
+    10166
+    10176
+    10177
+    10183
+    10224
+    10232
+    10235
+    10249
+    10251
+    10263
+    10264
+    10267
+    10271
+    10272
+  Whitelist all app ids:
+    1001
+    2000
+    6102
+    10074
+    10075
+    10078
+    10115
+    10116
+    10120
+    10126
+    10127
+    10128
+    10132
+    10144
+    10151
+    10152
+    10153
+    10154
+    10155
+    10162
+    10164
+    10166
+    10174
+    10176
+    10177
+    10183
+    10184
+    10224
+    10232
+    10235
+    10249
+    10251
+    10263
+    10264
+    10267
+    10271
+    10272
+  Temp whitelist schedule:
+    UID=1000: +7s735ms - 8dcffff com.miui.powercenter.action.CLEAN_MEMORY/u0
+  Temp whitelist app ids:
+    1000
+  mLightEnabled=true  mDeepEnabled=true
+  mForceIdle=false
+  mUseMotionSensor=true mMotionSensor={Sensor name="SIGNIFICANT_MOTION", vendor="MTK", version=1, type=17, maxRange=1.0, resolution=1.0, power=0.001, minDelay=-1}
+  mScreenOn=false
+  mScreenLocked=true
+  mNetworkConnected=true
+  mCharging=false
+  activeEmergencyCall=false
+  mMotionActive=true
+  mNotMoving=true
+  mMotionListener.activatedTimeElapsed=148347645
+  mLastMotionEventElapsed=147987636
+  3 stationary listeners registered
+  mLocating=false mHasGps=true mHasFused=false mLocated=false
+  mLastGenericLocation=Location[fused 22.696857,114.291028 hAcc=30.0 et=+2d1h32m54s928ms {Bundle[{resubtype=3, amap_location_result_info=, retype=-5, source=5, amap=1, type=new, rdesc=0, flpProvider=network, con_scenario=-1, amap_location_resultCode=0}]}]
+  mState=INACTIVE mLightState=INACTIVE
+  mInactiveTimeout=+15m0s0ms
+  mNextAlarmTime=+13m57s695ms
+  mNextLightIdleDelay=+15m0s0ms (flex=+1m0s0ms)
+  mNextLightAlarmTime=+2m57s698ms
+  mCurLightIdleBudget=+1m0s0ms

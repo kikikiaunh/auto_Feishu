@@ -1,0 +1,9 @@
+﻿
+>         2c9a706 com.demo.autoclick/.BootReceiver filter 56421c7
+            Action: "android.intent.action.TIMEZONE_CHANGED"
+            Action: "android.intent.action.TIME_SET"
+            Action: "android.intent.action.BOOT_COMPLETED"
+            Action: "android.intent.action.MY_PACKAGE_REPLACED"
+        android.intent.action.TIME_SET:
+
+

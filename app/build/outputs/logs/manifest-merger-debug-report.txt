@@ -1,0 +1,245 @@
+-- Merging decision tree log ---
+manifest
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:2:1-128:12
+INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:2:1-128:12
+INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:2:1-128:12
+INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:2:1-128:12
+	package
+		INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml
+	android:versionName
+		INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml
+	android:versionCode
+		INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml
+	xmlns:android
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:2:11-69
+uses-permission#android.permission.SCHEDULE_EXACT_ALARM
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:6:5-79
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:6:22-76
+uses-permission#android.permission.WAKE_LOCK
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:7:5-68
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:7:22-65
+uses-permission#android.permission.FOREGROUND_SERVICE
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:8:5-77
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:8:22-74
+uses-permission#android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:9:5-89
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:9:22-86
+uses-permission#android.permission.SYSTEM_ALERT_WINDOW
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:11:5-78
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:11:22-75
+uses-permission#android.permission.POST_NOTIFICATIONS
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:12:5-77
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:12:22-74
+uses-permission#android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:13:5-95
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:13:22-92
+uses-permission#android.permission.DISABLE_KEYGUARD
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:14:5-75
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:14:22-72
+uses-permission#android.permission.USE_FULL_SCREEN_INTENT
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:17:5-81
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:17:22-78
+uses-permission#android.permission.RECEIVE_BOOT_COMPLETED
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:19:5-81
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:19:22-78
+uses-permission#android.permission.INTERNET
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:21:5-67
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:21:22-64
+uses-permission#android.permission.ACCESS_NETWORK_STATE
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:22:5-79
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:22:22-76
+queries
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:25:5-30:15
+intent#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:26:9-29:18
+action#android.intent.action.MAIN
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:27:13-65
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:27:21-62
+category#android.intent.category.LAUNCHER
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:28:13-73
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:28:23-70
+application
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:32:5-127:19
+INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:32:5-127:19
+	android:extractNativeLibs
+		INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml
+	android:supportsRtl
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:37:9-35
+	android:label
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:36:9-41
+	android:roundIcon
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:35:9-54
+	android:icon
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:34:9-43
+	android:allowBackup
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:33:9-36
+	android:theme
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:38:9-40
+activity#com.demo.autoclick.MainActivity
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:40:9-49:20
+	android:screenOrientation
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:44:13-49
+	android:launchMode
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:43:13-43
+	android:exported
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:42:13-36
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:41:13-41
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:45:13-48:29
+activity#com.demo.autoclick.LaunchActivity
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:53:9-60:56
+	android:turnScreenOn
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:59:13-40
+	android:excludeFromRecents
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:56:13-46
+	android:showWhenLocked
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:58:13-42
+	android:launchMode
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:57:13-44
+	android:exported
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:55:13-37
+	android:theme
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:60:13-53
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:54:13-43
+activity#com.demo.autoclick.TargetActivity
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:63:9-66:52
+	android:label
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:66:13-49
+	android:exported
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:65:13-36
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:64:13-43
+receiver#com.demo.autoclick.AlarmReceiver
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:68:9-70:40
+	android:exported
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:70:13-37
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:69:13-42
+receiver#com.demo.autoclick.BootReceiver
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:73:9-83:20
+	android:exported
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:75:13-36
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:74:13-41
+intent-filter#action:name:android.intent.action.BOOT_COMPLETED+action:name:android.intent.action.MY_PACKAGE_REPLACED+action:name:android.intent.action.TIMEZONE_CHANGED+action:name:android.intent.action.TIME_SET
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:76:13-82:29
+action#android.intent.action.BOOT_COMPLETED
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:77:17-79
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:77:25-76
+action#android.intent.action.MY_PACKAGE_REPLACED
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:78:17-84
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:78:25-81
+action#android.intent.action.TIME_SET
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:80:17-73
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:80:25-70
+action#android.intent.action.TIMEZONE_CHANGED
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:81:17-81
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:81:25-78
+receiver#com.demo.autoclick.TestTriggerReceiver
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:86:9-98:20
+	android:exported
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:88:13-36
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:87:13-48
+intent-filter#action:name:com.demo.autoclick.TEST_DAILY_ADD+action:name:com.demo.autoclick.TEST_DAILY_APPLY+action:name:com.demo.autoclick.TEST_DAILY_FIRE+action:name:com.demo.autoclick.TEST_HOLIDAY_SYNC+action:name:com.demo.autoclick.TEST_RULE_EVAL+action:name:com.demo.autoclick.TEST_RUN_NOW+action:name:com.demo.autoclick.TEST_SCHEDULE
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:89:13-97:29
+action#com.demo.autoclick.TEST_SCHEDULE
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:90:17-75
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:90:25-72
+action#com.demo.autoclick.TEST_RUN_NOW
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:91:17-74
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:91:25-71
+action#com.demo.autoclick.TEST_DAILY_APPLY
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:92:17-78
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:92:25-75
+action#com.demo.autoclick.TEST_RULE_EVAL
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:93:17-76
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:93:25-73
+action#com.demo.autoclick.TEST_HOLIDAY_SYNC
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:94:17-79
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:94:25-76
+action#com.demo.autoclick.TEST_DAILY_ADD
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:95:17-76
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:95:25-73
+action#com.demo.autoclick.TEST_DAILY_FIRE
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:96:17-77
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:96:25-74
+service#com.demo.autoclick.WakeupService
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:100:9-107:19
+	android:exported
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:102:13-37
+	android:foregroundServiceType
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:103:13-55
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:101:13-42
+property
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:104:13-106:68
+	android:value
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:106:17-65
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:105:17-76
+service#com.demo.autoclick.HolidayJobService
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:110:9-113:72
+	android:exported
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:112:13-37
+	android:permission
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:113:13-69
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:111:13-46
+service#com.demo.autoclick.ClickAccessibilityService
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:115:9-126:19
+	android:label
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:118:13-47
+	android:exported
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:117:13-36
+	android:permission
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:119:13-79
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:116:13-54
+intent-filter#action:name:android.accessibilityservice.AccessibilityService
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:120:13-122:29
+action#android.accessibilityservice.AccessibilityService
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:121:17-92
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:121:25-89
+meta-data#android.accessibilityservice
+ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:123:13-125:64
+	android:resource
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:125:17-61
+	android:name
+		ADDED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml:124:17-60
+uses-sdk
+INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml
+INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from C:\Users\Administrator\Documents\Trae-CN\temp_20261106_01\AlarmAutoClick\app\src\main\AndroidManifest.xml

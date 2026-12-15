@@ -1,0 +1,13 @@
+﻿<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="target_act"></string>
+    <string name="daily_list">[{&quot;id&quot;:1793936000000,&quot;h&quot;:18,&quot;m&quot;:35,&quot;stay&quot;:3,&quot;on&quot;:true},{&quot;id&quot;:1793937014485,&quot;h&quot;:12,&quot;m&quot;:2,&quot;stay&quot;:2,&quot;on&quot;:false},{&quot;id&quot;:1793938276878,&quot;h&quot;:8,&quot;m&quot;:10,&quot;stay&quot;:3,&quot;on&quot;:true},{&quot;id&quot;:1794021882580,&quot;h&quot;:12,&quot;m&quot;:35,&quot;stay&quot;:2,&quot;on&quot;:true}]</string>
+    <long name="holiday_sync_at" value="1794028537501" />
+    <string name="holiday_sync_result">成功 · 2026(39天)、2027(34天)</string>
+    <int name="alarm_mode" value="0" />
+    <string name="target_pkg">com.ss.android.lark</string>
+    <int name="delay_sec" value="15" />
+    <int name="default_stay" value="1" />
+    <long name="last_trigger_at" value="1794112500000" />
+    <boolean name="holiday_sync_ok" value="true" />
+</map>

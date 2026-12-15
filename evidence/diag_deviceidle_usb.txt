@@ -1,0 +1,6 @@
+﻿
+  mCharging=true
+  mNotMoving=true
+  mState=ACTIVE mLightState=ACTIVE
+
+

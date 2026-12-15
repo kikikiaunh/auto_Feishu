@@ -1,0 +1,3082 @@
+﻿POWER MANAGER (dumpsys power)
+
+Power Manager State:
+  Settings power_manager_constants:
+    no_cached_wake_locks=true
+  mDirty=0x0
+  mWakefulness=Asleep
+  mWakefulnessChanging=false
+  mIsPowered=false
+  mPlugType=0
+  mBatteryLevel=100
+  mDreamsBatteryLevelDrain=0
+  mDockState=0
+  mStayOn=false
+  mProximityPositive=false
+  mBootCompleted=true
+  mSystemReady=true
+  mEnhancedDischargeTimeElapsed=0
+  mLastEnhancedDischargeTimeUpdatedElapsed=0
+  mEnhancedDischargePredictionIsPersonalized=false
+  mHalAutoSuspendModeEnabled=true
+  mHalInteractiveModeEnabled=false
+  mWakeLockSummary=0x0
+  mNotifyLongScheduled=(none)
+  mNotifyLongDispatched=-12s73ms
+  mNotifyLongNextCheck=(none)
+  mRequestWaitForNegativeProximity=false
+  mInterceptedPowerKeyForProximity=false
+  mSandmanScheduled=false
+  mBatteryLevelLow=false
+  mLightDeviceIdleMode=false
+  mDeviceIdleMode=false
+  mDeviceIdleWhitelist=[1001, 2000, 6102, 10074, 10075, 10078, 10115, 10116, 10120, 10126, 10127, 10128, 10132, 10144, 10151, 10152, 10153, 10154, 10155, 10162, 10164, 10166, 10174, 10176, 10177, 10183, 10184, 10224, 10232, 10235, 10249, 10251, 10263, 10264, 10267, 10271, 10272]
+  mDeviceIdleTempWhitelist=[1000, 1002, 10115, 10120, 10176]
+  mLowPowerStandbyActive=false
+  mLastWakeTime=89069235 (199363 ms ago)
+  mLastSleepTime=89227978 (40620 ms ago)
+  mLastSleepReason=power_button
+  mLastGlobalWakeTimeRealtime=185869710 (in 96601112 ms)
+  mLastGlobalSleepTimeRealtime=186028743 (in 96760145 ms)
+  mLastInteractivePowerHintTime=89228933 (39665 ms ago)
+  mLastScreenBrightnessBoostTime=0 (89268598 ms ago)
+  mScreenBrightnessBoostInProgress=false
+  mHoldingWakeLockSuspendBlocker=false
+  mHoldingDisplaySuspendBlocker=false
+  mLastFlipTime=0
+  mIsFaceDown=false
+
+Settings and Configuration:
+  mDecoupleHalAutoSuspendModeFromDisplayConfig=true
+  mDecoupleHalInteractiveModeFromDisplayConfig=true
+  mWakeUpWhenPluggedOrUnpluggedConfig=true
+  mWakeUpWhenPluggedOrUnpluggedInTheaterModeConfig=false
+  mTheaterModeEnabled=false
+  mKeepDreamingWhenUnplugging=false
+  mSuspendWhenScreenOffDueToProximityConfig=true
+  mDreamsSupportedConfig=true
+  mDreamsEnabledByDefaultConfig=true
+  mDreamsActivatedOnSleepByDefaultConfig=false
+  mDreamsActivatedOnDockByDefaultConfig=true
+  mDreamsEnabledOnBatteryConfig=false
+  mDreamsBatteryLevelMinimumWhenPoweredConfig=-1
+  mDreamsBatteryLevelMinimumWhenNotPoweredConfig=15
+  mDreamsBatteryLevelDrainCutoffConfig=5
+  mDreamsEnabledSetting=true
+  mDreamsActivateOnSleepSetting=false
+  mDreamsActivateOnDockSetting=true
+  mDozeAfterScreenOff=true
+  mMinimumScreenOffTimeoutConfig=6000
+  mMaximumScreenDimDurationConfig=18000
+  mMaximumScreenDimRatioConfig=0.29999995
+  mAttentiveTimeoutConfig=-1
+  mAttentiveTimeoutSetting=-1
+  mAttentiveWarningDurationConfig=30000
+  mScreenOffTimeoutSetting=600000
+  mSleepTimeoutSetting=-1
+  mMaximumScreenOffTimeoutFromDeviceAdmin=9223372036854775807 (enforced=false)
+  mStayOnWhilePluggedInSetting=15
+  mScreenBrightnessOverrideFromWindowManager=NaN
+  mUserActivityTimeoutOverrideFromWindowManager=10000
+  mUserInactiveOverrideFromWindowManager=false
+  mDozeScreenStateOverrideFromDreamManager=0
+  mDrawWakeLockOverrideFromSidekick=false
+  mDozeScreenBrightnessOverrideFromDreamManager=-1
+  mScreenBrightnessMinimum=8.54597E-4
+  mScreenBrightnessMaximum=1.0
+  mScreenBrightnessDefault=0.07496032
+  mDoubleTapWakeEnabled=false
+  mForegroundProfile=0
+  mUserId=0
+
+Attentive timeout: -1 ms
+Sleep timeout: -1 ms
+Screen off timeout: 10000 ms
+Screen dim duration: 2999 ms
+mScreenProjectionEnabled: false
+mHangUpEnabled: false
+mSynergyModeEnable: false
+mIsKeyguardHasShownWhenExitHangup: true
+mSituatedDimmingDueToSynergy: false
+mLastRequestDimmingTime: 0
+mPendingSetDirtyDueToRequestDimming: false
+mUserActivityTimeoutOverrideFromMirrorManager: -1
+mSituatedDimmingDueToAttention: false
+mIsPowerSaveModeEnabled: false
+mTouchInteractiveUnavailable: false
+mBeingHangUp: false
+mDisableRotationDueToHangUp: false
+
+mIsFreeFormOrSplitWindowMode: false
+
+UID states (changing=false changed=false):
+  UID 1000:   ACTIVE  count=0 state=0
+  UID 1001:   ACTIVE  count=0 state=0
+  UID 1002:   ACTIVE  count=0 state=0
+  UID 1027:   ACTIVE  count=0 state=0
+  UID 1068:   ACTIVE  count=0 state=0
+  UID 1073:   ACTIVE  count=0 state=0
+  UID 6101: INACTIVE  count=0 state=19
+  UID 6102: INACTIVE  count=0 state=19
+  UID 6110: INACTIVE  count=0 state=19
+  UID u0a70:   ACTIVE  count=0 state=0
+  UID u0a71: INACTIVE  count=0 state=19
+  UID u0a74: INACTIVE  count=0 state=19
+  UID u0a78: INACTIVE  count=0 state=19
+  UID u0a79:   ACTIVE  count=0 state=19
+  UID u0a88: INACTIVE  count=0 state=19
+  UID u0a90: INACTIVE  count=0 state=19
+  UID u0a103:   ACTIVE  count=0 state=0
+  UID u0a104:   ACTIVE  count=0 state=0
+  UID u0a106:   ACTIVE  count=0 state=0
+  UID u0a109: INACTIVE  count=0 state=19
+  UID u0a111: INACTIVE  count=0 state=19
+  UID u0a115:   ACTIVE  count=0 state=4
+  UID u0a117: INACTIVE  count=0 state=19
+  UID u0a119: INACTIVE  count=0 state=19
+  UID u0a120:   ACTIVE  count=0 state=5
+  UID u0a122:   ACTIVE  count=0 state=5
+  UID u0a124: INACTIVE  count=0 state=19
+  UID u0a127: INACTIVE  count=0 state=19
+  UID u0a128:   ACTIVE  count=0 state=5
+  UID u0a130: INACTIVE  count=0 state=19
+  UID u0a132:   ACTIVE  count=0 state=4
+  UID u0a139: INACTIVE  count=0 state=19
+  UID u0a141: INACTIVE  count=0 state=19
+  UID u0a143:   ACTIVE  count=0 state=15
+  UID u0a144: INACTIVE  count=0 state=17
+  UID u0a145:   ACTIVE  count=0 state=4
+  UID u0a149: INACTIVE  count=0 state=19
+  UID u0a151: INACTIVE  count=0 state=19
+  UID u0a153: INACTIVE  count=0 state=8
+  UID u0a154:   ACTIVE  count=0 state=19
+  UID u0a155: INACTIVE  count=0 state=8
+  UID u0a158: INACTIVE  count=0 state=19
+  UID u0a162:   ACTIVE  count=0 state=4
+  UID u0a164:   ACTIVE  count=0 state=5
+  UID u0a167:   ACTIVE  count=0 state=5
+  UID u0a168:   ACTIVE  count=0 state=0
+  UID u0a169: INACTIVE  count=0 state=19
+  UID u0a171: INACTIVE  count=0 state=19
+  UID u0a174: INACTIVE  count=0 state=19
+  UID u0a175: INACTIVE  count=0 state=19
+  UID u0a176:   ACTIVE  count=0 state=5
+  UID u0a177:   ACTIVE  count=0 state=6
+  UID u0a183: INACTIVE  count=0 state=8
+  UID u0a202: INACTIVE  count=0 state=19
+  UID u0a214:   ACTIVE  count=0 state=5
+  UID u0a219: INACTIVE  count=0 state=19
+  UID u0a220:   ACTIVE  count=0 state=0
+  UID u0a231: INACTIVE  count=0 state=19
+  UID u0a232:   ACTIVE  count=0 state=6
+  UID u0a234: INACTIVE  count=0 state=16
+  UID u0a249: INACTIVE  count=0 state=19
+  UID u0a251:   ACTIVE  count=0 state=19
+  UID u0a260: INACTIVE  count=0 state=19
+  UID u0a268: INACTIVE  count=0 state=19
+  UID u0a291:   ACTIVE  count=0 state=5
+  UID u999s1000:   ACTIVE  count=0 state=19
+  UID u999a120:   ACTIVE  count=0 state=10
+  UID u999a132: INACTIVE  count=0 state=19
+  UID u999a219:   ACTIVE  count=0 state=19
+
+Looper state:
+  Looper (PowerManagerService, tid 66) {5b491d2}
+    Message 0: { when=+4m19s685ms what=3 target=com.android.server.display.AutomaticBrightnessController$AutomaticBrightnessHandler }
+    (Total messages: 1, polling=true, quitting=false)
+    Dump time: 2026-11-09 19:14:21.957 GMT+08:00
+    Package: system_server
+    Current looper: Looper (PowerManagerService, tid=1739)
+
+
+Wake Locks: size=0
+
+Suspend Blockers: size=5
+  PowerManagerService.Booting: ref count=0 []
+  PowerManagerService.WakeLocks: ref count=0 []
+  PowerManagerService.Display: ref count=0 []
+  PowerManagerService.Broadcasts: ref count=0 []
+  PowerManagerService.WirelessChargerDetector: ref count=0 []
+
+Display Power: com.android.server.power.PowerManagerService$1@cbc42a3
+
+Battery saving stats:
+  Battery Saver is currently: OFF
+    Times full enabled: 0
+    Times adaptive enabled: 0
+  
+  Drain stats:
+                     Battery saver OFF                          ON
+  NonDoze NonIntr:    104m    288mAh(  2%)    165.1mAh/h          0m      0mAh(  0%)      0.0mAh/h
+             Intr:     13m    228mAh(  2%)   1046.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+  Deep    NonIntr:   2443m   3469mAh( 82%)     85.2mAh/h          0m      0mAh(  0%)      0.0mAh/h
+             Intr:      0m     -1mAh(  0%)   -250.9mAh/h          0m      0mAh(  0%)      0.0mAh/h
+  Light   NonIntr:    421m    284mAh( 10%)     40.4mAh/h          0m      0mAh(  0%)      0.0mAh/h
+             Intr:      0m     -2mAh(  0%)   -328.9mAh/h          0m      0mAh(  0%)      0.0mAh/h
+
+Battery saver policy (*NOTE* they only apply when battery saver is ON):
+  Settings: battery_saver_constants
+    value: 
+  Settings: (overlay)
+    value: 
+  DeviceConfig: battery_saver
+    location_mode: 
+  mAccessibilityEnabled=true
+  mAutomotiveProjectionActive=false
+  mPolicyLevel=0
+  
+  Policy 'default full'
+    advertise_is_enabled=true
+    disable_vibration=true
+    disable_animation=false
+    defer_full_backup=true
+    defer_keyvalue_backup=true
+    enable_firewall=true
+    enable_datasaver=false
+    disable_launch_boost=false
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=0.5
+    location_mode=3
+    force_all_apps_standby=true
+    force_background_check=true
+    disable_optional_sensors=true
+    disable_aod=true
+    soundtrigger_mode=1
+    enable_quick_doze=true
+    enable_night_mode=false
+  
+  Policy 'current full'
+    advertise_is_enabled=true
+    disable_vibration=true
+    disable_animation=false
+    defer_full_backup=true
+    defer_keyvalue_backup=true
+    enable_firewall=true
+    enable_datasaver=false
+    disable_launch_boost=false
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=0.5
+    location_mode=3
+    force_all_apps_standby=true
+    force_background_check=true
+    disable_optional_sensors=true
+    disable_aod=true
+    soundtrigger_mode=1
+    enable_quick_doze=true
+    enable_night_mode=false
+  
+  Policy 'default adaptive'
+    advertise_is_enabled=false
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=false
+    defer_keyvalue_backup=false
+    enable_firewall=false
+    enable_datasaver=false
+    disable_launch_boost=false
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=1.0
+    location_mode=0
+    force_all_apps_standby=false
+    force_background_check=false
+    disable_optional_sensors=false
+    disable_aod=false
+    soundtrigger_mode=0
+    enable_quick_doze=false
+    enable_night_mode=false
+  
+  Policy 'current adaptive'
+    advertise_is_enabled=false
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=false
+    defer_keyvalue_backup=false
+    enable_firewall=false
+    enable_datasaver=false
+    disable_launch_boost=false
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=1.0
+    location_mode=0
+    force_all_apps_standby=false
+    force_background_check=false
+    disable_optional_sensors=false
+    disable_aod=false
+    soundtrigger_mode=0
+    enable_quick_doze=false
+    enable_night_mode=false
+  
+  Policy 'effective'
+    advertise_is_enabled=false
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=false
+    defer_keyvalue_backup=false
+    enable_firewall=false
+    enable_datasaver=false
+    disable_launch_boost=false
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=1.0
+    location_mode=0
+    force_all_apps_standby=false
+    force_background_check=false
+    disable_optional_sensors=false
+    disable_aod=false
+    soundtrigger_mode=0
+    enable_quick_doze=false
+    enable_night_mode=false
+
+Battery saver state machine:
+  Enabled=false
+    full=false
+    adaptive=false
+  mState=1
+  mLastChangedIntReason=0
+  mLastChangedStrReason=null
+  mBootCompleted=true
+  mSettingsLoaded=true
+  mBatteryStatusSet=true
+  mIsPowered=false
+  mBatteryLevel=100
+  mIsBatteryLevelLow=false
+  mSettingAutomaticBatterySaver=0
+  mSettingBatterySaverEnabled=false
+  mSettingBatterySaverEnabledSticky=false
+  mSettingBatterySaverStickyAutoDisableEnabled=true
+  mSettingBatterySaverStickyAutoDisableThreshold=90
+  mSettingBatterySaverTriggerThreshold=0
+  mBatterySaverStickyBehaviourDisabled=false
+  mDynamicPowerSavingsDefaultDisableThreshold=80
+  mDynamicPowerSavingsDisableThreshold=80
+  mDynamicPowerSavingsEnableBatterySaver=false
+  mLastAdaptiveBatterySaverChangedExternallyElapsed=0
+AttentionDetector:
+ mIsSettingEnabled=false
+ mMaxExtensionMillis=900000
+ mPreDimCheckDurationMillis=2000
+ mEffectivePostDimTimeout=0
+ mLastUserActivityTime(excludingAttention)=89228933
+ mAttentionServiceSupported=false
+ mRequested=false
+
+Profile power states: size=0
+Display Group User Activity:
+  displayGroupId=0
+  userActivitySummary=0x0
+  lastUserActivityTime=89227495 (41104 ms ago)
+  lastUserActivityTimeNoChangeLights=88867574 (401025 ms ago)
+  mWakeLockSummary=0x0
+
+Wireless Charger Detector State:
+  mGravitySensor={Sensor name="GRAVITY", vendor="MTK", version=1, type=9, maxRange=39.226803, resolution=0.0012, power=0.001, minDelay=5000}
+  mPoweredWirelessly=false
+  mAtRest=false
+  mRestX=0.0, mRestY=0.0, mRestZ=0.0
+  mDetectionInProgress=false
+  mDetectionStartTime=0 (never)
+  mMustUpdateRestPosition=false
+  mTotalSamples=0
+  mMovingSamples=0
+  mFirstSampleX=0.0, mFirstSampleY=0.0, mFirstSampleZ=0.0
+  mLastSampleX=0.0, mLastSampleY=0.0, mLastSampleZ=0.0
+Wake Lock Log
+  11-09 18:48:50.427 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:48:50.438 - 1000 - REL NetworkStats
+  11-09 18:48:52.753 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:48:52.761 - 1000 - REL NetworkStats
+  11-09 18:48:53.786 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:48:53.794 - 1000 - REL NetworkStats
+  11-09 18:48:54.813 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:48:54.824 - 1000 - REL NetworkStats
+  11-09 18:48:55.840 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:48:55.852 - 1000 - REL NetworkStats
+  11-09 18:48:56.722 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:48:56.723 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:48:56.723 - 1001 - REL *telephony-radio*
+  11-09 18:48:56.723 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:48:56.735 - 1001 - REL *telephony-radio*
+  11-09 18:48:56.735 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:48:56.735 - 1001 - REL *telephony-radio*
+  11-09 18:48:56.986 - 1001 - REL RILJ_ACK_WL
+  11-09 18:49:00.003 - 1000 - ACQ *alarm* (partial)
+  11-09 18:49:00.003 - 1000 - REL *alarm*
+  11-09 18:49:04.462 - 1000 - ACQ *alarm* (partial)
+  11-09 18:49:04.466 - 1000 - REL *alarm*
+  11-09 18:49:12.789 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:12.789 - 1001 - REL *telephony-radio*
+  11-09 18:49:12.789 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:12.816 - 1001 - REL *telephony-radio*
+  11-09 18:49:12.816 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:12.817 - 1001 - REL *telephony-radio*
+  11-09 18:49:13.297 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:49:13.298 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:49:13.299 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:49:13.306 - 10120 - REL CallbackRunner
+  11-09 18:49:13.311 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:49:13.314 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:49:13.325 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:49:13.326 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:49:13.333 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:49:13.351 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService (partial)
+  11-09 18:49:13.377 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService (partial)
+  11-09 18:49:13.382 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:49:17.893 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.a.e.s.AppRestrictionsSyncService
+  11-09 18:49:19.274 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:49:19.286 - 1000 - REL NetworkStats
+  11-09 18:49:22.576 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:49:22.589 - 1000 - REL NetworkStats
+  11-09 18:49:24.155 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:49:24.171 - 1000 - REL NetworkStats
+  11-09 18:49:24.853 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 18:49:24.863 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:49:24.865 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 18:49:25.074 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:49:25.519 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:25.519 - 1001 - REL *telephony-radio*
+  11-09 18:49:25.519 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:25.521 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:25.521 - 1001 - REL *telephony-radio*
+  11-09 18:49:25.521 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:25.521 - 1001 - REL *telephony-radio*
+  11-09 18:49:25.521 - 1001 - REL *telephony-radio*
+  11-09 18:49:25.521 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:25.523 - 1001 - REL *telephony-radio*
+  11-09 18:49:25.523 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:25.523 - 1001 - REL *telephony-radio*
+  11-09 18:49:28.079 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:49:28.079 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:28.080 - 1001 - REL *telephony-radio*
+  11-09 18:49:28.080 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:28.086 - 1001 - REL *telephony-radio*
+  11-09 18:49:28.086 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:28.086 - 1001 - REL *telephony-radio*
+  11-09 18:49:28.341 - 1001 - REL RILJ_ACK_WL
+  11-09 18:49:36.713 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:49:36.720 - 1000 - REL NetworkStats
+  11-09 18:49:42.935 - 1000 - ACQ *launch* (partial)
+  11-09 18:49:43.802 - 1000 - REL *launch*
+  11-09 18:49:43.920 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:49:43.931 - 1000 - REL NetworkStats
+  11-09 18:49:48.487 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 18:49:48.494 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:49:48.496 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 18:49:48.703 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:49:50.022 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:49:50.030 - 1000 - REL NetworkStats
+  11-09 18:49:53.374 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService
+  11-09 18:49:53.375 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:49:53.378 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:49:53.378 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:49:53.385 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.c.r.ReEnrollmentService (partial)
+  11-09 18:49:53.388 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:49:53.390 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService
+  11-09 18:49:53.391 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:49:53.394 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:49:53.394 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:49:53.396 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:49:53.412 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.c.r.ReEnrollmentService
+  11-09 18:49:53.413 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:49:53.415 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:49:53.415 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:49:53.417 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:49:59.436 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:49:59.438 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:59.438 - 1001 - REL *telephony-radio*
+  11-09 18:49:59.438 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:59.444 - 1001 - REL *telephony-radio*
+  11-09 18:49:59.444 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:49:59.444 - 1001 - REL *telephony-radio*
+  11-09 18:49:59.676 - 1001 - REL RILJ_ACK_WL
+  11-09 18:49:59.760 - 10234 - REL fiid-sync
+  11-09 18:50:00.002 - 1000 - ACQ *alarm* (partial)
+  11-09 18:50:00.003 - 1000 - REL *alarm*
+  11-09 18:50:08.450 - 10234 - REL fiid-sync
+  11-09 18:50:13.609 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:50:13.616 - 1000 - REL NetworkStats
+  11-09 18:50:25.762 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:50:25.763 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:25.764 - 1001 - REL *telephony-radio*
+  11-09 18:50:25.764 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:25.770 - 1001 - REL *telephony-radio*
+  11-09 18:50:25.771 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:25.771 - 1001 - REL *telephony-radio*
+  11-09 18:50:26.026 - 1001 - REL RILJ_ACK_WL
+  11-09 18:50:30.798 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:50:30.800 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:30.800 - 1001 - REL *telephony-radio*
+  11-09 18:50:30.800 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:30.810 - 1001 - REL *telephony-radio*
+  11-09 18:50:30.810 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:30.811 - 1001 - REL *telephony-radio*
+  11-09 18:50:31.042 - 1001 - REL RILJ_ACK_WL
+  11-09 18:50:36.786 - 1000 - ACQ *alarm* (partial)
+  11-09 18:50:36.848 - 1000 - REL *alarm*
+  11-09 18:50:48.507 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 18:50:48.514 - 1000 - ACQ show keyguard (partial)
+  11-09 18:50:48.531 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 18:50:48.532 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:50:48.534 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:50:48.571 - 1000 - REL show keyguard
+  11-09 18:50:48.578 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 18:50:48.609 - 1000 - REL ActivityManager-Sleep
+  11-09 18:50:49.125 - 1000 - ACQ dream:dream (partial)
+  11-09 18:50:49.137 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:50:49.148 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:50:49.148 - 1001 - REL MwiRIL
+  11-09 18:50:49.167 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:50:49.213 - 1000 - REL dream:dream
+  11-09 18:50:49.422 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:50:49.423 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:50:49.469 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:50:49.471 - 10120 - REL CallbackRunner
+  11-09 18:50:49.492 - 1000 - ACQ WifiSuspend (partial)
+  11-09 18:50:49.495 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:50:49.498 - 10120 - REL CallbackRunner
+  11-09 18:50:49.503 - 1000 - REL WifiSuspend
+  11-09 18:50:49.718 - 1000 - REL updateTime:animationHelper
+  11-09 18:50:53.539 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:53.540 - 1001 - REL *telephony-radio*
+  11-09 18:50:53.540 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:53.568 - 1001 - REL *telephony-radio*
+  11-09 18:50:53.569 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:53.570 - 1001 - REL *telephony-radio*
+  11-09 18:50:53.587 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 18:50:54.636 - 1000 - REL updateTime:animationHelper
+  11-09 18:50:57.764 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:50:57.766 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:57.766 - 1001 - REL *telephony-radio*
+  11-09 18:50:57.766 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:57.776 - 1001 - REL *telephony-radio*
+  11-09 18:50:57.776 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:50:57.776 - 1001 - REL *telephony-radio*
+  11-09 18:50:58.026 - 1001 - REL RILJ_ACK_WL
+  11-09 18:51:02.165 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:51:02.170 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:51:02.171 - 1001 - REL *telephony-radio*
+  11-09 18:51:02.171 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:51:02.191 - 1001 - REL *telephony-radio*
+  11-09 18:51:02.191 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:51:02.193 - 1001 - REL *telephony-radio*
+  11-09 18:51:02.433 - 1001 - REL RILJ_ACK_WL
+  11-09 18:51:33.528 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:51:33.533 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:51:33.534 - 1001 - REL *telephony-radio*
+  11-09 18:51:33.534 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:51:33.553 - 1001 - REL *telephony-radio*
+  11-09 18:51:33.554 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:51:33.555 - 1001 - REL *telephony-radio*
+  11-09 18:51:33.792 - 1001 - REL RILJ_ACK_WL
+  11-09 18:51:49.304 - 1000 - ACQ *alarm* (partial)
+  11-09 18:51:49.355 - 1000 - REL *alarm*
+  11-09 18:51:49.832 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:51:49.834 - 10120 - REL CallbackRunner
+  11-09 18:52:04.884 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:52:04.888 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:52:04.889 - 1001 - REL *telephony-radio*
+  11-09 18:52:04.890 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:52:04.912 - 1001 - REL *telephony-radio*
+  11-09 18:52:04.913 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:52:04.914 - 1001 - REL *telephony-radio*
+  11-09 18:52:05.126 - 1001 - REL RILJ_ACK_WL
+  11-09 18:52:07.461 - 1000 - ACQ *job*/c.m.c/a.w.i.b.s.SystemJobService#53 (partial)
+  11-09 18:52:07.463 - 1000 - ACQ *job*/c.m.c/a.w.i.b.s.SystemJobService#53 (partial)
+  11-09 18:52:07.514 - 1000 - REL *job*/c.m.c/a.w.i.b.s.SystemJobService#53
+  11-09 18:52:07.534 - 1000 - ACQ *job*/c.m.c/a.w.i.b.s.SystemJobService#54 (partial)
+  11-09 18:52:07.536 - 1000 - ACQ *job*/c.m.c/a.w.i.b.s.SystemJobService#54 (partial)
+  11-09 18:52:07.549 - 1000 - REL *job*/c.m.c/a.w.i.b.s.SystemJobService#54
+  11-09 18:52:07.583 - 1000 - ACQ *job*/c.m.c/a.w.i.b.s.SystemJobService#55 (partial)
+  11-09 18:52:07.584 - 1000 - ACQ *job*/c.m.c/a.w.i.b.s.SystemJobService#55 (partial)
+  11-09 18:52:07.588 - 1000 - REL *job*/c.m.c/a.w.i.b.s.SystemJobService#55
+  11-09 18:52:07.637 - 1000 - REL *job*/c.m.c/a.w.i.b.s.SystemJobService#53
+  11-09 18:52:07.647 - 1000 - REL *job*/c.m.c/a.w.i.b.s.SystemJobService#54
+  11-09 18:52:07.690 - 1000 - REL *job*/c.m.c/a.w.i.b.s.SystemJobService#55
+  11-09 18:52:07.746 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:52:07.757 - 1000 - REL NetworkStats
+  11-09 18:52:07.866 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$GmsReceiverIntentOperation (partial)
+  11-09 18:52:07.869 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$GmsReceiverIntentOperation
+  11-09 18:52:07.871 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:52:07.877 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:52:07.886 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:52:07.890 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:52:07.891 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$GmsReceiverIntentOperation (partial)
+  11-09 18:52:07.895 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$GmsReceiverIntentOperation (partial)
+  11-09 18:52:07.908 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:52:07.912 - 10120 - ACQ Icing (partial)
+  11-09 18:52:07.914 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:52:07.922 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$GmsReceiverIntentOperation
+  11-09 18:52:07.953 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$GmsReceiverIntentOperation
+  11-09 18:52:07.992 - 10120 - REL Icing
+  11-09 18:52:07.999 - 1000 - ACQ *job*/c.d.a/.HolidayJobService#4203 (partial)
+  11-09 18:52:07.999 - 1000 - ACQ *job*/c.d.a/.HolidayJobService#4203 (partial)
+  11-09 18:52:08.000 - 1000 - REL *job*/c.d.a/.HolidayJobService#4203
+  11-09 18:52:08.011 - 10120 - ACQ Icing (partial)
+  11-09 18:52:08.015 - 10120 - REL Icing
+  11-09 18:52:08.033 - 10120 - ACQ Icing (partial)
+  11-09 18:52:08.072 - 10120 - REL Icing
+  11-09 18:52:08.586 - 1000 - REL *job*/c.d.a/.HolidayJobService#4203
+  11-09 18:52:08.927 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:52:08.932 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:52:20.147 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:52:20.181 - 1000 - REL NetworkStats
+  11-09 18:52:22.270 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:52:22.273 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:52:22.282 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:52:22.296 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 18:52:22.297 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:52:22.311 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:52:22.314 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:52:22.323 - 1001 - REL MwiRIL
+  11-09 18:52:22.326 - 1000 - ACQ *alarm* (partial)
+  11-09 18:52:22.329 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:52:22.354 - 1000 - REL *alarm*
+  11-09 18:52:22.497 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:52:22.498 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:52:22.500 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:52:22.508 - 10120 - REL CallbackRunner
+  11-09 18:52:22.512 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:52:22.530 - 1001 - REL MwiRIL
+  11-09 18:52:29.288 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 18:52:32.276 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:52:32.492 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:52:36.245 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:52:36.247 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:52:36.247 - 1001 - REL *telephony-radio*
+  11-09 18:52:36.247 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:52:36.260 - 1001 - REL *telephony-radio*
+  11-09 18:52:36.260 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:52:36.261 - 1001 - REL *telephony-radio*
+  11-09 18:52:36.508 - 1001 - REL RILJ_ACK_WL
+  11-09 18:52:39.667 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:52:39.677 - 1000 - REL NetworkStats
+  11-09 18:52:40.705 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:52:40.717 - 1000 - REL NetworkStats
+  11-09 18:52:41.735 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:52:41.750 - 1000 - REL NetworkStats
+  11-09 18:52:42.771 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:52:42.780 - 1000 - REL NetworkStats
+  11-09 18:52:58.235 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 18:52:58.236 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 18:52:58.383 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:52:58.390 - 1000 - REL NetworkStats
+  11-09 18:52:59.112 - 1000 - ACQ dream:dream (partial)
+  11-09 18:52:59.113 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:52:59.129 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:52:59.134 - 1001 - REL MwiRIL
+  11-09 18:52:59.145 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:52:59.199 - 1000 - REL dream:dream
+  11-09 18:52:59.542 - 1000 - ACQ WifiSuspend (partial)
+  11-09 18:52:59.554 - 1000 - REL WifiSuspend
+  11-09 18:52:59.658 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:52:59.660 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:52:59.663 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:52:59.665 - 10120 - REL CallbackRunner
+  11-09 18:52:59.674 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:52:59.675 - 10120 - REL CallbackRunner
+  11-09 18:53:02.307 - 1000 - ACQ *alarm* (partial)
+  11-09 18:53:02.348 - 1000 - REL *alarm*
+  11-09 18:53:07.606 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:53:07.611 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:53:07.612 - 1001 - REL *telephony-radio*
+  11-09 18:53:07.612 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:53:07.631 - 1001 - REL *telephony-radio*
+  11-09 18:53:07.631 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:53:07.632 - 1001 - REL *telephony-radio*
+  11-09 18:53:07.872 - 1001 - REL RILJ_ACK_WL
+  11-09 18:53:09.572 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:53:09.593 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 18:53:09.615 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:53:09.617 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:53:09.626 - 1001 - REL MwiRIL
+  11-09 18:53:09.631 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:53:09.692 - 1000 - ACQ *alarm* (partial)
+  11-09 18:53:09.696 - 1000 - REL *alarm*
+  11-09 18:53:09.752 - 1000 - ACQ *job*/c.m.w/a.w.i.b.s.SystemJobService#100604 (partial)
+  11-09 18:53:09.753 - 1000 - ACQ *job*/c.m.w/a.w.i.b.s.SystemJobService#100604 (partial)
+  11-09 18:53:09.755 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:53:09.755 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:53:09.760 - 1000 - REL *job*/c.m.w/a.w.i.b.s.SystemJobService#100604
+  11-09 18:53:09.773 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:53:09.777 - 10120 - REL CallbackRunner
+  11-09 18:53:09.781 - 1000 - REL *job*/c.m.w/a.w.i.b.s.SystemJobService#100604
+  11-09 18:53:09.802 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:53:09.804 - 10120 - REL CallbackRunner
+  11-09 18:53:09.835 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:53:16.576 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 18:53:26.864 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:53:26.875 - 1000 - REL NetworkStats
+  11-09 18:53:27.894 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:53:27.905 - 1000 - REL NetworkStats
+  11-09 18:53:28.956 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:53:28.970 - 1000 - REL NetworkStats
+  11-09 18:53:29.595 - 1000 - ACQ *alarm* (partial)
+  11-09 18:53:29.604 - 1000 - REL *alarm*
+  11-09 18:53:29.606 - 1000 - ACQ *job*/a/c.a.s.a.MemoryControlJobService#80901 (partial)
+  11-09 18:53:29.606 - 1000 - ACQ *job*/a/c.a.s.a.MemoryControlJobService#80901 (partial)
+  11-09 18:53:29.608 - 1000 - REL *job*/a/c.a.s.a.MemoryControlJobService#80901
+  11-09 18:53:29.608 - 1000 - ACQ *job*/a/c.a.s.n.NotificationHistoryJobService#237039804 (partial)
+  11-09 18:53:29.608 - 1000 - ACQ *job*/a/c.a.s.n.NotificationHistoryJobService#237039804 (partial)
+  11-09 18:53:29.609 - 1000 - REL *job*/a/c.a.s.n.NotificationHistoryJobService#237039804
+  11-09 18:53:29.610 - 1000 - REL *job*/a/c.a.s.a.MemoryControlJobService#80901
+  11-09 18:53:29.612 - 1000 - REL *job*/a/c.a.s.n.NotificationHistoryJobService#237039804
+  11-09 18:53:29.995 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:53:30.009 - 1000 - REL NetworkStats
+  11-09 18:53:38.962 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:53:38.963 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:53:38.963 - 1001 - REL *telephony-radio*
+  11-09 18:53:38.963 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:53:38.975 - 1001 - REL *telephony-radio*
+  11-09 18:53:38.975 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:53:38.975 - 1001 - REL *telephony-radio*
+  11-09 18:53:39.225 - 1001 - REL RILJ_ACK_WL
+  11-09 18:53:43.867 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 18:53:43.868 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 18:53:44.267 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:53:44.277 - 1000 - REL NetworkStats
+  11-09 18:53:44.728 - 1000 - ACQ dream:dream (partial)
+  11-09 18:53:44.732 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:53:44.740 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:53:44.746 - 1001 - REL MwiRIL
+  11-09 18:53:44.759 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:53:44.798 - 1000 - REL dream:dream
+  11-09 18:53:45.147 - 1000 - ACQ WifiSuspend (partial)
+  11-09 18:53:45.160 - 1000 - REL WifiSuspend
+  11-09 18:53:45.297 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:53:45.299 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:53:45.303 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:53:45.304 - 10120 - REL CallbackRunner
+  11-09 18:53:45.314 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:53:45.319 - 10120 - REL CallbackRunner
+  11-09 18:53:54.924 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:53:54.943 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 18:53:54.963 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:53:54.972 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:53:54.973 - 1000 - ACQ *alarm* (partial)
+  11-09 18:53:54.973 - 1001 - REL MwiRIL
+  11-09 18:53:54.987 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:53:54.992 - 1000 - REL *alarm*
+  11-09 18:53:55.112 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:53:55.112 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:53:55.118 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:53:55.119 - 10120 - REL CallbackRunner
+  11-09 18:53:55.145 - 1000 - ACQ *alarm* (partial)
+  11-09 18:53:55.145 - 1000 - REL *alarm*
+  11-09 18:53:55.146 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:53:55.161 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:53:55.172 - 1001 - REL MwiRIL
+  11-09 18:53:55.177 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:53:55.182 - 10120 - REL CallbackRunner
+  11-09 18:54:00.002 - 1000 - ACQ *alarm* (partial)
+  11-09 18:54:00.003 - 1000 - REL *alarm*
+  11-09 18:54:01.927 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 18:54:10.289 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:54:10.306 - 1000 - REL NetworkStats
+  11-09 18:54:10.320 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:54:10.321 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:54:10.321 - 1001 - REL *telephony-radio*
+  11-09 18:54:10.321 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:54:10.329 - 1001 - REL *telephony-radio*
+  11-09 18:54:10.330 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:54:10.330 - 1001 - REL *telephony-radio*
+  11-09 18:54:10.585 - 1001 - REL RILJ_ACK_WL
+  11-09 18:54:11.043 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:54:11.044 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:54:11.044 - 1001 - REL *telephony-radio*
+  11-09 18:54:11.044 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:54:11.059 - 1001 - REL *telephony-radio*
+  11-09 18:54:11.059 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:54:11.059 - 1001 - REL *telephony-radio*
+  11-09 18:54:11.305 - 1001 - REL RILJ_ACK_WL
+  11-09 18:54:11.327 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:54:11.335 - 1000 - REL NetworkStats
+  11-09 18:54:12.359 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:54:12.369 - 1000 - REL NetworkStats
+  11-09 18:54:13.385 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:54:13.397 - 1000 - REL NetworkStats
+  11-09 18:54:24.118 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 18:54:24.119 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 18:54:24.275 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:54:24.282 - 1000 - REL NetworkStats
+  11-09 18:54:24.989 - 1000 - ACQ dream:dream (partial)
+  11-09 18:54:24.996 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:54:25.003 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:54:25.009 - 1001 - REL MwiRIL
+  11-09 18:54:25.023 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:54:25.079 - 1000 - REL dream:dream
+  11-09 18:54:25.546 - 1000 - ACQ WifiSuspend (partial)
+  11-09 18:54:25.565 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:54:25.566 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:54:25.571 - 1000 - REL WifiSuspend
+  11-09 18:54:25.582 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:54:25.584 - 10120 - REL CallbackRunner
+  11-09 18:54:25.601 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:54:25.603 - 10120 - REL CallbackRunner
+  11-09 18:54:34.666 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:54:34.694 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 18:54:34.712 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:54:34.718 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:54:34.723 - 1001 - REL MwiRIL
+  11-09 18:54:34.726 - 1000 - ACQ *alarm* (partial)
+  11-09 18:54:34.729 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:54:34.748 - 1000 - REL *alarm*
+  11-09 18:54:34.799 - 1000 - ACQ *alarm* (partial)
+  11-09 18:54:34.801 - 1000 - REL *alarm*
+  11-09 18:54:34.899 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:54:34.914 - 1001 - REL MwiRIL
+  11-09 18:54:34.918 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:54:34.924 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:54:34.932 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:54:34.943 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:54:34.947 - 10120 - REL CallbackRunner
+  11-09 18:54:34.955 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:54:34.957 - 10120 - REL CallbackRunner
+  11-09 18:54:41.670 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 18:54:41.679 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:54:41.680 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:54:41.681 - 1001 - REL *telephony-radio*
+  11-09 18:54:41.681 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:54:41.689 - 1001 - REL *telephony-radio*
+  11-09 18:54:41.689 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:54:41.690 - 1001 - REL *telephony-radio*
+  11-09 18:54:41.921 - 1001 - REL RILJ_ACK_WL
+  11-09 18:54:42.556 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:54:42.571 - 1000 - REL NetworkStats
+  11-09 18:55:00.002 - 1000 - ACQ *alarm* (partial)
+  11-09 18:55:00.003 - 1000 - REL *alarm*
+  11-09 18:55:13.041 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:55:13.043 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:13.043 - 1001 - REL *telephony-radio*
+  11-09 18:55:13.043 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:13.051 - 1001 - REL *telephony-radio*
+  11-09 18:55:13.051 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:13.052 - 1001 - REL *telephony-radio*
+  11-09 18:55:13.307 - 1001 - REL RILJ_ACK_WL
+  11-09 18:55:14.524 - 1000 - ACQ *alarm* (partial)
+  11-09 18:55:14.527 - 1000 - ACQ *job*/c.x.m/.b.u.a.AutoUpdateScheduler#1 (partial)
+  11-09 18:55:14.529 - 1000 - ACQ *job*/c.x.m/.b.u.a.AutoUpdateScheduler#1 (partial)
+  11-09 18:55:14.535 - 1000 - REL *job*/c.x.m/.b.u.a.AutoUpdateScheduler#1
+  11-09 18:55:14.543 - 1000 - REL *job*/c.x.m/.b.u.a.AutoUpdateScheduler#1
+  11-09 18:55:14.548 - 1000 - REL *alarm*
+  11-09 18:55:14.600 - 1000 - ACQ NotificationManagerService:post:com.xiaomi.market (partial)
+  11-09 18:55:14.600 - 1000 - REL NotificationManagerService:post:com.xiaomi.market
+  11-09 18:55:16.064 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.064 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.064 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.087 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.088 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.088 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.164 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.165 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.165 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.185 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.185 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.186 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.446 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.447 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.447 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.449 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.450 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.450 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.451 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.451 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.452 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.453 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.453 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:16.454 - 1001 - REL *telephony-radio*
+  11-09 18:55:16.568 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:55:16.569 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:55:16.571 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:55:16.572 - 10120 - REL CallbackRunner
+  11-09 18:55:16.578 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:55:16.579 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:55:16.582 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:55:16.584 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:55:19.958 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 18:55:19.959 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 18:55:20.048 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:55:20.058 - 1000 - REL NetworkStats
+  11-09 18:55:20.641 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:20.642 - 1001 - REL *telephony-radio*
+  11-09 18:55:20.642 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:20.651 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:55:20.683 - 1001 - REL *telephony-radio*
+  11-09 18:55:20.683 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:20.683 - 1001 - REL *telephony-radio*
+  11-09 18:55:20.815 - 1000 - ACQ dream:dream (partial)
+  11-09 18:55:20.851 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:55:20.860 - 1001 - REL MwiRIL
+  11-09 18:55:20.863 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:55:20.888 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:55:20.914 - 1001 - REL RILJ_ACK_WL
+  11-09 18:55:20.948 - 1000 - REL dream:dream
+  11-09 18:55:21.408 - 1000 - ACQ WifiSuspend (partial)
+  11-09 18:55:21.431 - 1000 - REL WifiSuspend
+  11-09 18:55:21.505 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:55:21.506 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:55:21.524 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:55:21.526 - 10120 - REL CallbackRunner
+  11-09 18:55:21.535 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:55:21.537 - 10120 - REL CallbackRunner
+  11-09 18:55:30.774 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:55:30.793 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 18:55:30.812 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:55:30.828 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:55:30.828 - 1000 - ACQ *alarm* (partial)
+  11-09 18:55:30.829 - 1001 - REL MwiRIL
+  11-09 18:55:30.830 - 1000 - REL *alarm*
+  11-09 18:55:30.837 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:30.838 - 1001 - REL *telephony-radio*
+  11-09 18:55:30.838 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:30.841 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:55:30.860 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:55:30.915 - 1001 - REL *telephony-radio*
+  11-09 18:55:30.915 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:30.916 - 1001 - REL *telephony-radio*
+  11-09 18:55:30.980 - 1000 - ACQ *alarm* (partial)
+  11-09 18:55:30.992 - 1000 - REL *alarm*
+  11-09 18:55:31.035 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:55:31.037 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:55:31.040 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:55:31.045 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:55:31.046 - 10120 - REL CallbackRunner
+  11-09 18:55:31.056 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:55:31.067 - 1001 - REL MwiRIL
+  11-09 18:55:31.086 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:55:31.092 - 10120 - REL CallbackRunner
+  11-09 18:55:31.148 - 1001 - REL RILJ_ACK_WL
+  11-09 18:55:31.674 - 1000 - ACQ WindowManager/displayId:0 (screen-bright,on-after-release)
+  11-09 18:55:31.708 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:55:31.710 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:55:32.050 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:55:32.054 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:55:32.095 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:55:32.097 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:55:32.108 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:55:32.116 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:55:32.122 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:55:32.302 - 1001 - REL MwiRIL
+  11-09 18:55:32.331 - 1000 - ACQ *launch* (partial)
+  11-09 18:55:32.593 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:55:32.595 - 10120 - REL CallbackRunner
+  11-09 18:55:32.606 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:55:32.615 - 10120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 18:55:32.621 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:55:32.627 - 10120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 18:55:32.628 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:55:32.632 - 10120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 18:55:32.641 - 99910120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 18:55:32.641 - 10120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 18:55:32.649 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:55:32.660 - 99910120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 18:55:32.661 - 99910120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 18:55:32.667 - 99910120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 18:55:33.157 - 10234 - ACQ fiid-sync (partial)
+  11-09 18:55:33.252 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:55:33.256 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:55:33.274 - 1000 - REL WindowManager/displayId:0
+  11-09 18:55:34.379 - 1000 - REL *launch*
+  11-09 18:55:34.957 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:55:34.968 - 1000 - REL NetworkStats
+  11-09 18:55:36.883 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:55:36.897 - 1000 - REL NetworkStats
+  11-09 18:55:39.562 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:39.563 - 1001 - REL *telephony-radio*
+  11-09 18:55:39.563 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:39.571 - 1001 - REL *telephony-radio*
+  11-09 18:55:39.571 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:39.572 - 1001 - REL *telephony-radio*
+  11-09 18:55:40.139 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:55:40.152 - 1000 - REL NetworkStats
+  11-09 18:55:41.981 - 10234 - ACQ fiid-sync (partial)
+  11-09 18:55:42.378 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:55:42.387 - 1000 - REL NetworkStats
+  11-09 18:55:43.440 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:55:43.455 - 1000 - REL NetworkStats
+  11-09 18:55:44.401 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:55:44.402 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:44.403 - 1001 - REL *telephony-radio*
+  11-09 18:55:44.403 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:44.410 - 1001 - REL *telephony-radio*
+  11-09 18:55:44.410 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:44.410 - 1001 - REL *telephony-radio*
+  11-09 18:55:44.665 - 1001 - REL RILJ_ACK_WL
+  11-09 18:55:45.755 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 18:55:45.756 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 18:55:45.863 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:55:45.869 - 1000 - REL NetworkStats
+  11-09 18:55:46.437 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 18:55:46.487 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:46.488 - 1001 - REL *telephony-radio*
+  11-09 18:55:46.488 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:46.497 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:55:46.523 - 1001 - REL *telephony-radio*
+  11-09 18:55:46.524 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:46.524 - 1001 - REL *telephony-radio*
+  11-09 18:55:46.638 - 1000 - REL ActivityManager-Sleep
+  11-09 18:55:46.668 - 1000 - ACQ dream:dream (partial)
+  11-09 18:55:46.671 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:55:46.677 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:55:46.679 - 1000 - ACQ show keyguard (partial)
+  11-09 18:55:46.680 - 1001 - REL MwiRIL
+  11-09 18:55:46.695 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:55:46.718 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:55:46.732 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:55:46.743 - 1001 - REL RILJ_ACK_WL
+  11-09 18:55:46.761 - 1000 - REL show keyguard
+  11-09 18:55:46.777 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 18:55:46.935 - 1000 - REL dream:dream
+  11-09 18:55:47.170 - 1000 - ACQ WifiSuspend (partial)
+  11-09 18:55:47.212 - 1000 - REL WifiSuspend
+  11-09 18:55:47.304 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:55:47.305 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:55:47.328 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:55:47.329 - 10120 - REL CallbackRunner
+  11-09 18:55:47.338 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:55:47.341 - 10120 - REL CallbackRunner
+  11-09 18:55:47.931 - 1000 - REL updateTime:animationHelper
+  11-09 18:55:56.572 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 18:55:56.614 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:55:56.640 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 18:55:56.651 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:55:56.653 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:55:56.653 - 1000 - ACQ *alarm* (partial)
+  11-09 18:55:56.669 - 1001 - REL MwiRIL
+  11-09 18:55:56.677 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:55:56.699 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:56.700 - 1001 - REL *telephony-radio*
+  11-09 18:55:56.700 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:56.715 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:55:56.773 - 1001 - REL *telephony-radio*
+  11-09 18:55:56.773 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:56.774 - 1001 - REL *telephony-radio*
+  11-09 18:55:56.874 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:55:56.877 - 1000 - ACQ *job*/c.l.s.m/c.m.p.a.AutoStartJobService#333 (partial)
+  11-09 18:55:56.885 - 1000 - ACQ *job*/c.l.s.m/c.m.p.a.AutoStartJobService#333 (partial)
+  11-09 18:55:56.889 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:56.890 - 1001 - REL *telephony-radio*
+  11-09 18:55:56.890 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:56.906 - 1000 - REL *job*/c.l.s.m/c.m.p.a.AutoStartJobService#333
+  11-09 18:55:56.916 - 1001 - REL *telephony-radio*
+  11-09 18:55:56.916 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:56.916 - 1001 - REL *telephony-radio*
+  11-09 18:55:56.918 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:55:56.926 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:55:56.941 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:55:56.956 - 1000 - REL *job*/c.l.s.m/c.m.p.a.AutoStartJobService#333
+  11-09 18:55:56.958 - 10120 - REL CallbackRunner
+  11-09 18:55:56.964 - 1000 - REL *alarm*
+  11-09 18:55:56.988 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:55:56.994 - 10120 - REL CallbackRunner
+  11-09 18:55:57.007 - 1001 - REL RILJ_ACK_WL
+  11-09 18:55:57.012 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:55:57.028 - 1001 - REL MwiRIL
+  11-09 18:55:57.373 - 1000 - ACQ WindowManager/displayId:0 (screen-bright,on-after-release)
+  11-09 18:55:57.408 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:55:57.410 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:55:57.683 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:55:57.684 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:55:57.716 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:55:57.726 - 1001 - REL MwiRIL
+  11-09 18:55:57.748 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:55:57.756 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:55:57.758 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:55:57.760 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:55:58.049 - 1000 - ACQ *launch* (partial)
+  11-09 18:55:58.060 - 1000 - REL WindowManager/displayId:0
+  11-09 18:55:58.136 - 1000 - REL *launch*
+  11-09 18:55:58.209 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:55:58.210 - 10120 - REL CallbackRunner
+  11-09 18:55:58.216 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:55:58.221 - 10120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 18:55:58.224 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:55:58.230 - 10120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 18:55:58.230 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:55:58.234 - 10120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 18:55:58.236 - 10120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 18:55:58.237 - 99910120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 18:55:58.242 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:55:58.248 - 99910120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 18:55:58.249 - 99910120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 18:55:58.252 - 99910120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 18:55:58.430 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:55:58.432 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:55:59.717 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:59.717 - 1001 - REL *telephony-radio*
+  11-09 18:55:59.717 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:59.728 - 1001 - REL *telephony-radio*
+  11-09 18:55:59.728 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:55:59.729 - 1001 - REL *telephony-radio*
+  11-09 18:56:00.001 - 1000 - ACQ *alarm* (partial)
+  11-09 18:56:00.001 - 1000 - REL *alarm*
+  11-09 18:56:01.789 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:56:01.806 - 1000 - REL NetworkStats
+  11-09 18:56:03.405 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:56:03.413 - 1000 - REL NetworkStats
+  11-09 18:56:07.419 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:56:07.436 - 1000 - REL NetworkStats
+  11-09 18:56:08.487 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:56:08.496 - 1000 - REL NetworkStats
+  11-09 18:56:11.363 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:56:11.373 - 1000 - REL NetworkStats
+  11-09 18:56:11.701 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 18:56:11.702 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 18:56:12.380 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 18:56:12.422 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:12.423 - 1001 - REL *telephony-radio*
+  11-09 18:56:12.423 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:12.430 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:56:12.459 - 1001 - REL *telephony-radio*
+  11-09 18:56:12.459 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:12.459 - 1001 - REL *telephony-radio*
+  11-09 18:56:12.518 - 1000 - REL ActivityManager-Sleep
+  11-09 18:56:12.588 - 1000 - ACQ dream:dream (partial)
+  11-09 18:56:12.602 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:56:12.609 - 1000 - ACQ show keyguard (partial)
+  11-09 18:56:12.617 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:56:12.620 - 1001 - REL MwiRIL
+  11-09 18:56:12.644 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:56:12.659 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:56:12.666 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:56:12.692 - 1000 - REL show keyguard
+  11-09 18:56:12.694 - 1001 - REL RILJ_ACK_WL
+  11-09 18:56:12.716 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 18:56:12.895 - 1000 - REL dream:dream
+  11-09 18:56:13.276 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:56:13.277 - 1000 - ACQ WifiSuspend (partial)
+  11-09 18:56:13.278 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:56:13.289 - 1000 - REL WifiSuspend
+  11-09 18:56:13.319 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:56:13.320 - 10120 - REL CallbackRunner
+  11-09 18:56:13.328 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:56:13.332 - 10120 - REL CallbackRunner
+  11-09 18:56:13.871 - 1000 - REL updateTime:animationHelper
+  11-09 18:56:15.786 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:56:16.032 - 1001 - REL RILJ_ACK_WL
+  11-09 18:56:22.266 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 18:56:22.290 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:56:22.310 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 18:56:22.346 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:56:22.356 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:56:22.356 - 1000 - ACQ *alarm* (partial)
+  11-09 18:56:22.362 - 1001 - REL MwiRIL
+  11-09 18:56:22.367 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:22.368 - 1001 - REL *telephony-radio*
+  11-09 18:56:22.368 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:22.377 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:56:22.382 - 1000 - REL *alarm*
+  11-09 18:56:22.398 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:56:22.478 - 1001 - REL *telephony-radio*
+  11-09 18:56:22.478 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:22.479 - 1001 - REL *telephony-radio*
+  11-09 18:56:22.495 - 1000 - ACQ *alarm* (partial)
+  11-09 18:56:22.512 - 1000 - REL *alarm*
+  11-09 18:56:22.568 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:56:22.657 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:56:22.663 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:56:22.681 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:56:22.696 - 10120 - REL CallbackRunner
+  11-09 18:56:22.729 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:56:22.732 - 10120 - REL CallbackRunner
+  11-09 18:56:22.795 - 1001 - REL RILJ_ACK_WL
+  11-09 18:56:23.108 - 1000 - ACQ WindowManager/displayId:0 (screen-bright,on-after-release)
+  11-09 18:56:23.143 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:56:23.145 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:56:23.457 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:56:23.462 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:56:23.529 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:56:23.545 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:56:23.546 - 1001 - REL MwiRIL
+  11-09 18:56:23.557 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:56:23.577 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:56:23.578 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:56:23.844 - 1000 - ACQ *launch* (partial)
+  11-09 18:56:23.879 - 1000 - REL WindowManager/displayId:0
+  11-09 18:56:24.059 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:56:24.135 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:56:24.144 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:56:24.151 - 10120 - REL CallbackRunner
+  11-09 18:56:24.172 - 10120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 18:56:24.186 - 99910120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 18:56:24.201 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:56:24.220 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:56:24.236 - 99910120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 18:56:24.248 - 10120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 18:56:24.254 - 1000 - REL *launch*
+  11-09 18:56:24.264 - 99910120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 18:56:24.265 - 99910120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 18:56:24.282 - 10120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 18:56:24.287 - 10120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 18:56:24.342 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:56:24.348 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:24.348 - 1001 - REL *telephony-radio*
+  11-09 18:56:24.349 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:24.351 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:56:24.376 - 1001 - REL *telephony-radio*
+  11-09 18:56:24.377 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:24.377 - 1001 - REL *telephony-radio*
+  11-09 18:56:24.740 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:56:24.751 - 1000 - REL NetworkStats
+  11-09 18:56:25.731 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:25.731 - 1001 - REL *telephony-radio*
+  11-09 18:56:25.731 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:25.740 - 1001 - REL *telephony-radio*
+  11-09 18:56:25.741 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:25.741 - 1001 - REL *telephony-radio*
+  11-09 18:56:28.326 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:56:28.339 - 1000 - REL NetworkStats
+  11-09 18:56:33.816 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:56:33.828 - 1000 - REL NetworkStats
+  11-09 18:56:34.901 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:56:34.913 - 1000 - REL NetworkStats
+  11-09 18:56:47.121 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:56:47.123 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:47.124 - 1001 - REL *telephony-radio*
+  11-09 18:56:47.124 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:47.134 - 1001 - REL *telephony-radio*
+  11-09 18:56:47.134 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:47.135 - 1001 - REL *telephony-radio*
+  11-09 18:56:47.363 - 1001 - REL RILJ_ACK_WL
+  11-09 18:56:49.086 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:49.086 - 1001 - REL *telephony-radio*
+  11-09 18:56:49.086 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:49.106 - 1001 - REL *telephony-radio*
+  11-09 18:56:49.107 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:56:49.108 - 1001 - REL *telephony-radio*
+  11-09 18:56:49.590 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:56:49.591 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:56:49.592 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:56:49.596 - 10120 - REL CallbackRunner
+  11-09 18:56:49.603 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:56:49.603 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:56:49.615 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:56:49.617 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:56:49.621 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:56:49.645 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.p.g.PayGcmTaskService (partial)
+  11-09 18:56:49.664 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.s.GcmSchedulerWakeupService (partial)
+  11-09 18:56:49.690 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.i.r.DomainFilterUpdateService (partial)
+  11-09 18:56:49.714 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService (partial)
+  11-09 18:56:49.718 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:56:49.727 - 10120 - REL *gms_scheduler*/c.g.a.g/.p.g.PayGcmTaskService
+  11-09 18:56:49.730 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:56:49.742 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:56:49.743 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:56:49.751 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:56:49.987 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 18:56:50.000 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 18:56:50.004 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 18:56:50.208 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 18:56:50.430 - 1000 - ACQ *launch* (partial)
+  11-09 18:56:50.623 - 1000 - ACQ WindowManager/displayId:0 (screen-bright,on-after-release)
+  11-09 18:56:50.626 - 1000 - REL *launch*
+  11-09 18:56:50.739 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:56:50.741 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:56:51.181 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:56:51.183 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:56:51.336 - 1000 - ACQ *launch* (partial)
+  11-09 18:56:51.349 - 1000 - REL WindowManager/displayId:0
+  11-09 18:56:51.391 - 1000 - REL *launch*
+  11-09 18:56:51.723 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:56:51.724 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:56:55.137 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:56:55.148 - 1000 - REL NetworkStats
+  11-09 18:57:00.001 - 1000 - ACQ *alarm* (partial)
+  11-09 18:57:00.001 - 1000 - REL *alarm*
+  11-09 18:57:07.129 - 1000 - ACQ *launch* (partial)
+  11-09 18:57:07.158 - 1000 - ACQ *job*/c.a.v/c.g.a.f.s.p.m.PhoneskyJobServiceMain#9002 (partial)
+  11-09 18:57:07.160 - 1000 - ACQ *job*/c.a.v/c.g.a.f.s.p.m.PhoneskyJobServiceMain#9002 (partial)
+  11-09 18:57:07.175 - 1000 - REL *job*/c.a.v/c.g.a.f.s.p.m.PhoneskyJobServiceMain#9002
+  11-09 18:57:07.208 - 1000 - REL *job*/c.a.v/c.g.a.f.s.p.m.PhoneskyJobServiceMain#9002
+  11-09 18:57:08.071 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:57:08.118 - 1000 - REL NetworkStats
+  11-09 18:57:08.195 - 1000 - REL *launch*
+  11-09 18:57:12.267 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:57:12.278 - 1000 - REL NetworkStats
+  11-09 18:57:12.488 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:12.489 - 1001 - REL *telephony-radio*
+  11-09 18:57:12.489 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:12.492 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:12.492 - 1001 - REL *telephony-radio*
+  11-09 18:57:12.492 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:12.493 - 1001 - REL *telephony-radio*
+  11-09 18:57:12.493 - 1001 - REL *telephony-radio*
+  11-09 18:57:12.493 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:12.497 - 1001 - REL *telephony-radio*
+  11-09 18:57:12.497 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:12.498 - 1001 - REL *telephony-radio*
+  11-09 18:57:13.320 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:57:13.334 - 1000 - REL NetworkStats
+  11-09 18:57:18.481 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:57:18.483 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:18.484 - 1001 - REL *telephony-radio*
+  11-09 18:57:18.484 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:18.493 - 1001 - REL *telephony-radio*
+  11-09 18:57:18.493 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:18.494 - 1001 - REL *telephony-radio*
+  11-09 18:57:18.721 - 1001 - REL RILJ_ACK_WL
+  11-09 18:57:19.773 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.s.GcmSchedulerWakeupService
+  11-09 18:57:19.775 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:57:19.783 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:57:19.784 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:57:19.792 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService (partial)
+  11-09 18:57:19.798 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:57:21.596 - 10120 - REL *gms_scheduler*/c.g.a.g/.i.r.DomainFilterUpdateService
+  11-09 18:57:21.598 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:57:21.601 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:57:21.602 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:57:21.609 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.c.r.ReEnrollmentService (partial)
+  11-09 18:57:21.615 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:57:21.652 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.c.r.ReEnrollmentService
+  11-09 18:57:21.653 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:57:21.657 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:57:21.658 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:57:21.660 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:57:29.736 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService
+  11-09 18:57:29.738 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:57:29.743 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:57:29.744 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:57:29.746 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:57:37.391 - 10234 - REL fiid-sync
+  11-09 18:57:49.840 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:57:49.841 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:49.842 - 1001 - REL *telephony-radio*
+  11-09 18:57:49.842 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:49.848 - 1001 - REL *telephony-radio*
+  11-09 18:57:49.848 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:49.849 - 1001 - REL *telephony-radio*
+  11-09 18:57:50.013 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 18:57:50.022 - 1000 - ACQ show keyguard (partial)
+  11-09 18:57:50.034 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 18:57:50.042 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:57:50.050 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:57:50.104 - 1001 - REL RILJ_ACK_WL
+  11-09 18:57:50.117 - 1000 - REL show keyguard
+  11-09 18:57:50.123 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 18:57:50.262 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:57:50.268 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:57:50.272 - 1001 - REL MwiRIL
+  11-09 18:57:50.285 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:57:50.375 - 1000 - REL ActivityManager-Sleep
+  11-09 18:57:50.420 - 1000 - ACQ WindowManager/displayId:0 (screen-bright,on-after-release)
+  11-09 18:57:50.448 - 1000 - REL WindowManager/displayId:0
+  11-09 18:57:50.702 - 1000 - ACQ WifiSuspend (partial)
+  11-09 18:57:50.715 - 1000 - REL WifiSuspend
+  11-09 18:57:50.734 - 1000 - ACQ WindowManager/displayId:0 (screen-bright,on-after-release)
+  11-09 18:57:50.806 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:57:50.807 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:57:50.830 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:57:50.831 - 10120 - REL CallbackRunner
+  11-09 18:57:50.838 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:57:50.844 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:57:50.846 - 10120 - REL CallbackRunner
+  11-09 18:57:50.850 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:57:50.853 - 1000 - ACQ *alarm* (partial)
+  11-09 18:57:50.854 - 1001 - REL MwiRIL
+  11-09 18:57:50.858 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:57:50.867 - 1000 - REL *alarm*
+  11-09 18:57:50.985 - 1000 - ACQ *launch* (partial)
+  11-09 18:57:51.025 - 1000 - ACQ *alarm* (partial)
+  11-09 18:57:51.032 - 1000 - REL *alarm*
+  11-09 18:57:51.194 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 18:57:51.195 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 18:57:51.203 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:57:51.204 - 10120 - REL CallbackRunner
+  11-09 18:57:51.224 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:57:51.226 - 10120 - REL CallbackRunner
+  11-09 18:57:51.241 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:57:51.247 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:57:51.262 - 1001 - REL MwiRIL
+  11-09 18:57:51.308 - 1000 - REL NetworkStats
+  11-09 18:57:51.422 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 18:57:51.424 - 1000 - REL SysUI:BroadcastSender
+  11-09 18:57:51.475 - 1001 - ACQ MwiRIL (partial)
+  11-09 18:57:51.484 - 1001 - REL MwiRIL
+  11-09 18:57:51.499 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:57:51.538 - 1000 - REL WindowManager/displayId:0
+  11-09 18:57:51.594 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:57:51.621 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 18:57:51.644 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 18:57:51.845 - 1000 - REL updateTime:animationHelper
+  11-09 18:57:52.039 - 1000 - REL *launch*
+  11-09 18:57:52.053 - 10120 - ACQ CallbackRunner (partial)
+  11-09 18:57:52.055 - 10120 - REL CallbackRunner
+  11-09 18:57:52.100 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:57:52.107 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 18:57:52.118 - 10120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 18:57:52.129 - 99910120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 18:57:52.153 - 10120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 18:57:52.190 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:57:52.214 - 10120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 18:57:52.219 - 10120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 18:57:52.234 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:57:52.234 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 18:57:52.245 - 99910120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 18:57:52.254 - 1000 - REL NetworkStats
+  11-09 18:57:52.261 - 99910120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 18:57:52.270 - 99910120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 18:57:52.993 - 10234 - ACQ fiid-sync (partial)
+  11-09 18:57:54.205 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:54.207 - 1001 - REL *telephony-radio*
+  11-09 18:57:54.207 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:54.215 - 1001 - REL *telephony-radio*
+  11-09 18:57:54.215 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:57:54.215 - 1001 - REL *telephony-radio*
+  11-09 18:57:56.943 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:57:56.959 - 1000 - REL NetworkStats
+  11-09 18:57:59.802 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService
+  11-09 18:57:59.803 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:57:59.808 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:57:59.809 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 18:57:59.812 - 10120 - REL *gms_scheduler*:internal
+  11-09 18:58:00.001 - 1000 - ACQ *alarm* (partial)
+  11-09 18:58:00.001 - 1000 - REL *alarm*
+  11-09 18:58:04.813 - 1000 - ACQ *alarm* (partial)
+  11-09 18:58:04.819 - 1000 - REL *alarm*
+  11-09 18:58:04.820 - 1000 - ACQ *job*/c.m.s/c.m.e.s.EarthquakeWarningJobService#210200 (partial)
+  11-09 18:58:04.823 - 1000 - ACQ *job*/c.m.s/c.m.e.s.EarthquakeWarningJobService#210200 (partial)
+  11-09 18:58:04.827 - 1000 - REL *job*/c.m.s/c.m.e.s.EarthquakeWarningJobService#210200
+  11-09 18:58:04.827 - 1000 - ACQ *job*/c.m.d/.m.j.HeartBeatUploadService#80004 (partial)
+  11-09 18:58:04.828 - 1000 - ACQ *job*/c.m.d/.m.j.HeartBeatUploadService#80004 (partial)
+  11-09 18:58:04.831 - 1000 - REL *job*/c.m.d/.m.j.HeartBeatUploadService#80004
+  11-09 18:58:04.835 - 1000 - REL *job*/c.m.s/c.m.e.s.EarthquakeWarningJobService#210200
+  11-09 18:58:04.839 - 1000 - REL *job*/c.m.d/.m.j.HeartBeatUploadService#80004
+  11-09 18:58:13.459 - 10234 - REL fiid-sync
+  11-09 18:58:21.201 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:58:21.202 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:58:21.203 - 1001 - REL *telephony-radio*
+  11-09 18:58:21.203 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:58:21.210 - 1001 - REL *telephony-radio*
+  11-09 18:58:21.210 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:58:21.211 - 1001 - REL *telephony-radio*
+  11-09 18:58:21.465 - 1001 - REL RILJ_ACK_WL
+  11-09 18:58:44.695 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:58:44.712 - 1000 - REL NetworkStats
+  11-09 18:58:44.751 - 1000 - ACQ *launch* (partial)
+  11-09 18:58:45.040 - 1000 - REL *launch*
+  11-09 18:58:45.790 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:58:45.797 - 1000 - REL NetworkStats
+  11-09 18:58:52.562 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:58:52.564 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:58:52.564 - 1001 - REL *telephony-radio*
+  11-09 18:58:52.564 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:58:52.574 - 1001 - REL *telephony-radio*
+  11-09 18:58:52.574 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:58:52.575 - 1001 - REL *telephony-radio*
+  11-09 18:58:52.828 - 1001 - REL RILJ_ACK_WL
+  11-09 18:58:54.154 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:58:54.161 - 1000 - REL NetworkStats
+  11-09 18:58:55.225 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:58:55.238 - 1000 - REL NetworkStats
+  11-09 18:59:00.002 - 1000 - ACQ *alarm* (partial)
+  11-09 18:59:00.003 - 1000 - REL *alarm*
+  11-09 18:59:00.358 - 1000 - ACQ *launch* (partial)
+  11-09 18:59:00.600 - 1000 - REL *launch*
+  11-09 18:59:06.671 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:59:06.679 - 1000 - REL NetworkStats
+  11-09 18:59:07.760 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:59:07.771 - 1000 - REL NetworkStats
+  11-09 18:59:14.983 - 10234 - REL fiid-sync
+  11-09 18:59:16.526 - 1000 - ACQ *launch* (partial)
+  11-09 18:59:16.700 - 1000 - REL *launch*
+  11-09 18:59:23.922 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:59:23.923 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:59:23.923 - 1001 - REL *telephony-radio*
+  11-09 18:59:23.923 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:59:23.931 - 1001 - REL *telephony-radio*
+  11-09 18:59:23.932 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:59:23.932 - 1001 - REL *telephony-radio*
+  11-09 18:59:24.184 - 1001 - REL RILJ_ACK_WL
+  11-09 18:59:26.109 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:59:26.119 - 1000 - REL NetworkStats
+  11-09 18:59:27.178 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:59:27.189 - 1000 - REL NetworkStats
+  11-09 18:59:33.413 - 1000 - ACQ *launch* (partial)
+  11-09 18:59:33.516 - 1000 - REL *launch*
+  11-09 18:59:50.202 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:59:50.204 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:59:50.204 - 1001 - REL *telephony-radio*
+  11-09 18:59:50.204 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:59:50.210 - 1001 - REL *telephony-radio*
+  11-09 18:59:50.211 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:59:50.211 - 1001 - REL *telephony-radio*
+  11-09 18:59:50.463 - 1001 - REL RILJ_ACK_WL
+  11-09 18:59:51.179 - 1000 - ACQ *alarm* (partial)
+  11-09 18:59:51.323 - 1000 - REL *alarm*
+  11-09 18:59:55.281 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 18:59:55.283 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:59:55.283 - 1001 - REL *telephony-radio*
+  11-09 18:59:55.283 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:59:55.293 - 1001 - REL *telephony-radio*
+  11-09 18:59:55.293 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 18:59:55.294 - 1001 - REL *telephony-radio*
+  11-09 18:59:55.544 - 1001 - REL RILJ_ACK_WL
+  11-09 18:59:56.153 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:59:56.165 - 1000 - REL NetworkStats
+  11-09 18:59:57.227 - 1000 - ACQ NetworkStats (partial)
+  11-09 18:59:57.237 - 1000 - REL NetworkStats
+  11-09 19:00:00.005 - 1000 - ACQ *alarm* (partial)
+  11-09 19:00:00.006 - 1000 - REL *alarm*
+  11-09 19:00:11.659 - 1000 - ACQ *alarm* (partial)
+  11-09 19:00:11.668 - 1000 - ACQ *job*/c.x.m/.b.u.m.ManualUpdateScheduler#170 (partial)
+  11-09 19:00:11.668 - 1000 - REL *alarm*
+  11-09 19:00:11.669 - 1000 - ACQ *job*/c.x.m/.b.u.m.ManualUpdateScheduler#170 (partial)
+  11-09 19:00:11.677 - 1000 - REL *job*/c.x.m/.b.u.m.ManualUpdateScheduler#170
+  11-09 19:00:11.688 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:11.689 - 1001 - REL *telephony-radio*
+  11-09 19:00:11.689 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:11.695 - 1000 - REL *job*/c.x.m/.b.u.m.ManualUpdateScheduler#170
+  11-09 19:00:11.712 - 1000 - ACQ NotificationManagerService:post:com.xiaomi.market (partial)
+  11-09 19:00:11.713 - 1000 - REL NotificationManagerService:post:com.xiaomi.market
+  11-09 19:00:11.716 - 1001 - REL *telephony-radio*
+  11-09 19:00:11.716 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:11.716 - 1001 - REL *telephony-radio*
+  11-09 19:00:11.720 - 10151 - ACQ com.xiaomi.market.data.WakeLockManager/CheckUpdateService (partial)
+  11-09 19:00:12.728 - 10151 - REL com.xiaomi.market.data.WakeLockManager/CheckUpdateService
+  11-09 19:00:13.409 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:00:13.421 - 1000 - REL NetworkStats
+  11-09 19:00:21.124 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:00:21.133 - 1000 - REL NetworkStats
+  11-09 19:00:21.566 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:00:21.567 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:21.567 - 1001 - REL *telephony-radio*
+  11-09 19:00:21.567 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:21.577 - 1001 - REL *telephony-radio*
+  11-09 19:00:21.577 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:21.578 - 1001 - REL *telephony-radio*
+  11-09 19:00:21.826 - 1001 - REL RILJ_ACK_WL
+  11-09 19:00:26.407 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:00:26.420 - 1000 - REL NetworkStats
+  11-09 19:00:26.644 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:00:26.645 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:26.645 - 1001 - REL *telephony-radio*
+  11-09 19:00:26.645 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:26.655 - 1001 - REL *telephony-radio*
+  11-09 19:00:26.655 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:26.656 - 1001 - REL *telephony-radio*
+  11-09 19:00:26.905 - 1001 - REL RILJ_ACK_WL
+  11-09 19:00:52.925 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:00:52.927 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:52.927 - 1001 - REL *telephony-radio*
+  11-09 19:00:52.927 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:52.937 - 1001 - REL *telephony-radio*
+  11-09 19:00:52.937 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:52.938 - 1001 - REL *telephony-radio*
+  11-09 19:00:53.186 - 1001 - REL RILJ_ACK_WL
+  11-09 19:00:53.832 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:00:53.842 - 1001 - REL MwiRIL
+  11-09 19:00:53.922 - 1073 - ACQ IpReachabilityMonitor.wlan0 (partial)
+  11-09 19:00:54.433 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:00:54.434 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:00:54.452 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:54.453 - 1001 - REL *telephony-radio*
+  11-09 19:00:54.453 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:54.465 - 1001 - REL *telephony-radio*
+  11-09 19:00:54.466 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:54.466 - 1001 - REL *telephony-radio*
+  11-09 19:00:56.347 - 1000 - ACQ *launch* (partial)
+  11-09 19:00:56.487 - 1000 - REL *launch*
+  11-09 19:00:58.001 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:00:58.002 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:58.002 - 1001 - REL *telephony-radio*
+  11-09 19:00:58.002 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:58.009 - 1001 - REL *telephony-radio*
+  11-09 19:00:58.009 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:00:58.010 - 1001 - REL *telephony-radio*
+  11-09 19:00:58.265 - 1001 - REL RILJ_ACK_WL
+  11-09 19:01:00.002 - 1000 - ACQ *alarm* (partial)
+  11-09 19:01:00.003 - 1000 - REL *alarm*
+  11-09 19:01:00.432 - 1073 - REL IpReachabilityMonitor.wlan0
+  11-09 19:01:05.623 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:01:05.635 - 1000 - REL NetworkStats
+  11-09 19:01:07.144 - 1000 - ACQ *launch* (partial)
+  11-09 19:01:07.237 - 1000 - REL *launch*
+  11-09 19:01:24.286 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:01:24.288 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:24.288 - 1001 - REL *telephony-radio*
+  11-09 19:01:24.289 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:24.298 - 1001 - REL *telephony-radio*
+  11-09 19:01:24.298 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:24.298 - 1001 - REL *telephony-radio*
+  11-09 19:01:24.548 - 1001 - REL RILJ_ACK_WL
+  11-09 19:01:29.360 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:01:29.362 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:29.362 - 1001 - REL *telephony-radio*
+  11-09 19:01:29.362 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:29.374 - 1001 - REL *telephony-radio*
+  11-09 19:01:29.374 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:29.374 - 1001 - REL *telephony-radio*
+  11-09 19:01:29.603 - 1001 - REL RILJ_ACK_WL
+  11-09 19:01:31.083 - 1000 - ACQ *launch* (partial)
+  11-09 19:01:31.137 - 1000 - REL *launch*
+  11-09 19:01:37.652 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 19:01:37.653 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 19:01:37.747 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:01:37.754 - 1000 - REL NetworkStats
+  11-09 19:01:38.336 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 19:01:38.401 - 1000 - REL ActivityManager-Sleep
+  11-09 19:01:38.548 - 1000 - ACQ dream:dream (partial)
+  11-09 19:01:38.570 - 1000 - ACQ show keyguard (partial)
+  11-09 19:01:38.572 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:01:38.579 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:01:38.584 - 1001 - REL MwiRIL
+  11-09 19:01:38.593 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:01:38.600 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:01:38.607 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:01:38.626 - 1000 - REL show keyguard
+  11-09 19:01:38.632 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:01:38.828 - 1000 - REL dream:dream
+  11-09 19:01:39.331 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:01:39.335 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:01:39.345 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:01:39.345 - 1000 - ACQ WifiSuspend (partial)
+  11-09 19:01:39.347 - 10120 - REL CallbackRunner
+  11-09 19:01:39.360 - 1000 - REL WifiSuspend
+  11-09 19:01:39.379 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:01:39.380 - 10120 - REL CallbackRunner
+  11-09 19:01:39.795 - 1000 - REL updateTime:animationHelper
+  11-09 19:01:47.550 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 19:01:47.552 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 19:01:47.564 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 19:01:47.588 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 19:01:47.589 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 19:01:47.608 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:01:47.611 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:01:47.611 - 1000 - ACQ *alarm* (partial)
+  11-09 19:01:47.615 - 1001 - REL MwiRIL
+  11-09 19:01:47.620 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:01:47.640 - 1000 - REL *alarm*
+  11-09 19:01:47.692 - 1000 - ACQ *alarm* (partial)
+  11-09 19:01:47.697 - 1000 - REL *alarm*
+  11-09 19:01:47.786 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:01:47.788 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:01:47.803 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:01:47.806 - 10120 - REL CallbackRunner
+  11-09 19:01:47.841 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:01:47.842 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:01:47.843 - 10120 - REL CallbackRunner
+  11-09 19:01:47.853 - 1001 - REL MwiRIL
+  11-09 19:01:51.981 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:01:52.003 - 10120 - REL CallbackRunner
+  11-09 19:01:53.396 - 1000 - ACQ NotificationManagerService:post:com.milink.service (partial)
+  11-09 19:01:53.601 - 1000 - REL NotificationManagerService:post:com.milink.service
+  11-09 19:01:54.569 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 19:01:55.640 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:01:55.641 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:55.641 - 1001 - REL *telephony-radio*
+  11-09 19:01:55.641 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:55.647 - 1001 - REL *telephony-radio*
+  11-09 19:01:55.647 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:55.647 - 1001 - REL *telephony-radio*
+  11-09 19:01:55.902 - 1001 - REL RILJ_ACK_WL
+  11-09 19:01:57.554 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 19:01:57.761 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 19:01:57.765 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:57.765 - 1001 - REL *telephony-radio*
+  11-09 19:01:57.765 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:57.786 - 1001 - REL *telephony-radio*
+  11-09 19:01:57.786 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:01:57.786 - 1001 - REL *telephony-radio*
+  11-09 19:01:58.354 - 1002 - ACQ bluetooth_timer (partial)
+  11-09 19:01:58.774 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:01:58.774 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:01:58.775 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:01:58.799 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:01:59.353 - 1002 - REL bluetooth_timer
+  11-09 19:01:59.388 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:01:59.403 - 10120 - REL CallbackRunner
+  11-09 19:01:59.849 - 1000 - ACQ *alarm* (partial)
+  11-09 19:01:59.889 - 1000 - REL *alarm*
+  11-09 19:02:00.000 - 1000 - ACQ *alarm* (partial)
+  11-09 19:02:00.002 - 1000 - REL *alarm*
+  11-09 19:02:00.719 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:02:00.720 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:02:00.720 - 1001 - REL *telephony-radio*
+  11-09 19:02:00.720 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:02:00.726 - 1001 - REL *telephony-radio*
+  11-09 19:02:00.726 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:02:00.726 - 1001 - REL *telephony-radio*
+  11-09 19:02:00.791 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:02:00.798 - 1000 - REL NetworkStats
+  11-09 19:02:00.982 - 1001 - REL RILJ_ACK_WL
+  11-09 19:02:22.230 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:02:22.243 - 1000 - REL NetworkStats
+  11-09 19:02:22.298 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 19:02:22.300 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 19:02:23.163 - 1000 - ACQ dream:dream (partial)
+  11-09 19:02:23.201 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:02:23.212 - 1001 - REL MwiRIL
+  11-09 19:02:23.214 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:02:23.242 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:02:23.275 - 1000 - REL dream:dream
+  11-09 19:02:23.723 - 1000 - ACQ WifiSuspend (partial)
+  11-09 19:02:23.751 - 1000 - REL WifiSuspend
+  11-09 19:02:23.833 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:02:23.835 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:02:23.854 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:02:23.855 - 10120 - REL CallbackRunner
+  11-09 19:02:23.869 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:02:23.871 - 10120 - REL CallbackRunner
+  11-09 19:02:32.088 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:02:32.091 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:02:32.092 - 1001 - REL *telephony-radio*
+  11-09 19:02:32.092 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:02:32.111 - 1001 - REL *telephony-radio*
+  11-09 19:02:32.111 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:02:32.112 - 1001 - REL *telephony-radio*
+  11-09 19:02:32.352 - 1001 - REL RILJ_ACK_WL
+  11-09 19:02:32.611 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 19:02:32.638 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 19:02:32.652 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:02:32.656 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:02:32.662 - 1000 - ACQ *alarm* (partial)
+  11-09 19:02:32.668 - 1001 - REL MwiRIL
+  11-09 19:02:32.672 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:02:32.696 - 1000 - REL *alarm*
+  11-09 19:02:32.735 - 1000 - ACQ *alarm* (partial)
+  11-09 19:02:32.739 - 1000 - REL *alarm*
+  11-09 19:02:32.792 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:02:32.792 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:02:32.801 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:02:32.801 - 10120 - REL CallbackRunner
+  11-09 19:02:32.807 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:02:32.819 - 1001 - REL MwiRIL
+  11-09 19:02:32.832 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:02:32.838 - 10120 - REL CallbackRunner
+  11-09 19:02:32.840 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 19:02:33.271 - 1000 - ACQ WindowManager/displayId:0 (screen-bright,on-after-release)
+  11-09 19:02:33.313 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:02:33.314 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:02:33.724 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:02:33.726 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:02:33.750 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:02:33.764 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:02:33.765 - 1001 - REL MwiRIL
+  11-09 19:02:33.772 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:02:33.774 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:02:33.774 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:02:33.968 - 1000 - ACQ *launch* (partial)
+  11-09 19:02:34.069 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:02:34.087 - 1000 - REL NetworkStats
+  11-09 19:02:34.209 - 1000 - REL WindowManager/displayId:0
+  11-09 19:02:34.296 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:02:34.298 - 10120 - REL CallbackRunner
+  11-09 19:02:34.407 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:02:34.423 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:02:34.441 - 99910120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:02:34.471 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:02:34.488 - 10120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:02:34.551 - 10120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:02:34.593 - 99910120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:02:34.609 - 10120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:02:34.612 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:02:34.614 - 10120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:02:34.615 - 99910120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:02:34.621 - 99910120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:02:35.015 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:02:35.028 - 1000 - REL *launch*
+  11-09 19:02:35.035 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:02:35.277 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:02:35.301 - 1000 - REL NetworkStats
+  11-09 19:02:35.894 - 10234 - ACQ fiid-sync (partial)
+  11-09 19:02:37.207 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:02:37.208 - 1001 - REL *telephony-radio*
+  11-09 19:02:37.208 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:02:37.222 - 1001 - REL *telephony-radio*
+  11-09 19:02:37.222 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:02:37.223 - 1001 - REL *telephony-radio*
+  11-09 19:02:37.286 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:02:37.319 - 10120 - REL CallbackRunner
+  11-09 19:02:38.167 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:02:38.176 - 1000 - REL NetworkStats
+  11-09 19:02:39.451 - 1002 - ACQ bluetooth_timer (partial)
+  11-09 19:02:40.452 - 1002 - REL bluetooth_timer
+  11-09 19:02:40.494 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:02:40.518 - 10120 - REL CallbackRunner
+  11-09 19:02:43.568 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:02:43.568 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:02:43.570 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:02:43.588 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:02:45.522 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:02:45.535 - 1000 - REL NetworkStats
+  11-09 19:02:52.797 - 1000 - ACQ *launch* (partial)
+  11-09 19:02:52.950 - 1000 - REL *launch*
+  11-09 19:02:53.748 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:02:53.754 - 1000 - REL NetworkStats
+  11-09 19:02:57.868 - 1000 - ACQ *launch* (partial)
+  11-09 19:02:58.005 - 1000 - REL *launch*
+  11-09 19:03:00.003 - 1000 - ACQ *alarm* (partial)
+  11-09 19:03:00.004 - 1000 - REL *alarm*
+  11-09 19:03:02.300 - 1000 - ACQ *alarm* (partial)
+  11-09 19:03:02.308 - 1000 - REL *alarm*
+  11-09 19:03:02.743 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:03:02.743 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:03:02.744 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:03:02.755 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:03:03.440 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:03:03.441 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:03.442 - 1001 - REL *telephony-radio*
+  11-09 19:03:03.442 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:03.449 - 1001 - REL *telephony-radio*
+  11-09 19:03:03.449 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:03.450 - 1001 - REL *telephony-radio*
+  11-09 19:03:03.704 - 1001 - REL RILJ_ACK_WL
+  11-09 19:03:04.656 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:03:04.669 - 1000 - REL NetworkStats
+  11-09 19:03:22.974 - 10234 - REL fiid-sync
+  11-09 19:03:23.631 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:03:23.643 - 1000 - REL NetworkStats
+  11-09 19:03:24.553 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.554 - 1001 - REL *telephony-radio*
+  11-09 19:03:24.554 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.577 - 1001 - REL *telephony-radio*
+  11-09 19:03:24.577 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.578 - 1001 - REL *telephony-radio*
+  11-09 19:03:24.683 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.683 - 1001 - REL *telephony-radio*
+  11-09 19:03:24.683 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.706 - 1001 - REL *telephony-radio*
+  11-09 19:03:24.706 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.707 - 1001 - REL *telephony-radio*
+  11-09 19:03:24.990 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.990 - 1001 - REL *telephony-radio*
+  11-09 19:03:24.990 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.992 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.993 - 1001 - REL *telephony-radio*
+  11-09 19:03:24.993 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.994 - 1001 - REL *telephony-radio*
+  11-09 19:03:24.994 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.995 - 1001 - REL *telephony-radio*
+  11-09 19:03:24.996 - 1001 - REL *telephony-radio*
+  11-09 19:03:24.996 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:24.997 - 1001 - REL *telephony-radio*
+  11-09 19:03:25.058 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:03:25.059 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:03:25.059 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:03:25.063 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:03:25.063 - 10120 - REL CallbackRunner
+  11-09 19:03:25.067 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:03:25.069 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:03:25.073 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:03:29.477 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:03:29.489 - 1000 - REL NetworkStats
+  11-09 19:03:31.097 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:31.097 - 1001 - REL *telephony-radio*
+  11-09 19:03:31.097 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:31.116 - 1001 - REL *telephony-radio*
+  11-09 19:03:31.117 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:31.117 - 1001 - REL *telephony-radio*
+  11-09 19:03:31.421 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:03:31.430 - 1000 - REL NetworkStats
+  11-09 19:03:31.606 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:03:31.608 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:03:31.610 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:03:31.615 - 10120 - REL CallbackRunner
+  11-09 19:03:31.617 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:03:31.617 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:03:31.628 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:03:31.630 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:03:31.633 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:03:31.650 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.c.s.ObservationGenerationTask (partial)
+  11-09 19:03:31.660 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.m.t.ScheduledTaskService (partial)
+  11-09 19:03:31.683 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.m.t.ScheduledTaskService (partial)
+  11-09 19:03:31.700 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService (partial)
+  11-09 19:03:31.707 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:03:31.725 - 10120 - REL *gms_scheduler*/c.g.a.g/.m.t.ScheduledTaskService
+  11-09 19:03:31.727 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:03:31.729 - 10120 - REL *gms_scheduler*/c.g.a.g/.m.t.ScheduledTaskService
+  11-09 19:03:31.732 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:03:31.733 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:03:31.754 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService (partial)
+  11-09 19:03:31.781 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:03:31.782 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:03:31.800 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.a.b.a.GcmTaskService (partial)
+  11-09 19:03:31.807 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:03:31.823 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.a.b.a.GcmTaskService
+  11-09 19:03:31.825 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:03:31.830 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:03:31.831 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:03:31.841 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:03:31.861 - 10120 - REL *gms_scheduler*/c.g.a.g/.c.s.ObservationGenerationTask
+  11-09 19:03:31.862 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:03:31.866 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:03:31.868 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:03:31.883 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.a.b.a.GcmTaskService (partial)
+  11-09 19:03:31.896 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:03:31.905 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.a.b.a.GcmTaskService
+  11-09 19:03:31.907 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:03:31.910 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:03:31.911 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:03:31.914 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:03:32.660 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 19:03:32.661 - 1000 - ACQ show keyguard (partial)
+  11-09 19:03:32.674 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 19:03:32.678 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:03:32.686 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:03:32.724 - 1000 - REL show keyguard
+  11-09 19:03:32.735 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:03:32.761 - 1000 - REL ActivityManager-Sleep
+  11-09 19:03:33.109 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:33.109 - 1001 - REL *telephony-radio*
+  11-09 19:03:33.109 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:33.119 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:03:33.146 - 1001 - REL *telephony-radio*
+  11-09 19:03:33.146 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:33.147 - 1001 - REL *telephony-radio*
+  11-09 19:03:33.294 - 1000 - ACQ dream:dream (partial)
+  11-09 19:03:33.305 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:03:33.311 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:03:33.319 - 1001 - REL MwiRIL
+  11-09 19:03:33.335 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:03:33.372 - 1001 - REL RILJ_ACK_WL
+  11-09 19:03:33.390 - 1000 - REL dream:dream
+  11-09 19:03:33.622 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:03:33.624 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:03:33.634 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:03:33.637 - 10120 - REL CallbackRunner
+  11-09 19:03:33.645 - 1000 - ACQ WifiSuspend (partial)
+  11-09 19:03:33.650 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:03:33.655 - 10120 - REL CallbackRunner
+  11-09 19:03:33.658 - 1000 - REL WifiSuspend
+  11-09 19:03:33.932 - 1000 - REL updateTime:animationHelper
+  11-09 19:03:34.825 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:03:35.072 - 1001 - REL RILJ_ACK_WL
+  11-09 19:03:35.323 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:35.327 - 1001 - REL *telephony-radio*
+  11-09 19:03:35.327 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:35.337 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:35.338 - 1001 - REL *telephony-radio*
+  11-09 19:03:35.338 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:35.347 - 1001 - REL *telephony-radio*
+  11-09 19:03:35.348 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:35.349 - 1001 - REL *telephony-radio*
+  11-09 19:03:35.362 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:03:35.410 - 1001 - REL *telephony-radio*
+  11-09 19:03:35.410 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:03:35.412 - 1001 - REL *telephony-radio*
+  11-09 19:03:35.658 - 1001 - REL RILJ_ACK_WL
+  11-09 19:03:37.728 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:03:38.778 - 1000 - REL updateTime:animationHelper
+  11-09 19:04:00.661 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:04:00.662 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:04:00.666 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:04:00.696 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:04:06.164 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:04:06.167 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:04:06.168 - 1001 - REL *telephony-radio*
+  11-09 19:04:06.168 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:04:06.189 - 1001 - REL *telephony-radio*
+  11-09 19:04:06.190 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:04:06.191 - 1001 - REL *telephony-radio*
+  11-09 19:04:06.432 - 1001 - REL RILJ_ACK_WL
+  11-09 19:04:07.014 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:04:07.015 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:04:07.022 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:04:07.058 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:04:11.731 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService
+  11-09 19:04:11.735 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:04:11.752 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:04:11.755 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:04:11.808 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.h.s.PeriodicTaskGmsTaskBoundService (partial)
+  11-09 19:04:11.816 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:04:11.826 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.a.b.l.AuthCronService
+  11-09 19:04:11.830 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:04:11.839 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:04:11.841 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:04:11.854 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:04:11.869 - 10120 - REL *gms_scheduler*/c.g.a.g/.h.s.PeriodicTaskGmsTaskBoundService
+  11-09 19:04:11.875 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:04:11.883 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:04:11.887 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:04:11.897 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:04:14.459 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:04:14.469 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:04:14.472 - 1000 - ACQ *alarm* (partial)
+  11-09 19:04:14.475 - 1000 - REL *alarm*
+  11-09 19:04:14.483 - 1001 - REL MwiRIL
+  11-09 19:04:14.497 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:04:14.607 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:04:14.608 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:04:14.630 - 1000 - ACQ *alarm* (partial)
+  11-09 19:04:14.633 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:04:14.635 - 10120 - REL CallbackRunner
+  11-09 19:04:14.636 - 1000 - REL *alarm*
+  11-09 19:04:14.649 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:04:14.651 - 10120 - REL CallbackRunner
+  11-09 19:04:14.685 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:04:14.698 - 1001 - REL MwiRIL
+  11-09 19:04:18.444 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:04:18.446 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:04:18.483 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:04:18.486 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:04:18.491 - 1001 - REL MwiRIL
+  11-09 19:04:18.497 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:04:18.501 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:04:18.502 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:04:18.980 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:04:18.982 - 10120 - REL CallbackRunner
+  11-09 19:04:18.990 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:04:18.996 - 10120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:04:19.000 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:04:19.002 - 10120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:04:19.006 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:04:19.008 - 10120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:04:19.011 - 10120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:04:19.014 - 99910120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:04:19.017 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:04:19.020 - 99910120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:04:19.024 - 99910120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:04:19.025 - 99910120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:04:26.496 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:04:26.509 - 1000 - REL NetworkStats
+  11-09 19:04:27.182 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:04:27.182 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:04:27.183 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:04:27.195 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:04:29.166 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:04:29.178 - 1000 - REL NetworkStats
+  11-09 19:04:35.329 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:04:35.330 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:04:35.331 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:04:35.348 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:04:37.251 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:04:37.266 - 1000 - REL NetworkStats
+  11-09 19:04:37.526 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:04:37.528 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:04:37.529 - 1001 - REL *telephony-radio*
+  11-09 19:04:37.529 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:04:37.540 - 1001 - REL *telephony-radio*
+  11-09 19:04:37.540 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:04:37.541 - 1001 - REL *telephony-radio*
+  11-09 19:04:37.788 - 1001 - REL RILJ_ACK_WL
+  11-09 19:04:45.252 - 1000 - ACQ *alarm* (partial)
+  11-09 19:04:45.256 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:04:45.263 - 1000 - REL NetworkStats
+  11-09 19:04:45.265 - 1000 - REL *alarm*
+  11-09 19:04:54.208 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:04:54.219 - 1001 - REL MwiRIL
+  11-09 19:04:56.697 - 1073 - ACQ IpReachabilityMonitor.wlan0 (partial)
+  11-09 19:04:57.206 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:04:57.206 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:04:57.215 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:04:57.216 - 1001 - REL *telephony-radio*
+  11-09 19:04:57.216 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:04:57.224 - 1001 - REL *telephony-radio*
+  11-09 19:04:57.224 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:04:57.224 - 1001 - REL *telephony-radio*
+  11-09 19:05:00.002 - 1000 - ACQ *alarm* (partial)
+  11-09 19:05:00.003 - 1000 - REL *alarm*
+  11-09 19:05:03.202 - 1073 - REL IpReachabilityMonitor.wlan0
+  11-09 19:05:08.882 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:05:08.884 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:08.884 - 1001 - REL *telephony-radio*
+  11-09 19:05:08.884 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:08.892 - 1001 - REL *telephony-radio*
+  11-09 19:05:08.892 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:08.893 - 1001 - REL *telephony-radio*
+  11-09 19:05:09.144 - 1001 - REL RILJ_ACK_WL
+  11-09 19:05:11.147 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.148 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.148 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.176 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.176 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.177 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.280 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.280 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.280 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.306 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.306 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.307 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.534 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.534 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.534 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.536 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.537 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.537 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.540 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.540 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.541 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.543 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.543 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:11.543 - 1001 - REL *telephony-radio*
+  11-09 19:05:11.652 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:05:11.653 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:05:11.655 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:05:11.659 - 10120 - REL CallbackRunner
+  11-09 19:05:11.662 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:05:11.665 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:05:11.666 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:05:11.670 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:05:18.387 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 19:05:18.388 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 19:05:18.393 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:05:18.403 - 1000 - REL NetworkStats
+  11-09 19:05:19.071 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 19:05:19.111 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:19.111 - 1001 - REL *telephony-radio*
+  11-09 19:05:19.111 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:19.121 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:05:19.145 - 1001 - REL *telephony-radio*
+  11-09 19:05:19.145 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:19.145 - 1001 - REL *telephony-radio*
+  11-09 19:05:19.162 - 1000 - REL ActivityManager-Sleep
+  11-09 19:05:19.280 - 1000 - ACQ dream:dream (partial)
+  11-09 19:05:19.289 - 1000 - ACQ show keyguard (partial)
+  11-09 19:05:19.290 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:05:19.295 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:05:19.299 - 1001 - REL MwiRIL
+  11-09 19:05:19.305 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:05:19.312 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:05:19.319 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:05:19.340 - 1000 - REL show keyguard
+  11-09 19:05:19.352 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:05:19.375 - 1001 - REL RILJ_ACK_WL
+  11-09 19:05:19.516 - 1000 - REL dream:dream
+  11-09 19:05:19.967 - 1000 - ACQ WifiSuspend (partial)
+  11-09 19:05:19.988 - 1000 - REL WifiSuspend
+  11-09 19:05:20.020 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:05:20.021 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:05:20.026 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:05:20.027 - 10120 - REL CallbackRunner
+  11-09 19:05:20.043 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:05:20.046 - 10120 - REL CallbackRunner
+  11-09 19:05:20.513 - 1000 - REL updateTime:animationHelper
+  11-09 19:05:28.683 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 19:05:28.686 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 19:05:28.697 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 19:05:28.713 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 19:05:28.713 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 19:05:28.726 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:05:28.737 - 1000 - ACQ *alarm* (partial)
+  11-09 19:05:28.739 - 1000 - REL *alarm*
+  11-09 19:05:28.745 - 1001 - REL MwiRIL
+  11-09 19:05:28.747 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:05:28.748 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:28.749 - 1001 - REL *telephony-radio*
+  11-09 19:05:28.749 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:28.762 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:05:28.771 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:05:28.839 - 1001 - REL *telephony-radio*
+  11-09 19:05:28.839 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:28.840 - 1001 - REL *telephony-radio*
+  11-09 19:05:28.917 - 1000 - ACQ *alarm* (partial)
+  11-09 19:05:28.936 - 1000 - REL *alarm*
+  11-09 19:05:28.944 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:05:28.955 - 1001 - REL MwiRIL
+  11-09 19:05:28.971 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:05:28.977 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:05:28.978 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:05:28.980 - 10120 - REL CallbackRunner
+  11-09 19:05:28.998 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:05:29.003 - 10120 - REL CallbackRunner
+  11-09 19:05:29.061 - 1001 - REL RILJ_ACK_WL
+  11-09 19:05:29.809 - 1000 - ACQ WindowManager/displayId:0 (screen-bright,on-after-release)
+  11-09 19:05:30.025 - 1000 - ACQ *launch* (partial)
+  11-09 19:05:30.161 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:05:30.181 - 1000 - REL NetworkStats
+  11-09 19:05:30.366 - 1000 - REL WindowManager/displayId:0
+  11-09 19:05:30.421 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:05:30.424 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:05:30.521 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:05:30.529 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:05:30.531 - 1001 - REL MwiRIL
+  11-09 19:05:30.550 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:05:30.569 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:05:30.584 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:05:31.040 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:05:31.053 - 10120 - REL CallbackRunner
+  11-09 19:05:31.054 - 1000 - REL *launch*
+  11-09 19:05:31.136 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:05:31.160 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:05:31.206 - 10120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:05:31.212 - 10120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:05:31.223 - 99910120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:05:31.230 - 10120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:05:31.241 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:05:31.242 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:05:31.294 - 99910120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:05:31.309 - 99910120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:05:31.321 - 10120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:05:31.335 - 99910120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:05:31.401 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:05:31.418 - 1000 - REL NetworkStats
+  11-09 19:05:32.004 - 10234 - ACQ fiid-sync (partial)
+  11-09 19:05:32.677 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:32.678 - 1001 - REL *telephony-radio*
+  11-09 19:05:32.678 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:32.689 - 1001 - REL *telephony-radio*
+  11-09 19:05:32.689 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:32.690 - 1001 - REL *telephony-radio*
+  11-09 19:05:34.272 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:05:34.281 - 1000 - REL NetworkStats
+  11-09 19:05:38.685 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 19:05:38.895 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 19:05:39.869 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:05:39.870 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:05:39.871 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:05:39.883 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:05:40.243 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:05:40.245 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:40.245 - 1001 - REL *telephony-radio*
+  11-09 19:05:40.245 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:40.255 - 1001 - REL *telephony-radio*
+  11-09 19:05:40.255 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:40.255 - 1001 - REL *telephony-radio*
+  11-09 19:05:40.508 - 1001 - REL RILJ_ACK_WL
+  11-09 19:05:41.719 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:05:41.732 - 1000 - REL NetworkStats
+  11-09 19:05:42.969 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:05:42.983 - 1000 - REL NetworkStats
+  11-09 19:05:46.681 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 19:05:46.682 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 19:05:46.749 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:05:46.756 - 1000 - REL NetworkStats
+  11-09 19:05:47.360 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 19:05:47.405 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:47.406 - 1001 - REL *telephony-radio*
+  11-09 19:05:47.406 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:47.415 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:05:47.446 - 1001 - REL *telephony-radio*
+  11-09 19:05:47.446 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:47.446 - 1001 - REL *telephony-radio*
+  11-09 19:05:47.447 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:05:47.452 - 1000 - REL NetworkStats
+  11-09 19:05:47.482 - 1000 - REL ActivityManager-Sleep
+  11-09 19:05:47.574 - 1000 - ACQ dream:dream (partial)
+  11-09 19:05:47.591 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:05:47.597 - 1000 - ACQ show keyguard (partial)
+  11-09 19:05:47.603 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:05:47.604 - 1001 - REL MwiRIL
+  11-09 19:05:47.614 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:05:47.619 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:05:47.644 - 1000 - REL show keyguard
+  11-09 19:05:47.647 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:05:47.660 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:05:47.676 - 1001 - REL RILJ_ACK_WL
+  11-09 19:05:47.858 - 1000 - REL dream:dream
+  11-09 19:05:48.094 - 1000 - ACQ WifiSuspend (partial)
+  11-09 19:05:48.108 - 1000 - REL WifiSuspend
+  11-09 19:05:48.229 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:05:48.234 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:05:48.250 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:05:48.251 - 10120 - REL CallbackRunner
+  11-09 19:05:48.264 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:05:48.266 - 10120 - REL CallbackRunner
+  11-09 19:05:48.833 - 1000 - REL updateTime:animationHelper
+  11-09 19:05:48.950 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:05:50.000 - 1000 - REL updateTime:animationHelper
+  11-09 19:05:56.727 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 19:05:56.757 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 19:05:56.774 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 19:05:56.805 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:05:56.807 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:05:56.823 - 1000 - ACQ *alarm* (partial)
+  11-09 19:05:56.826 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:56.827 - 1001 - REL MwiRIL
+  11-09 19:05:56.827 - 1001 - REL *telephony-radio*
+  11-09 19:05:56.827 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:56.833 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:05:56.845 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:05:56.851 - 1000 - REL *alarm*
+  11-09 19:05:56.905 - 1001 - REL *telephony-radio*
+  11-09 19:05:56.905 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:05:56.906 - 1001 - REL *telephony-radio*
+  11-09 19:05:56.963 - 1000 - ACQ *alarm* (partial)
+  11-09 19:05:56.974 - 1000 - REL *alarm*
+  11-09 19:05:56.982 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 19:05:57.050 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:05:57.057 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:05:57.068 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:05:57.072 - 10120 - REL CallbackRunner
+  11-09 19:05:57.100 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:05:57.102 - 10120 - REL CallbackRunner
+  11-09 19:05:57.137 - 1001 - REL RILJ_ACK_WL
+  11-09 19:05:57.410 - 1000 - ACQ WindowManager/displayId:0 (screen-bright,on-after-release)
+  11-09 19:05:57.444 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:05:57.445 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:05:57.518 - 1000 - ACQ *alarm* (partial)
+  11-09 19:05:57.519 - 1000 - REL *alarm*
+  11-09 19:05:57.765 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:05:57.768 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:05:57.816 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:05:57.821 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:05:57.825 - 1001 - REL MwiRIL
+  11-09 19:05:57.829 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:05:57.844 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:05:57.844 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:05:58.116 - 1000 - ACQ *launch* (partial)
+  11-09 19:05:58.281 - 1000 - REL WindowManager/displayId:0
+  11-09 19:05:58.319 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:05:58.323 - 10120 - REL CallbackRunner
+  11-09 19:05:58.327 - 1000 - REL *launch*
+  11-09 19:05:58.350 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:05:58.386 - 10120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:05:58.412 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:05:58.416 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:05:58.425 - 10120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:05:58.432 - 10120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:05:58.441 - 99910120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:05:58.456 - 10120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:05:58.465 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:05:58.472 - 99910120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:05:58.476 - 99910120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:05:58.488 - 99910120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:05:58.968 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:05:58.970 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:05:59.490 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:05:59.502 - 1000 - REL NetworkStats
+  11-09 19:06:00.000 - 1000 - ACQ *alarm* (partial)
+  11-09 19:06:00.001 - 1000 - REL *alarm*
+  11-09 19:06:00.817 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:00.817 - 1001 - REL *telephony-radio*
+  11-09 19:06:00.817 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:00.824 - 1001 - REL *telephony-radio*
+  11-09 19:06:00.824 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:00.825 - 1001 - REL *telephony-radio*
+  11-09 19:06:06.896 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:06:06.908 - 1000 - REL NetworkStats
+  11-09 19:06:07.676 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:06:07.676 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:06:07.678 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:06:07.689 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:06:09.686 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:06:09.703 - 1000 - REL NetworkStats
+  11-09 19:06:11.362 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:06:11.373 - 1000 - REL NetworkStats
+  11-09 19:06:11.599 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:06:11.601 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:11.601 - 1001 - REL *telephony-radio*
+  11-09 19:06:11.601 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:11.609 - 1001 - REL *telephony-radio*
+  11-09 19:06:11.609 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:11.610 - 1001 - REL *telephony-radio*
+  11-09 19:06:11.840 - 1001 - REL RILJ_ACK_WL
+  11-09 19:06:24.679 - 1000 - ACQ *alarm* (partial)
+  11-09 19:06:24.681 - 1000 - REL *alarm*
+  11-09 19:06:24.681 - 1000 - ACQ *job*/@.g.a.g.r/c.g/l.com:android#34 (partial)
+  11-09 19:06:24.684 - 1000 - ACQ *job*/@.g.a.g.r/c.g/l.com:android#34 (partial)
+  11-09 19:06:24.686 - 1000 - REL *job*/@.g.a.g.r/c.g/l.com:android#34
+  11-09 19:06:24.686 - 1000 - ACQ *job*/@.a.c/c.g/l.com:android#28 (partial)
+  11-09 19:06:24.687 - 1000 - ACQ *job*/@.a.c/c.g/l.com:android#28 (partial)
+  11-09 19:06:24.688 - 1000 - REL *job*/@.a.c/c.g/l.com:android#28
+  11-09 19:06:24.688 - 1000 - ACQ *job*/c.x.m/.j.KeepAliveJobService#73845 (partial)
+  11-09 19:06:24.688 - 1000 - ACQ *job*/c.x.m/.j.KeepAliveJobService#73845 (partial)
+  11-09 19:06:24.692 - 1000 - REL *job*/c.x.m/.j.KeepAliveJobService#73845
+  11-09 19:06:24.692 - 1000 - ACQ *job*/a/c.a.s.SmartStorageMaintIdler#2808 (partial)
+  11-09 19:06:24.692 - 1000 - ACQ *job*/a/c.a.s.SmartStorageMaintIdler#2808 (partial)
+  11-09 19:06:24.693 - 1000 - REL *job*/a/c.a.s.SmartStorageMaintIdler#2808
+  11-09 19:06:24.694 - 1000 - ACQ *job*/c.m.d/.p.s.s.IonService#254 (partial)
+  11-09 19:06:24.694 - 1000 - ACQ *job*/c.m.d/.p.s.s.IonService#254 (partial)
+  11-09 19:06:24.695 - 1000 - REL *job*/c.m.d/.p.s.s.IonService#254
+  11-09 19:06:24.696 - 1000 - ACQ *job*/c.m.d/.p.s.s.MeminfoService#253 (partial)
+  11-09 19:06:24.696 - 1000 - ACQ *job*/c.m.d/.p.s.s.MeminfoService#253 (partial)
+  11-09 19:06:24.697 - 1000 - REL *job*/c.m.d/.p.s.s.MeminfoService#253
+  11-09 19:06:24.699 - 1000 - ACQ SyncLoopWakeLock (partial)
+  11-09 19:06:24.699 - 1000 - ACQ *sync*/com.google.android.gms.reminders/com.google/lbkkbllbk@gmail.com (partial)
+  11-09 19:06:24.701 - 1000 - REL *job*/c.m.d/.p.s.s.IonService#254
+  11-09 19:06:24.705 - 1000 - REL SyncLoopWakeLock
+  11-09 19:06:24.706 - 1000 - ACQ SyncLoopWakeLock (partial)
+  11-09 19:06:24.706 - 1000 - REL *job*/c.m.d/.p.s.s.MeminfoService#253
+  11-09 19:06:24.708 - 1000 - ACQ *sync*/com.android.contacts/com.google/lbkkbllbk@gmail.com (partial)
+  11-09 19:06:24.711 - 1000 - REL *job*/c.x.m/.j.KeepAliveJobService#73845
+  11-09 19:06:24.715 - 1000 - REL SyncLoopWakeLock
+  11-09 19:06:24.715 - 1000 - REL *job*/a/c.a.s.SmartStorageMaintIdler#2808
+  11-09 19:06:24.717 - 1000 - ACQ SyncLoopWakeLock (partial)
+  11-09 19:06:24.718 - 1000 - REL SyncLoopWakeLock
+  11-09 19:06:24.718 - 1000 - ACQ SyncLoopWakeLock (partial)
+  11-09 19:06:24.718 - 1000 - REL SyncLoopWakeLock
+  11-09 19:06:24.726 - 1000 - ACQ SyncLoopWakeLock (partial)
+  11-09 19:06:24.727 - 1000 - REL SyncLoopWakeLock
+  11-09 19:06:27.019 - 1000 - ACQ *launch* (partial)
+  11-09 19:06:27.141 - 1000 - REL *launch*
+  11-09 19:06:28.086 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:06:28.097 - 1000 - REL NetworkStats
+  11-09 19:06:32.695 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 19:06:32.696 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 19:06:32.834 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:06:32.842 - 1000 - REL NetworkStats
+  11-09 19:06:33.367 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 19:06:33.429 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:33.430 - 1001 - REL *telephony-radio*
+  11-09 19:06:33.430 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:33.439 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:06:33.449 - 1000 - REL ActivityManager-Sleep
+  11-09 19:06:33.471 - 1001 - REL *telephony-radio*
+  11-09 19:06:33.471 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:33.472 - 1001 - REL *telephony-radio*
+  11-09 19:06:33.588 - 1000 - ACQ dream:dream (partial)
+  11-09 19:06:33.604 - 1000 - ACQ show keyguard (partial)
+  11-09 19:06:33.615 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:06:33.625 - 1001 - REL MwiRIL
+  11-09 19:06:33.630 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:06:33.639 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:06:33.645 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:06:33.682 - 1000 - REL show keyguard
+  11-09 19:06:33.688 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:06:33.696 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:06:33.700 - 1001 - REL RILJ_ACK_WL
+  11-09 19:06:33.996 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 19:06:34.279 - 1000 - REL dream:dream
+  11-09 19:06:34.697 - 1000 - ACQ WifiSuspend (partial)
+  11-09 19:06:34.727 - 1000 - REL WifiSuspend
+  11-09 19:06:34.853 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:06:34.855 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:06:34.866 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:06:34.868 - 10120 - REL CallbackRunner
+  11-09 19:06:34.878 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:06:34.882 - 10120 - REL CallbackRunner
+  11-09 19:06:35.267 - 1000 - REL updateTime:animationHelper
+  11-09 19:06:42.989 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:06:43.235 - 1001 - REL RILJ_ACK_WL
+  11-09 19:06:43.367 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 19:06:43.378 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 19:06:43.407 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:06:43.421 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:06:43.422 - 1001 - REL MwiRIL
+  11-09 19:06:43.427 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:43.429 - 1001 - REL *telephony-radio*
+  11-09 19:06:43.429 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:43.442 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:06:43.445 - 1000 - ACQ *alarm* (partial)
+  11-09 19:06:43.451 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:06:43.471 - 1000 - REL *alarm*
+  11-09 19:06:43.518 - 1001 - REL *telephony-radio*
+  11-09 19:06:43.518 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:43.518 - 1001 - REL *telephony-radio*
+  11-09 19:06:43.562 - 1000 - ACQ *alarm* (partial)
+  11-09 19:06:43.580 - 1000 - REL *alarm*
+  11-09 19:06:43.664 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 19:06:43.756 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:06:43.758 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:06:43.759 - 1001 - REL RILJ_ACK_WL
+  11-09 19:06:43.784 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:06:43.784 - 10120 - REL CallbackRunner
+  11-09 19:06:43.806 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:06:43.810 - 10120 - REL CallbackRunner
+  11-09 19:06:50.370 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 19:06:53.680 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:06:53.762 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:53.763 - 1001 - REL *telephony-radio*
+  11-09 19:06:53.763 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:53.771 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:06:53.797 - 1001 - REL *telephony-radio*
+  11-09 19:06:53.797 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:06:53.797 - 1001 - REL *telephony-radio*
+  11-09 19:06:53.938 - 1000 - ACQ dream:dream (partial)
+  11-09 19:06:53.959 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:06:53.966 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:06:53.971 - 1001 - REL MwiRIL
+  11-09 19:06:53.980 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:06:53.997 - 1000 - REL dream:dream
+  11-09 19:06:54.024 - 1001 - REL RILJ_ACK_WL
+  11-09 19:06:54.339 - 1000 - ACQ WifiSuspend (partial)
+  11-09 19:06:54.352 - 1000 - REL WifiSuspend
+  11-09 19:06:54.383 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:06:54.384 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:06:54.395 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:06:54.396 - 10120 - REL CallbackRunner
+  11-09 19:06:54.405 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:06:54.407 - 10120 - REL CallbackRunner
+  11-09 19:06:54.685 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:06:54.686 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:06:54.693 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:06:54.731 - 1000 - REL updateTime:animationHelper
+  11-09 19:06:54.760 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:06:56.674 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:06:56.711 - 1000 - REL NetworkStats
+  11-09 19:06:57.363 - 10234 - REL fiid-sync
+  11-09 19:07:08.009 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:07:08.011 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:07:08.024 - 1001 - REL MwiRIL
+  11-09 19:07:08.031 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:08.032 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:07:08.034 - 1001 - REL *telephony-radio*
+  11-09 19:07:08.034 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:08.039 - 1000 - ACQ *alarm* (partial)
+  11-09 19:07:08.052 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:07:08.064 - 1000 - REL *alarm*
+  11-09 19:07:08.098 - 1001 - REL *telephony-radio*
+  11-09 19:07:08.099 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:08.102 - 1001 - REL *telephony-radio*
+  11-09 19:07:08.162 - 1000 - ACQ *alarm* (partial)
+  11-09 19:07:08.163 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:07:08.169 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:07:08.179 - 1000 - REL *alarm*
+  11-09 19:07:08.182 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:07:08.201 - 10120 - REL CallbackRunner
+  11-09 19:07:08.237 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:07:08.245 - 10120 - REL CallbackRunner
+  11-09 19:07:08.284 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:07:08.293 - 1001 - REL MwiRIL
+  11-09 19:07:08.322 - 1001 - REL RILJ_ACK_WL
+  11-09 19:07:10.413 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:10.415 - 1001 - REL *telephony-radio*
+  11-09 19:07:10.415 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:10.451 - 1001 - REL *telephony-radio*
+  11-09 19:07:10.451 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:10.456 - 1001 - REL *telephony-radio*
+  11-09 19:07:10.550 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:07:10.552 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:07:10.606 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:07:10.619 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:07:10.619 - 1001 - REL MwiRIL
+  11-09 19:07:10.633 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:07:10.635 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:07:10.637 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:07:11.101 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:07:11.102 - 10120 - REL CallbackRunner
+  11-09 19:07:11.112 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:07:11.118 - 10120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:07:11.120 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:07:11.122 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:07:11.129 - 99910120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:07:11.132 - 10120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:07:11.136 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:07:11.139 - 10120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:07:11.144 - 10120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:07:11.146 - 99910120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:07:11.147 - 99910120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:07:11.152 - 99910120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:07:14.318 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:07:14.319 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:14.320 - 1001 - REL *telephony-radio*
+  11-09 19:07:14.320 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:14.330 - 1001 - REL *telephony-radio*
+  11-09 19:07:14.330 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:14.330 - 1001 - REL *telephony-radio*
+  11-09 19:07:14.560 - 1001 - REL RILJ_ACK_WL
+  11-09 19:07:17.806 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 19:07:17.808 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 19:07:17.812 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:07:17.820 - 1000 - REL NetworkStats
+  11-09 19:07:18.471 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 19:07:18.526 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:18.527 - 1001 - REL *telephony-radio*
+  11-09 19:07:18.527 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:18.536 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:07:18.567 - 1001 - REL *telephony-radio*
+  11-09 19:07:18.567 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:18.567 - 1001 - REL *telephony-radio*
+  11-09 19:07:18.574 - 1000 - REL ActivityManager-Sleep
+  11-09 19:07:18.684 - 1000 - ACQ dream:dream (partial)
+  11-09 19:07:18.709 - 1000 - ACQ show keyguard (partial)
+  11-09 19:07:18.710 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:07:18.715 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:07:18.724 - 1001 - REL MwiRIL
+  11-09 19:07:18.732 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:07:18.737 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:07:18.765 - 1000 - REL show keyguard
+  11-09 19:07:18.772 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:07:18.778 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:07:18.795 - 1001 - REL RILJ_ACK_WL
+  11-09 19:07:18.950 - 1000 - REL dream:dream
+  11-09 19:07:19.466 - 1000 - ACQ WifiSuspend (partial)
+  11-09 19:07:19.484 - 1000 - REL WifiSuspend
+  11-09 19:07:19.486 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:07:19.487 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:07:19.523 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:07:19.524 - 10120 - REL CallbackRunner
+  11-09 19:07:19.541 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:07:19.543 - 10120 - REL CallbackRunner
+  11-09 19:07:19.945 - 1000 - REL updateTime:animationHelper
+  11-09 19:07:24.710 - 1000 - ACQ SyncLoopWakeLock (partial)
+  11-09 19:07:24.711 - 1000 - REL SyncLoopWakeLock
+  11-09 19:07:24.712 - 1000 - ACQ SyncLoopWakeLock (partial)
+  11-09 19:07:24.712 - 1000 - REL SyncLoopWakeLock
+  11-09 19:07:28.703 - 1000 - ACQ NotificationManagerService:post:com.demo.autoclick (partial)
+  11-09 19:07:28.720 - 10232 - ACQ AlarmClickDemo:wakeup (screen-bright,on-after-release,acq-causes-wake)
+  11-09 19:07:28.754 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:07:28.755 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:07:28.764 - 1001 - REL MwiRIL
+  11-09 19:07:28.766 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:28.766 - 1000 - ACQ *alarm* (partial)
+  11-09 19:07:28.767 - 1001 - REL *telephony-radio*
+  11-09 19:07:28.767 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:28.767 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:07:28.779 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:07:28.793 - 1000 - REL *alarm*
+  11-09 19:07:28.853 - 1001 - REL *telephony-radio*
+  11-09 19:07:28.853 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:28.853 - 1001 - REL *telephony-radio*
+  11-09 19:07:28.914 - 1000 - ACQ *alarm* (partial)
+  11-09 19:07:28.928 - 1000 - REL NotificationManagerService:post:com.demo.autoclick
+  11-09 19:07:28.943 - 1000 - REL *alarm*
+  11-09 19:07:28.991 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:07:28.998 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:07:29.006 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:07:29.007 - 10120 - REL CallbackRunner
+  11-09 19:07:29.029 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:07:29.037 - 10120 - REL CallbackRunner
+  11-09 19:07:29.075 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:07:29.081 - 1001 - REL MwiRIL
+  11-09 19:07:29.106 - 1001 - REL RILJ_ACK_WL
+  11-09 19:07:29.306 - 1000 - ACQ WindowManager/displayId:0 (screen-bright,on-after-release)
+  11-09 19:07:29.343 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:07:29.344 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:07:29.748 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:07:29.751 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:07:29.786 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:07:29.794 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:07:29.794 - 1001 - REL MwiRIL
+  11-09 19:07:29.807 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:07:29.814 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:07:29.816 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:07:30.078 - 1000 - ACQ *launch* (partial)
+  11-09 19:07:30.192 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:07:30.236 - 1000 - REL NetworkStats
+  11-09 19:07:30.284 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:07:30.290 - 10120 - REL CallbackRunner
+  11-09 19:07:30.335 - 1000 - REL WindowManager/displayId:0
+  11-09 19:07:30.340 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:07:30.341 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:07:30.357 - 10120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:07:30.408 - 99910120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:07:30.416 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:07:30.430 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:07:30.598 - 10120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:07:30.640 - 99910120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:07:30.646 - 10120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:07:30.661 - 10120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:07:30.661 - 99910120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:07:30.673 - 99910120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:07:31.018 - 1000 - REL *launch*
+  11-09 19:07:31.097 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:07:31.153 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:07:31.299 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:07:31.328 - 1000 - REL NetworkStats
+  11-09 19:07:31.763 - 10234 - ACQ fiid-sync (partial)
+  11-09 19:07:33.206 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:33.208 - 1001 - REL *telephony-radio*
+  11-09 19:07:33.208 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:33.225 - 1001 - REL *telephony-radio*
+  11-09 19:07:33.225 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:33.230 - 1001 - REL *telephony-radio*
+  11-09 19:07:35.744 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:07:35.777 - 1000 - REL NetworkStats
+  11-09 19:07:39.628 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:07:39.629 - 1000 - ACQ *job*/c.a.p.m.m/c.a.p.m.MediaService#-300 (partial)
+  11-09 19:07:39.633 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:07:39.672 - 1000 - REL *job*/c.a.p.m.m/c.a.p.m.MediaService#-300
+  11-09 19:07:41.530 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:07:41.567 - 1000 - REL NetworkStats
+  11-09 19:07:43.789 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:43.789 - 1001 - REL *telephony-radio*
+  11-09 19:07:43.789 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:43.820 - 1001 - REL *telephony-radio*
+  11-09 19:07:43.820 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:43.821 - 1001 - REL *telephony-radio*
+  11-09 19:07:44.301 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:07:44.302 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:07:44.302 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:07:44.310 - 10120 - REL CallbackRunner
+  11-09 19:07:44.317 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:07:44.318 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:07:44.329 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:07:44.331 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:07:44.341 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:07:44.354 - 10120 - ACQ *gms_scheduler*/c.g.a.g/.a.c.r.ReEnrollmentService (partial)
+  11-09 19:07:44.363 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:07:44.422 - 10120 - REL *gms_scheduler*/c.g.a.g/.a.c.r.ReEnrollmentService
+  11-09 19:07:44.424 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:07:44.429 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:07:44.430 - 10120 - ACQ *gms_scheduler*:internal (partial)
+  11-09 19:07:44.435 - 10120 - REL *gms_scheduler*:internal
+  11-09 19:07:45.685 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:07:45.690 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:45.691 - 1001 - REL *telephony-radio*
+  11-09 19:07:45.691 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:45.716 - 1001 - REL *telephony-radio*
+  11-09 19:07:45.716 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:07:45.718 - 1001 - REL *telephony-radio*
+  11-09 19:07:45.782 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:07:45.811 - 1000 - REL NetworkStats
+  11-09 19:07:45.951 - 1001 - REL RILJ_ACK_WL
+  11-09 19:08:00.004 - 1000 - ACQ *alarm* (partial)
+  11-09 19:08:00.008 - 1000 - REL *alarm*
+  11-09 19:08:02.190 - 1000 - ACQ SyncLoopWakeLock (partial)
+  11-09 19:08:02.192 - 1000 - REL *job*/@.g.a.g.r/c.g/l.com:android#34
+  11-09 19:08:02.200 - 1000 - REL *sync*/com.google.android.gms.reminders/com.google/lbkkbllbk@gmail.com
+  11-09 19:08:02.263 - 1000 - REL SyncLoopWakeLock
+  11-09 19:08:02.264 - 1000 - ACQ SyncLoopWakeLock (partial)
+  11-09 19:08:02.271 - 1000 - REL SyncLoopWakeLock
+  11-09 19:08:02.304 - 1000 - ACQ SyncLoopWakeLock (partial)
+  11-09 19:08:02.307 - 1000 - REL *job*/@.a.c/c.g/l.com:android#28
+  11-09 19:08:02.314 - 1000 - REL *sync*/com.android.contacts/com.google/lbkkbllbk@gmail.com
+  11-09 19:08:02.331 - 1000 - REL SyncLoopWakeLock
+  11-09 19:08:02.333 - 1000 - ACQ SyncLoopWakeLock (partial)
+  11-09 19:08:02.338 - 1000 - REL SyncLoopWakeLock
+  11-09 19:08:07.896 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:07.909 - 1001 - REL *telephony-radio*
+  11-09 19:08:07.909 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:07.914 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:07.915 - 1001 - REL *telephony-radio*
+  11-09 19:08:07.915 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:07.915 - 1001 - REL *telephony-radio*
+  11-09 19:08:07.915 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:07.918 - 1001 - REL *telephony-radio*
+  11-09 19:08:07.921 - 1001 - REL *telephony-radio*
+  11-09 19:08:07.921 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:07.922 - 1001 - REL *telephony-radio*
+  11-09 19:08:17.045 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:08:17.049 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:17.050 - 1001 - REL *telephony-radio*
+  11-09 19:08:17.050 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:17.073 - 1001 - REL *telephony-radio*
+  11-09 19:08:17.074 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:17.075 - 1001 - REL *telephony-radio*
+  11-09 19:08:17.322 - 1001 - REL RILJ_ACK_WL
+  11-09 19:08:18.646 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:08:18.657 - 1000 - ACQ *alarm* (partial)
+  11-09 19:08:18.673 - 1000 - REL *alarm*
+  11-09 19:08:18.675 - 1000 - ACQ *alarm* (partial)
+  11-09 19:08:18.681 - 1000 - REL *alarm*
+  11-09 19:08:18.708 - 10120 - REL CallbackRunner
+  11-09 19:08:21.860 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:08:21.949 - 10120 - REL CallbackRunner
+  11-09 19:08:28.766 - 1000 - ACQ show keyguard (partial)
+  11-09 19:08:28.781 - 10232 - REL AlarmClickDemo:wakeup
+  11-09 19:08:28.794 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 19:08:28.810 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:08:28.827 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:08:28.873 - 1000 - REL show keyguard
+  11-09 19:08:28.883 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:08:28.939 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:08:28.958 - 1000 - REL NetworkStats
+  11-09 19:08:28.975 - 1000 - REL ActivityManager-Sleep
+  11-09 19:08:29.444 - 1000 - ACQ dream:dream (partial)
+  11-09 19:08:29.465 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:08:29.471 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:08:29.476 - 1001 - REL MwiRIL
+  11-09 19:08:29.484 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:08:29.534 - 1000 - REL dream:dream
+  11-09 19:08:29.874 - 1000 - ACQ WifiSuspend (partial)
+  11-09 19:08:29.899 - 1000 - REL WifiSuspend
+  11-09 19:08:29.914 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:08:29.916 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:08:29.935 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:08:29.936 - 10120 - REL CallbackRunner
+  11-09 19:08:29.946 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:08:29.947 - 10120 - REL CallbackRunner
+  11-09 19:08:30.033 - 1000 - REL updateTime:animationHelper
+  11-09 19:08:33.817 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:08:34.869 - 1000 - REL updateTime:animationHelper
+  11-09 19:08:48.404 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:08:48.408 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:48.410 - 1001 - REL *telephony-radio*
+  11-09 19:08:48.410 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:48.429 - 1001 - REL *telephony-radio*
+  11-09 19:08:48.430 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:08:48.431 - 1001 - REL *telephony-radio*
+  11-09 19:08:48.673 - 1001 - REL RILJ_ACK_WL
+  11-09 19:09:19.763 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:09:19.769 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:09:19.770 - 1001 - REL *telephony-radio*
+  11-09 19:09:19.770 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:09:19.796 - 1001 - REL *telephony-radio*
+  11-09 19:09:19.796 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:09:19.798 - 1001 - REL *telephony-radio*
+  11-09 19:09:20.032 - 1001 - REL RILJ_ACK_WL
+  11-09 19:09:28.819 - 10234 - REL fiid-sync
+  11-09 19:09:29.712 - 1000 - ACQ *alarm* (partial)
+  11-09 19:09:29.754 - 1000 - REL *alarm*
+  11-09 19:09:30.234 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:09:30.236 - 10120 - REL CallbackRunner
+  11-09 19:09:51.126 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:09:51.131 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:09:51.132 - 1001 - REL *telephony-radio*
+  11-09 19:09:51.132 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:09:51.149 - 1001 - REL *telephony-radio*
+  11-09 19:09:51.149 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:09:51.150 - 1001 - REL *telephony-radio*
+  11-09 19:09:51.394 - 1001 - REL RILJ_ACK_WL
+  11-09 19:10:07.586 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:10:07.620 - 1000 - REL NetworkStats
+  11-09 19:10:22.488 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:10:22.492 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:10:22.493 - 1001 - REL *telephony-radio*
+  11-09 19:10:22.493 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:10:22.512 - 1001 - REL *telephony-radio*
+  11-09 19:10:22.512 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:10:22.513 - 1001 - REL *telephony-radio*
+  11-09 19:10:22.752 - 1001 - REL RILJ_ACK_WL
+  11-09 19:10:52.009 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 19:10:52.027 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:10:52.030 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:10:52.044 - 1001 - REL MwiRIL
+  11-09 19:10:52.046 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:10:52.046 - 1000 - ACQ *alarm* (partial)
+  11-09 19:10:52.074 - 1000 - REL *alarm*
+  11-09 19:10:52.136 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 19:10:52.201 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:10:52.203 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:10:52.228 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:10:52.234 - 10120 - REL CallbackRunner
+  11-09 19:10:52.291 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:10:52.305 - 1001 - REL MwiRIL
+  11-09 19:10:53.498 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:10:53.526 - 1000 - REL NetworkStats
+  11-09 19:10:53.848 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:10:53.851 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:10:53.852 - 1001 - REL *telephony-radio*
+  11-09 19:10:53.852 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:10:53.891 - 1001 - REL *telephony-radio*
+  11-09 19:10:53.891 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:10:53.899 - 1001 - REL *telephony-radio*
+  11-09 19:10:53.996 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:10:54.000 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:10:54.043 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:10:54.055 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:10:54.059 - 1001 - REL MwiRIL
+  11-09 19:10:54.065 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:10:54.068 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:10:54.068 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:10:54.126 - 1001 - REL RILJ_ACK_WL
+  11-09 19:10:54.549 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:10:54.551 - 10120 - REL CallbackRunner
+  11-09 19:10:54.564 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:10:54.565 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:10:54.572 - 10120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:10:54.576 - 99910120 - ACQ IntentOp:c.g.a.g/.c.GmsIntentOperationService (partial)
+  11-09 19:10:54.578 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:10:54.581 - 10120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:10:54.584 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:10:54.585 - 10120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:10:54.587 - 10120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:10:54.593 - 99910120 - ACQ IntentOp:.p.p.UserPresentIntentOperation (partial)
+  11-09 19:10:54.594 - 99910120 - REL IntentOp:.p.p.UserPresentIntentOperation
+  11-09 19:10:54.596 - 99910120 - REL IntentOp:c.g.a.g/.c.GmsIntentOperationService
+  11-09 19:10:54.641 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:10:54.666 - 1000 - REL NetworkStats
+  11-09 19:10:56.324 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:10:56.325 - 1001 - REL *telephony-radio*
+  11-09 19:10:56.325 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:10:56.336 - 1001 - REL *telephony-radio*
+  11-09 19:10:56.336 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:10:56.337 - 1001 - REL *telephony-radio*
+  11-09 19:11:00.001 - 1000 - ACQ *alarm* (partial)
+  11-09 19:11:00.002 - 1000 - REL *alarm*
+  11-09 19:11:00.226 - 1000 - ACQ *launch* (partial)
+  11-09 19:11:00.229 - 1000 - REL *launch*
+  11-09 19:11:06.265 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:11:06.266 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:11:06.374 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:11:06.385 - 1000 - REL NetworkStats
+  11-09 19:11:08.000 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:11:08.002 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:11:14.063 - 1000 - ACQ *launch* (partial)
+  11-09 19:11:14.625 - 1000 - REL *launch*
+  11-09 19:11:16.709 - 1000 - ACQ *launch* (partial)
+  11-09 19:11:17.005 - 1000 - REL *launch*
+  11-09 19:11:18.843 - 1000 - ACQ *launch* (partial)
+  11-09 19:11:19.086 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:19.086 - 1001 - REL *telephony-radio*
+  11-09 19:11:19.086 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:19.099 - 1001 - REL *telephony-radio*
+  11-09 19:11:19.099 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:19.099 - 1001 - REL *telephony-radio*
+  11-09 19:11:19.101 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:19.102 - 1001 - REL *telephony-radio*
+  11-09 19:11:19.102 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:19.107 - 1001 - REL *telephony-radio*
+  11-09 19:11:19.107 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:19.108 - 1001 - REL *telephony-radio*
+  11-09 19:11:19.521 - 1000 - REL *launch*
+  11-09 19:11:20.838 - 1000 - ACQ *alarm* (partial)
+  11-09 19:11:20.839 - 1000 - REL *alarm*
+  11-09 19:11:20.840 - 1000 - ACQ *job*/c.m.v/a.w.i.b.s.SystemJobService#143 (partial)
+  11-09 19:11:20.842 - 1000 - ACQ *job*/c.m.v/a.w.i.b.s.SystemJobService#143 (partial)
+  11-09 19:11:20.858 - 1000 - REL *job*/c.m.v/a.w.i.b.s.SystemJobService#143
+  11-09 19:11:20.875 - 1000 - REL *job*/c.m.v/a.w.i.b.s.SystemJobService#143
+  11-09 19:11:25.202 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:11:25.204 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:25.205 - 1001 - REL *telephony-radio*
+  11-09 19:11:25.205 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:25.215 - 1001 - REL *telephony-radio*
+  11-09 19:11:25.215 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:25.216 - 1001 - REL *telephony-radio*
+  11-09 19:11:25.464 - 1001 - REL RILJ_ACK_WL
+  11-09 19:11:38.552 - 1000 - ACQ *launch* (partial)
+  11-09 19:11:38.901 - 1000 - REL *launch*
+  11-09 19:11:39.920 - 1000 - ACQ *launch* (partial)
+  11-09 19:11:40.107 - 1000 - REL *launch*
+  11-09 19:11:40.993 - 1000 - ACQ *launch* (partial)
+  11-09 19:11:41.083 - 1000 - REL *launch*
+  11-09 19:11:55.708 - 1000 - ACQ *launch* (partial)
+  11-09 19:11:55.857 - 1000 - REL *launch*
+  11-09 19:11:56.566 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:11:56.570 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:56.571 - 1001 - REL *telephony-radio*
+  11-09 19:11:56.571 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:56.592 - 1001 - REL *telephony-radio*
+  11-09 19:11:56.592 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:56.594 - 1001 - REL *telephony-radio*
+  11-09 19:11:56.831 - 1001 - REL RILJ_ACK_WL
+  11-09 19:11:58.204 - 1000 - ACQ *launch* (partial)
+  11-09 19:11:58.294 - 1000 - REL *launch*
+  11-09 19:11:59.807 - 1000 - ACQ *launch* (partial)
+  11-09 19:11:59.859 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:59.860 - 1001 - REL *telephony-radio*
+  11-09 19:11:59.860 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:59.866 - 1001 - REL *telephony-radio*
+  11-09 19:11:59.866 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:59.866 - 1001 - REL *telephony-radio*
+  11-09 19:11:59.866 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:59.867 - 1001 - REL *telephony-radio*
+  11-09 19:11:59.867 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:59.872 - 1001 - REL *telephony-radio*
+  11-09 19:11:59.872 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:11:59.873 - 1001 - REL *telephony-radio*
+  11-09 19:12:00.002 - 1000 - ACQ *alarm* (partial)
+  11-09 19:12:00.002 - 1000 - REL *alarm*
+  11-09 19:12:00.182 - 1000 - REL *launch*
+  11-09 19:12:04.157 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.162 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.162 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.188 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.189 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.190 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.488 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.488 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.488 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.516 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.516 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.516 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.674 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.675 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.675 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.683 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.684 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.685 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.685 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.685 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.688 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:12:04.694 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:12:04.698 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:12:04.700 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.702 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.703 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.704 - 10120 - REL CallbackRunner
+  11-09 19:12:04.705 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.718 - 10120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:12:04.718 - 99910120 - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-09 19:12:04.728 - 10120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:12:04.733 - 99910120 - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-09 19:12:04.927 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.928 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.929 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.958 - 1001 - REL *telephony-radio*
+  11-09 19:12:04.958 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:04.959 - 1001 - REL *telephony-radio*
+  11-09 19:12:08.386 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:12:08.412 - 1000 - REL NetworkStats
+  11-09 19:12:27.925 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:12:27.930 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:27.931 - 1001 - REL *telephony-radio*
+  11-09 19:12:27.931 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:27.952 - 1001 - REL *telephony-radio*
+  11-09 19:12:27.952 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:27.953 - 1001 - REL *telephony-radio*
+  11-09 19:12:28.189 - 1001 - REL RILJ_ACK_WL
+  11-09 19:12:52.168 - 1000 - ACQ *alarm* (partial)
+  11-09 19:12:52.289 - 1000 - REL *alarm*
+  11-09 19:12:59.287 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:12:59.290 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:59.291 - 1001 - REL *telephony-radio*
+  11-09 19:12:59.291 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:59.314 - 1001 - REL *telephony-radio*
+  11-09 19:12:59.315 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:12:59.316 - 1001 - REL *telephony-radio*
+  11-09 19:12:59.554 - 1001 - REL RILJ_ACK_WL
+  11-09 19:13:00.007 - 1000 - ACQ *alarm* (partial)
+  11-09 19:13:00.008 - 1000 - REL *alarm*
+  11-09 19:13:02.309 - 1000 - ACQ *alarm* (partial)
+  11-09 19:13:02.340 - 1000 - REL *alarm*
+  11-09 19:13:20.537 - 1000 - ACQ NetworkStats (partial)
+  11-09 19:13:20.575 - 1000 - REL NetworkStats
+  11-09 19:13:26.522 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:13:26.523 - 1001 - REL *telephony-radio*
+  11-09 19:13:26.523 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:13:26.545 - 1001 - REL *telephony-radio*
+  11-09 19:13:26.546 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:13:26.546 - 1001 - REL *telephony-radio*
+  11-09 19:13:26.565 - 1000 - ACQ *job*/a/c.a.s.n.NotificationHistoryJobService#237039804 (partial)
+  11-09 19:13:26.566 - 1000 - ACQ *job*/a/c.a.s.n.NotificationHistoryJobService#237039804 (partial)
+  11-09 19:13:26.569 - 1000 - REL *job*/a/c.a.s.n.NotificationHistoryJobService#237039804
+  11-09 19:13:26.572 - 1000 - REL *job*/a/c.a.s.n.NotificationHistoryJobService#237039804
+  11-09 19:13:26.578 - 1000 - ACQ *job*/a/c.a.s.a.MemoryControlJobService#80901 (partial)
+  11-09 19:13:26.578 - 1000 - ACQ *job*/a/c.a.s.a.MemoryControlJobService#80901 (partial)
+  11-09 19:13:26.595 - 1000 - REL *job*/a/c.a.s.a.MemoryControlJobService#80901
+  11-09 19:13:26.611 - 1000 - REL *job*/a/c.a.s.a.MemoryControlJobService#80901
+  11-09 19:13:27.388 - 1000 - ACQ *launch* (partial)
+  11-09 19:13:27.397 - 1000 - REL *launch*
+  11-09 19:13:30.642 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:13:30.644 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:13:30.644 - 1001 - REL *telephony-radio*
+  11-09 19:13:30.644 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:13:30.654 - 1001 - REL *telephony-radio*
+  11-09 19:13:30.654 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:13:30.655 - 1001 - REL *telephony-radio*
+  11-09 19:13:30.745 - 1000 - ACQ PhoneWindowManager.mPowerKeyWakeLock (partial)
+  11-09 19:13:30.900 - 1000 - REL PhoneWindowManager.mPowerKeyWakeLock
+  11-09 19:13:30.904 - 1001 - REL RILJ_ACK_WL
+  11-09 19:13:31.411 - 1000 - ACQ ActivityManager-Sleep (partial)
+  11-09 19:13:31.464 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:13:31.464 - 1001 - REL *telephony-radio*
+  11-09 19:13:31.464 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:13:31.472 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:13:31.494 - 1001 - REL *telephony-radio*
+  11-09 19:13:31.494 - 1001 - ACQ *telephony-radio* (partial)
+  11-09 19:13:31.495 - 1001 - REL *telephony-radio*
+  11-09 19:13:31.510 - 1000 - REL ActivityManager-Sleep
+  11-09 19:13:31.617 - 1000 - ACQ dream:dream (partial)
+  11-09 19:13:31.647 - 1000 - ACQ show keyguard (partial)
+  11-09 19:13:31.661 - 1001 - ACQ MwiRIL (partial)
+  11-09 19:13:31.668 - 1027 - ACQ NfcService:mRoutingWakeLock (partial)
+  11-09 19:13:31.669 - 1000 - ACQ SysUI:BroadcastSender (partial)
+  11-09 19:13:31.673 - 1001 - REL MwiRIL
+  11-09 19:13:31.679 - 1027 - REL NfcService:mRoutingWakeLock
+  11-09 19:13:31.696 - 1000 - REL show keyguard
+  11-09 19:13:31.700 - 1000 - REL SysUI:BroadcastSender
+  11-09 19:13:31.706 - 1001 - REL RILJ_ACK_WL
+  11-09 19:13:31.718 - 1000 - ACQ updateTime:animationHelper (draw)
+  11-09 19:13:32.243 - 1000 - REL dream:dream
+  11-09 19:13:32.637 - 1000 - ACQ WifiSuspend (partial)
+  11-09 19:13:32.669 - 1000 - REL WifiSuspend
+  11-09 19:13:32.678 - 10120 - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-09 19:13:32.685 - 10120 - REL Wakeful StateMachine: GeofencerStateMachine
+  11-09 19:13:32.707 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:13:32.709 - 10120 - REL CallbackRunner
+  11-09 19:13:32.722 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:13:32.725 - 10120 - REL CallbackRunner
+  11-09 19:13:33.255 - 1000 - REL updateTime:animationHelper
+  11-09 19:13:54.536 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:13:54.610 - 10120 - REL CallbackRunner
+  11-09 19:14:01.498 - 10120 - ACQ CallbackRunner (partial)
+  11-09 19:14:01.540 - 10120 - REL CallbackRunner
+  11-09 19:14:02.027 - 1001 - ACQ RILJ_ACK_WL (partial)
+  11-09 19:14:02.273 - 1001 - REL RILJ_ACK_WL
+  -
+  Events: 2672, Time-Resets: 395
+  Buffer, Bytes used: 10233
+FaceDownDetector:
+  mFaceDown=false
+  mActive=false
+  mLastFlipTime=0
+  mSensorMaxLatencyMicros=2000000
+  mUserInteractionBackoffMillis=60000
+  mPreviousResultTime=0
+  mPreviousResultType=1
+  mMillisSaved=0
+  mZAccelerationThreshold=-9.5
+  mAccelerationThreshold=0.2
+  mTimeThreshold=PT1S
+AmbientDisplaySuppressionController:
+ ambientDisplaySuppressed=false
+ mSuppressionTokens={}
+
+Low Power Standby Controller:
+  mIsActive=false
+  mIsEnabled=false
+  mSupportedConfig=false
+  mEnabledByDefaultConfig=false
+  mStandbyTimeoutConfig=0
+  mEnableCustomPolicy=false
+  Allowed UIDs=[]
+  
+  UID allowed reasons:

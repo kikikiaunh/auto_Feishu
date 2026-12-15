@@ -1,0 +1,22 @@
+﻿11-07 13:16:03.181 19234 19234 I AlarmClickDemo: 13:16:03.180  STAGE=RULE_EVAL_BEGIN rep=31(工作日) skipHoliday=true includeMakeup=true time=08:00 from=09-30 20:00:00
+11-07 13:16:03.184 19234 19234 I AlarmClickDemo: 13:16:03.183  STAGE=RULE_EVAL n=1 at=10-08 周四 08:00 weekday=周四 run=true reason=WORKDAY_RUN data=yes holidayYear=2026
+11-07 13:16:03.186 19234 19234 I AlarmClickDemo: 13:16:03.185  STAGE=RULE_EVAL n=2 at=10-09 周五 08:00 weekday=周五 run=true reason=WORKDAY_RUN data=yes holidayYear=2026
+11-07 13:16:03.187 19234 19234 I AlarmClickDemo: 13:16:03.187  STAGE=RULE_EVAL n=3 at=10-10 周六 08:00 weekday=周六 run=true reason=MAKEUP_RUN name=国庆节 data=yes holidayYear=2026
+11-07 13:16:03.189 19234 19234 I AlarmClickDemo: 13:16:03.189  STAGE=RULE_EVAL n=4 at=10-12 周一 08:00 weekday=周一 run=true reason=WORKDAY_RUN data=yes holidayYear=2026
+11-07 13:16:05.246 19234 19234 I AlarmClickDemo: 13:16:05.245  STAGE=RULE_EVAL_BEGIN rep=31(工作日) skipHoliday=true includeMakeup=false time=08:00 from=10-09 20:00:00
+11-07 13:16:05.249 19234 19234 I AlarmClickDemo: 13:16:05.248  STAGE=RULE_EVAL n=1 at=10-12 周一 08:00 weekday=周一 run=true reason=WORKDAY_RUN data=yes holidayYear=2026
+11-07 13:16:05.250 19234 19234 I AlarmClickDemo: 13:16:05.250  STAGE=RULE_EVAL n=2 at=10-13 周二 08:00 weekday=周二 run=true reason=WORKDAY_RUN data=yes holidayYear=2026
+11-07 13:16:07.120 19234 19234 I AlarmClickDemo: 13:16:07.119  STAGE=RULE_EVAL_BEGIN rep=31(工作日) skipHoliday=true includeMakeup=true time=08:00 from=10-09 20:00:00
+11-07 13:16:07.122 19234 19234 I AlarmClickDemo: 13:16:07.121  STAGE=RULE_EVAL n=1 at=10-10 周六 08:00 weekday=周六 run=true reason=MAKEUP_RUN name=国庆节 data=yes holidayYear=2026
+11-07 13:16:07.124 19234 19234 I AlarmClickDemo: 13:16:07.123  STAGE=RULE_EVAL n=2 at=10-12 周一 08:00 weekday=周一 run=true reason=WORKDAY_RUN data=yes holidayYear=2026
+11-07 13:16:07.126 19234 19234 I AlarmClickDemo: 13:16:07.125  STAGE=RULE_EVAL n=3 at=10-13 周二 08:00 weekday=周二 run=true reason=WORKDAY_RUN data=yes holidayYear=2026
+11-07 13:16:08.979 19234 19234 I AlarmClickDemo: 13:16:08.978  STAGE=RULE_EVAL_BEGIN rep=21(周一,周三,周五) skipHoliday=false includeMakeup=false time=08:00 from=11-07 14:00:00
+11-07 13:16:08.981 19234 19234 I AlarmClickDemo: 13:16:08.981  STAGE=RULE_EVAL n=1 at=11-09 周一 08:00 weekday=周一 run=true reason=WORKDAY_RUN data=yes holidayYear=2026
+11-07 13:16:08.983 19234 19234 I AlarmClickDemo: 13:16:08.983  STAGE=RULE_EVAL n=2 at=11-11 周三 08:00 weekday=周三 run=true reason=WORKDAY_RUN data=yes holidayYear=2026
+11-07 13:16:08.985 19234 19234 I AlarmClickDemo: 13:16:08.984  STAGE=RULE_EVAL n=3 at=11-13 周五 08:00 weekday=周五 run=true reason=WORKDAY_RUN data=yes holidayYear=2026
+11-07 13:16:10.883 19234 19234 I AlarmClickDemo: 13:16:10.882  STAGE=RULE_EVAL_BEGIN rep=127(每天) skipHoliday=true includeMakeup=true time=08:00 from=12-31 20:00:00
+11-07 13:16:10.885 19234 19234 I AlarmClickDemo: 13:16:10.885  STAGE=RULE_EVAL n=1 at=01-04 周一 08:00 weekday=周一 run=true reason=WORKDAY_RUN data=yes holidayYear=2027
+11-07 13:16:10.887 19234 19234 I AlarmClickDemo: 13:16:10.886  STAGE=RULE_EVAL n=2 at=01-05 周二 08:00 weekday=周二 run=true reason=WORKDAY_RUN data=yes holidayYear=2027
+11-07 13:16:12.915 19234 19234 I AlarmClickDemo: 13:16:12.912  STAGE=RULE_EVAL_BEGIN rep=127(每天) skipHoliday=true includeMakeup=true time=08:00 from=12-31 20:00:00
+11-07 13:16:12.922 19234 19234 I AlarmClickDemo: 13:16:12.920  STAGE=RULE_EVAL n=1 at=01-01 周六 08:00 weekday=周六 run=true reason=WEEKDAY_RUN_NO_DATA data=no holidayYear=2028
+11-07 13:16:12.928 19234 19234 I AlarmClickDemo: 13:16:12.926  STAGE=RULE_EVAL n=2 at=01-02 周日 08:00 weekday=周日 run=true reason=WEEKDAY_RUN_NO_DATA data=no holidayYear=2028

@@ -1,0 +1,7 @@
+﻿
+  mWakefulness=Awake
+  mIsPowered=false
+  mDeviceIdleMode=false
+  mIsPowered=false
+
+

@@ -1,0 +1,16 @@
+﻿--------- beginning of main
+11-07 15:34:50.739  4027  4027 I AlarmClickDemo: 15:34:50.727  STAGE=TEST_SCHEDULE_REQUEST mode=0 delay=30
+11-07 15:34:50.754  4027  4027 I AlarmClickDemo: 15:34:50.751  STAGE=SCHEDULE_OK mode=setAlarmClock delaySec=30 triggerAt=1794036920743
+11-07 15:35:20.782  4027  4027 I AlarmClickDemo: 15:35:20.778  STAGE=ALARM_FIRED mode=setAlarmClock screenOn=false deviceIdle=false lateMs=34
+11-07 15:35:20.803  4027  4027 I AlarmClickDemo: 15:35:20.797  STAGE=FGS_START_OK
+11-07 15:35:20.857  4027  4027 I AlarmClickDemo: 15:35:20.850  STAGE=SERVICE_START stayMin=0 dailyId=-1
+11-07 15:35:20.905  4027  4027 I AlarmClickDemo: 15:35:20.900  STAGE=WAKE_WAKELOCK_ACQUIRED screenOnNow=true
+11-07 15:35:21.421  4027  4027 I AlarmClickDemo: 15:35:21.419  STAGE=LAUNCH_ACTIVITY_CALLED
+11-07 15:35:21.718  4027  4027 I AlarmClickDemo: 15:35:21.717  STAGE=LAUNCH_ACTIVITY_ONCREATE keyguardLocked=true keyguardSecure=false screenOn=true
+11-07 15:35:21.722  4027  4027 I AlarmClickDemo: 15:35:21.720  STAGE=KEYGUARD_DISMISS_REQUESTED
+11-07 15:35:22.541  4027  4027 I AlarmClickDemo: 15:35:22.535  STAGE=CLICK_JOB_QUEUED pkg=com.ss.android.lark steps=1 a11yConnected=true
+11-07 15:35:22.649  4027  4027 I AlarmClickDemo: 15:35:22.644  STAGE=TARGET_LAUNCHED pkg=com.ss.android.lark act=
+11-07 15:35:22.826  4027  4027 I AlarmClickDemo: 15:35:22.817  STAGE=TARGET_WINDOW_SEEN pkg=com.ss.android.lark
+11-07 15:35:23.411  4027  4027 I AlarmClickDemo: 15:35:23.407  STAGE=LAUNCH_ACTIVITY_CONFIRMED
+11-07 15:35:24.855  4027  4027 I AlarmClickDemo: 15:35:24.852  STAGE=CLICK_STEP_SKIP idx=0 by=text value=TARGET reason=node_not_found_and_no_fallback
+11-07 15:35:24.859  4027  4027 I AlarmClickDemo: 15:35:24.856  STAGE=CLICK_SEQUENCE_DONE total=1
