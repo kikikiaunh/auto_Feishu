@@ -8,6 +8,7 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -35,10 +36,11 @@ public class ClickAccessibilityService extends AccessibilityService {
 
     // 每次任务最多选一次身份。第一轮和第二轮共用同一份动作，第二轮结束后不再进入侧栏。
     private enum FeishuPhase {
-        OFF, READY, CLOSE_BEFORE_FIRST, FIRST, OPEN_LIST, SELECT, TAPPING_ACCOUNT, VERIFY, READ_BACK, CLOSE_BEFORE_SECOND, SECOND
+        OFF, READY, CLOSE_BEFORE_FIRST, FIRST, OPEN_LIST, SELECT, TAPPING_ACCOUNT, WAIT_AFTER_TAP, VERIFY, READ_BACK, CLOSE_BEFORE_SECOND, SECOND
     }
 
     private FeishuPhase feishuPhase = FeishuPhase.OFF;
+    private long firstRoundStartMs;
     private boolean addedViewFlag;
     private String targetAccount;
     private String originalAccount;
@@ -245,8 +247,8 @@ public class ClickAccessibilityService extends AccessibilityService {
         if (sSteps == null || feishuPhase == FeishuPhase.OFF || feishuPhase == FeishuPhase.FIRST || feishuPhase == FeishuPhase.SECOND) {
             return;
         }
-        // 按下和抬起之间也可能收到窗口事件，只有本轮手势完成回调可以开始核对身份。
-        if (feishuPhase == FeishuPhase.TAPPING_ACCOUNT) {
+        // 飞书切换身份期间会连续刷新窗口，不能由这些事件提前再次打开侧栏。
+        if (feishuPhase == FeishuPhase.TAPPING_ACCOUNT || feishuPhase == FeishuPhase.WAIT_AFTER_TAP) {
             return;
         }
         AccessibilityNodeInfo root = getRootInActiveWindow();
@@ -305,8 +307,12 @@ public class ClickAccessibilityService extends AccessibilityService {
             return;
         }
         if (feishuPhase == FeishuPhase.READY && sSteps.length() == 0) {
-            // 已经在侧栏且没有点击动作，不必先收起再打开。
-            feishuPhase = FeishuPhase.OPEN_LIST;
+            // 已在侧栏且没有动作时也从第一轮开始计时，不重复收起和打开侧栏。
+            h.removeCallbacks(deadline);
+            feishuPhase = FeishuPhase.FIRST;
+            LogBuffer.i("STAGE=FEISHU_ROUND phase=" + feishuPhase);
+            executeStep(0);
+            return;
         }
         if (feishuPhase != FeishuPhase.READY) {
             // 只枚举账号列表的直接子项，排除聊天头像和列表下方的加入团队入口。
@@ -443,12 +449,21 @@ public class ClickAccessibilityService extends AccessibilityService {
         if (steps == null) {
             return;
         }
+        // 从识别到飞书首页并开始第一轮时计时，启动应用的耗时不计入停留时间。
+        if (index == 0 && feishuPhase == FeishuPhase.FIRST) {
+            firstRoundStartMs = SystemClock.uptimeMillis();
+        }
         if (index >= steps.length()) {
             if (feishuPhase == FeishuPhase.FIRST) {
-                // 原账号动作结束后才开始计算切换等待时间，空动作列表也可以只切换一次。
-                feishuPhase = FeishuPhase.OPEN_LIST;
-                h.postDelayed(deadline, 20000);
-                advanceFeishu();
+                // 第一轮动作计入 5 秒。到期前保持 FIRST，避免窗口事件提前切换；已满 5 秒则立即排入执行。
+                // 与其他动作共用同一 Handler，任务终止时由 cancelJob 移除尚未执行的切换。
+                h.postAtTime(() -> {
+                    feishuPhase = FeishuPhase.OPEN_LIST;
+                    LogBuffer.i("STAGE=FEISHU_SWITCH_START elapsedMs=" + (SystemClock.uptimeMillis() - firstRoundStartMs));
+                    // 进入切换流程后才开始原有的 20 秒超时计时。
+                    h.postDelayed(deadline, 20000);
+                    advanceFeishu();
+                }, firstRoundStartMs + 5000L);
                 return;
             }
             LogBuffer.i("STAGE=CLICK_SEQUENCE_DONE total=" + steps.length());
@@ -579,10 +594,21 @@ public class ClickAccessibilityService extends AccessibilityService {
                     return;
                 }
                 if (index < 0) {
-                    // 手势完成后立即读取当前窗口，仍需通过身份核对才能执行第二轮。
                     if (feishuPhase == FeishuPhase.TAPPING_ACCOUNT) {
-                        feishuPhase = FeishuPhase.VERIFY;
+                        // 从账号触摸完成起等待 5 秒，给飞书留出刷新首页的时间，不重置原有切换超时。
+                        long tapCompletedMs = SystemClock.uptimeMillis();
+                        feishuPhase = FeishuPhase.WAIT_AFTER_TAP;
                         LogBuffer.i("STAGE=FEISHU_ACCOUNT_TAP_COMPLETED phase=" + feishuPhase);
+                        h.postAtTime(() -> {
+                            if (job != sSteps || feishuPhase != FeishuPhase.WAIT_AFTER_TAP) {
+                                return;
+                            }
+                            // 到期主动读取当前窗口，仍需核实身份变化才允许第二轮点击。
+                            feishuPhase = FeishuPhase.VERIFY;
+                            LogBuffer.i("STAGE=FEISHU_VERIFY_START elapsedMs=" + (SystemClock.uptimeMillis() - tapCompletedMs));
+                            advanceFeishu();
+                        }, tapCompletedMs + 5000L);
+                        return;
                     }
                     advanceFeishu();
                     return;
