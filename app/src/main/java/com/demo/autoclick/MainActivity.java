@@ -26,8 +26,10 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -47,16 +49,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * 入口页。信息结构（从上到下）：
- * 1) 状态卡：一眼看清"现在什么状态 + 下一步点哪"；
- * 2) 每日自动执行：醒目列出所有任务（时间 / 停留 / 下次触发 / 开关 / 等待中·正在执行·已停用）；
- * 3) 要打开的应用、权限状态；
- * 4) 高级设置（包名、点击动作、单次测试、日志），默认收起，避免一屏全是技术名词。
- */
+/** 首页集中展示目标应用、下一次执行和任务列表。权限明细及高级设置按需展开。 */
 public class MainActivity extends Activity {
 
-    private static final int ACT_ADD = 0;
+    private static final int ACT_NONE = 0;
     private static final int ACT_EXACT = 1;
     private static final int ACT_OVERLAY = 2;
     private static final int ACT_A11Y = 3;
@@ -75,11 +71,11 @@ public class MainActivity extends Activity {
     private Spinner spStepType;
     private TextView tvSteps;
     private TextView tvLog;
-    private TextView tvStatusChip;
+    private TextView tvPermissionSummary;
     private TextView tvStatusHeadline;
     private TextView tvStatusDetail;
     private TextView tvAppName;
-    private TextView tvAppSub;
+    private ImageView ivAppIcon;
     private TextView tvHolidayStatus;
     private TextView tvHolidaySub;
     private Button btnHolidaySync;
@@ -87,9 +83,9 @@ public class MainActivity extends Activity {
     private LinearLayout llPerms;
     private LinearLayout llAdvanced;
     private Button btnStatusAction;
-    private Button btnToggleAdvanced;
+    private View btnToggleAdvanced;
 
-    private int currentAction = ACT_ADD;
+    private int currentAction = ACT_NONE;
 
     // -1 表示仅刷新状态。只有用户点击一键申请后，才逐项推进本轮授权。
     private int nextPermission = -1;
@@ -105,7 +101,6 @@ public class MainActivity extends Activity {
         TextView time;
         TextView chip;
         TextView rule;
-        TextView detail;
         Switch sw;
     }
 
@@ -154,11 +149,11 @@ public class MainActivity extends Activity {
         spStepType = findViewById(R.id.sp_step_type);
         tvSteps = findViewById(R.id.tv_steps);
         tvLog = findViewById(R.id.tv_log);
-        tvStatusChip = findViewById(R.id.tv_status_chip);
+        tvPermissionSummary = findViewById(R.id.tv_permission_summary);
         tvStatusHeadline = findViewById(R.id.tv_status_headline);
         tvStatusDetail = findViewById(R.id.tv_status_detail);
         tvAppName = findViewById(R.id.tv_app_name);
-        tvAppSub = findViewById(R.id.tv_app_sub);
+        ivAppIcon = findViewById(R.id.iv_app_icon);
         tvHolidayStatus = findViewById(R.id.tv_holiday_status);
         tvHolidaySub = findViewById(R.id.tv_holiday_sub);
         btnHolidaySync = findViewById(R.id.btn_holiday_sync);
@@ -231,10 +226,30 @@ public class MainActivity extends Activity {
 
         btnHolidaySync.setOnClickListener(v -> manualSyncHolidays());
 
+        // 任务较多时，顶部入口直接定位到设置区，权限明细和高级设置可分别展开。
+        ScrollView home = findViewById(R.id.scroll_home);
+        View settings = findViewById(R.id.settings_group);
+        findViewById(R.id.btn_settings).setOnClickListener(v -> {
+            llAdvanced.setVisibility(View.VISIBLE);
+            findViewById(R.id.tv_advanced_arrow).setRotation(90f);
+            home.post(() -> home.smoothScrollTo(0, settings.getTop() - dp(8)));
+        });
+        View permissions = findViewById(R.id.ll_permission_panel);
+        findViewById(R.id.btn_toggle_permissions).setOnClickListener(v -> {
+            boolean showing = permissions.getVisibility() == View.VISIBLE;
+            permissions.setVisibility(showing ? View.GONE : View.VISIBLE);
+            findViewById(R.id.tv_permission_arrow).setRotation(showing ? 0f : 90f);
+            if (!showing) {
+                home.post(() -> home.smoothScrollTo(0, settings.getTop() - dp(8)));
+            }
+        });
         btnToggleAdvanced.setOnClickListener(v -> {
             boolean showing = llAdvanced.getVisibility() == View.VISIBLE;
             llAdvanced.setVisibility(showing ? View.GONE : View.VISIBLE);
-            btnToggleAdvanced.setText(showing ? "展开" : "收起");
+            findViewById(R.id.tv_advanced_arrow).setRotation(showing ? 0f : 90f);
+            if (!showing) {
+                home.post(() -> home.smoothScrollTo(0, settings.getTop() + v.getTop() - dp(8)));
+            }
         });
 
         btnStatusAction.setOnClickListener(v -> {
@@ -256,7 +271,6 @@ public class MainActivity extends Activity {
                     MiuiCompat.openPermissionEditor(this);
                     break;
                 default:
-                    showTaskDialog(null);
                     break;
             }
         });
@@ -275,50 +289,42 @@ public class MainActivity extends Activity {
             JSONObject item = id > 0 ? DailySchedule.find(this, id) : null;
             String time = item == null ? ""
                     : String.format(Locale.CHINA, "%02d:%02d", item.optInt("h"), item.optInt("m"));
-            setChip("正在执行", R.drawable.bg_chip_card_run, 0xFFB91C1C);
-            setHeadline("任务正在执行");
+            setHeadline("正在执行");
             if (WakeupService.RUNNING_STAY_MIN <= 0) {
-                setDetail("手动测试执行中 · 打开目标应用后约 20 秒自动收尾");
+                setDetail("手动测试将在约 20 秒后结束");
                 setAction("结束本次执行", ACT_STOP);
             } else {
                 long left = WakeupService.RUNNING_STAY_MIN * 60000L
                         - (now - WakeupService.RUNNING_SINCE);
-                setDetail((time.isEmpty() ? "自动任务" : time + " 的任务")
-                        + " · 停留 " + WakeupService.RUNNING_STAY_MIN + " 分钟 · 剩余 "
-                        + human(left) + "，到点自动熄屏");
+                setDetail((time.isEmpty() ? "自动任务" : time + " 的任务") + " · " + human(left) + "后熄屏");
                 setAction("立即结束并熄屏", ACT_STOP);
             }
             return;
         }
 
         if (!AlarmScheduler.canScheduleExact(this)) {
-            setChip("需要授权", R.drawable.bg_chip_card_warn, 0xFFB45309);
-            setHeadline("还差一步：开启精确闹钟");
-            setDetail("Android 12 起需要「闹钟和提醒」权限，没开的话到点不会触发。");
+            setHeadline("需要开启精确闹钟");
+            setDetail("请允许「闹钟和提醒」，以便准时执行。");
             setAction("去开启", ACT_EXACT);
             return;
         }
         if (!Settings.canDrawOverlays(this)) {
-            setChip("需要授权", R.drawable.bg_chip_card_warn, 0xFFB45309);
-            setHeadline("还差一步：允许悬浮窗");
-            setDetail("熄屏时要靠它从后台把应用拉到前台，否则闹钟响了页面也打不开。");
+            setHeadline("需要开启悬浮窗");
+            setDetail("用于熄屏时从后台打开应用。");
             setAction("去开启", ACT_OVERLAY);
             return;
         }
         // MIUI 额外的两道闸：实测这两项为 ignore 时，解锁且亮屏也起不来中介页，
         // 现象就是"只亮屏、停在锁屏、没有后续"。系统会定期把这两项重置。
         if (MiuiCompat.isBgPopupBlocked(this) || MiuiCompat.isShowOnLockBlocked(this)) {
-            setChip("需要授权", R.drawable.bg_chip_card_warn, 0xFFB45309);
-            setHeadline("还差一步：允许后台弹出界面");
-            setDetail("MIUI 会把「后台弹出界面 / 锁屏显示」定期重置为拒绝，"
-                    + "表现为只亮屏、停在锁屏、不打开目标应用。两项都设为允许即可。");
+            setHeadline("需要允许后台启动");
+            setDetail("请允许后台弹出界面和锁屏显示。");
             setAction("去开启", ACT_MIUI);
             return;
         }
         if (!ClickAccessibilityService.isEnabled(this)) {
-            setChip("需要授权", R.drawable.bg_chip_card_warn, 0xFFB45309);
-            setHeadline("还差一步：开启无障碍服务");
-            setDetail("自动点击和到点熄屏都依赖无障碍服务，开启后无需再管。");
+            setHeadline("需要开启无障碍服务");
+            setDetail("用于自动点击和定时熄屏。");
             setAction("去开启", ACT_A11Y);
             return;
         }
@@ -337,25 +343,20 @@ public class MainActivity extends Activity {
                 best = next;
             }
         }
+        // 添加只保留在任务列表标题旁，正常状态下不显示第二个操作按钮。
+        setAction("", ACT_NONE);
         if (enabled == 0) {
-            setChip("待设置", R.drawable.bg_chip_card_ok, 0xFF15803D);
-            setHeadline("还没有每日任务");
-            setDetail("用滚轮选一个时间，再选哪几天执行，到点自动唤醒、打开应用、停留后熄屏。");
-            setAction("添加时间点", ACT_ADD);
+            setHeadline(arr.length() == 0 ? "尚未设置执行时间" : "全部任务已停用");
+            setDetail("");
             return;
         }
         if (best == Long.MAX_VALUE) {
-            setChip("需要调整", R.drawable.bg_chip_card_warn, 0xFFB45309);
-            setHeadline("任务的规则没有匹配日期");
-            setDetail("未来一年内都不会触发，点下面的任务卡改一下重复规则。");
-            setAction("添加时间点", ACT_ADD);
+            setHeadline("没有匹配的执行日期");
+            setDetail("请点任务修改重复规则。");
             return;
         }
-        setChip("运行正常", R.drawable.bg_chip_card_ok, 0xFF15803D);
-        setHeadline("下一次 " + whenLabel(best));
-        setDetail("还有 " + human(best - now) + " · 共 " + enabled + " 个任务启用"
-                + missingHolidayTail());
-        setAction("添加时间点", ACT_ADD);
+        setHeadline("下次执行  " + whenLabel(best));
+        setDetail(missingHolidayTail());
     }
 
     /** 缺某年数据时在状态卡里明确说一句，避免用户误以为节假日规则仍然生效。 */
@@ -364,7 +365,7 @@ public class MainActivity extends Activity {
         if (missing.isEmpty()) {
             return "";
         }
-        StringBuilder sb = new StringBuilder(" · 缺 ");
+        StringBuilder sb = new StringBuilder("缺少 ");
         boolean first = true;
         for (Integer y : missing) {
             if (!first) {
@@ -419,12 +420,6 @@ public class MainActivity extends Activity {
         }, "holiday-manual-sync").start();
     }
 
-    private void setChip(String text, int bgRes, int color) {
-        tvStatusChip.setText(text);
-        tvStatusChip.setBackgroundResource(bgRes);
-        tvStatusChip.setTextColor(color);
-    }
-
     private void setHeadline(String text) {
         if (!text.contentEquals(tvStatusHeadline.getText())) {
             tvStatusHeadline.setText(text);
@@ -434,6 +429,7 @@ public class MainActivity extends Activity {
     private void setDetail(String text) {
         if (!text.contentEquals(tvStatusDetail.getText())) {
             tvStatusDetail.setText(text);
+            tvStatusDetail.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
         }
     }
 
@@ -442,7 +438,7 @@ public class MainActivity extends Activity {
         if (!text.contentEquals(btnStatusAction.getText())) {
             btnStatusAction.setText(text);
         }
-        btnStatusAction.setVisibility(View.VISIBLE);
+        btnStatusAction.setVisibility(action == ACT_NONE ? View.GONE : View.VISIBLE);
     }
 
     /** 把绝对时刻说成人话：今天/明天/具体日期。 */
@@ -519,14 +515,13 @@ public class MainActivity extends Activity {
 
         if (list.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("还没有每日任务。点「+ 添加时间」，用滚轮选一个时间就可以。");
+            empty.setText("点「＋ 添加」设置第一个任务");
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(dp(12), dp(24), dp(12), dp(24));
             empty.setTextSize(13);
             empty.setTextColor(getColor(R.color.text_secondary));
-            empty.setBackgroundResource(R.drawable.bg_soft_info);
-            empty.setPadding(dp(16), dp(16), dp(16), dp(16));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = dp(6);
             llDaily.addView(empty, lp);
         }
 
@@ -539,12 +534,22 @@ public class MainActivity extends Activity {
             r.time = card.findViewById(R.id.tv_task_time);
             r.chip = card.findViewById(R.id.tv_task_chip);
             r.rule = card.findViewById(R.id.tv_task_rule);
-            r.detail = card.findViewById(R.id.tv_task_detail);
             r.sw = card.findViewById(R.id.sw_task);
 
             r.time.setText(String.format(Locale.CHINA, "%02d:%02d",
                     item.optInt("h"), item.optInt("m")));
-            r.rule.setText(DailySchedule.ruleSummary(item));
+            // 按保存的规则显示预设名称，自定义任务保留实际星期；完整节假日规则可在编辑页核对。
+            String rule = DailySchedule.ruleSummary(DailySchedule.rep(item), false, false);
+            int preset = DailySchedule.presetOf(item);
+            if (preset == DailySchedule.PRESET_WEEKDAY) {
+                rule = "工作日";
+            } else if (preset == DailySchedule.PRESET_WEEKEND) {
+                rule = "周末";
+            }
+            int stay = item.optInt("stay", Config.defaultStay(this));
+            r.rule.setText(rule + " · 停留 " + stay + " 分钟");
+            r.rule.setContentDescription(DailySchedule.ruleSummary(item) + " · 停留 " + stay + " 分钟");
+            r.sw.setContentDescription(r.time.getText() + " 任务");
             r.sw.setOnCheckedChangeListener(null);
             r.sw.setChecked(item.optBoolean("on", true));
             r.sw.setOnCheckedChangeListener((button, checked) -> setTaskEnabled(r, checked));
@@ -559,40 +564,25 @@ public class MainActivity extends Activity {
         refreshStatusCard();
     }
 
-    /** 每秒刷新：倒计时、正在执行、停用态。不动开关状态，避免打断用户操作。 */
+    /** 普通任务只显示时间、规则和开关。剩余时间统一在顶部显示。 */
     private void refreshTaskStates() {
-        long now = System.currentTimeMillis();
         boolean running = WakeupService.isRunning();
         for (TaskRow r : rows) {
             boolean on = r.item.optBoolean("on", true);
-            int stay = r.item.optInt("stay", Config.defaultStay(this));
-
-            if (running && WakeupService.RUNNING_TASK_ID == r.item.optLong("id")) {
-                long left = WakeupService.RUNNING_STAY_MIN * 60000L
-                        - (now - WakeupService.RUNNING_SINCE);
+            boolean executing = running && WakeupService.RUNNING_TASK_ID == r.item.optLong("id");
+            r.card.setAlpha(on || executing ? 1f : 0.62f);
+            if (executing) {
                 chip(r, "正在执行", R.drawable.bg_chip_run, 0xFFB91C1C);
-                r.detail.setText("停留 " + stay + " 分钟 · 剩余 " + human(left) + " 后熄屏");
-                r.card.setAlpha(1f);
-            } else if (!on) {
-                chip(r, "已停用", R.drawable.bg_chip_off, 0xFF6B7280);
-                r.detail.setText("已停用 · 打开右侧开关后按上面的规则执行");
-                r.card.setAlpha(0.62f);
+            } else if (on && DailySchedule.nextOccurrence(this, r.item) <= 0) {
+                chip(r, "无匹配日期", R.drawable.bg_chip_off, 0xFFB45309);
             } else {
-                long next = DailySchedule.nextOccurrence(this, r.item);
-                if (next <= 0) {
-                    chip(r, "无匹配日期", R.drawable.bg_chip_off, 0xFFD97706);
-                    r.detail.setText("未来一年内没有匹配日期，点卡片改一下重复规则");
-                } else {
-                    chip(r, "等待中", R.drawable.bg_chip_wait, 0xFF047857);
-                    r.detail.setText("停留 " + stay + " 分钟 · " + human(next - now)
-                            + "后触发（" + DailySchedule.formatDay(next) + "）");
-                }
-                r.card.setAlpha(1f);
+                r.chip.setVisibility(View.GONE);
             }
         }
     }
 
     private void chip(TaskRow r, String text, int bgRes, int color) {
+        r.chip.setVisibility(View.VISIBLE);
         if (!text.contentEquals(r.chip.getText())) {
             r.chip.setText(text);
         }
@@ -631,7 +621,7 @@ public class MainActivity extends Activity {
         Switch swSkip = content.findViewById(R.id.sw_skip_holiday);
         Switch swMakeup = content.findViewById(R.id.sw_include_makeup);
         TextView tvPreview = content.findViewById(R.id.tv_rule_preview);
-        TextView tvHolidayHint = content.findViewById(R.id.tv_holiday_hint);
+        TextView stayValue = content.findViewById(R.id.tv_stay_value);
         ToggleButton[] dayBtns = {
                 content.findViewById(R.id.tg_day_mon), content.findViewById(R.id.tg_day_tue),
                 content.findViewById(R.id.tg_day_wed), content.findViewById(R.id.tg_day_thu),
@@ -678,6 +668,20 @@ public class MainActivity extends Activity {
         npStay.setValue(clamp(stay, 1, 120));
         swEnabled.setChecked(on);
 
+        // 停留时长只在展开时显示滚轮，收起不改变当前选择。
+        stayValue.setText(npStay.getValue() + " 分钟");
+        npStay.setOnValueChangedListener((picker, oldValue, newValue) -> stayValue.setText(newValue + " 分钟"));
+        content.findViewById(R.id.btn_toggle_stay).setOnClickListener(v -> {
+            boolean showing = npStay.getVisibility() == View.VISIBLE;
+            npStay.clearFocus();
+            npStay.setVisibility(showing ? View.GONE : View.VISIBLE);
+            content.findViewById(R.id.tv_stay_arrow).setRotation(showing ? 0f : 90f);
+            stayValue.setText(npStay.getValue() + " 分钟");
+            if (!showing) {
+                npStay.post(() -> ((ScrollView) content).smoothScrollTo(0, npStay.getBottom()));
+            }
+        });
+
         final boolean[] updating = {false};
         updating[0] = true;
         applyRep(dayBtns, initRep);
@@ -695,6 +699,8 @@ public class MainActivity extends Activity {
                     npHour.getValue(), npMinute.getValue());
         };
 
+        npHour.setOnValueChangedListener((picker, oldValue, newValue) -> refreshPreview.run());
+        npMinute.setOnValueChangedListener((picker, oldValue, newValue) -> refreshPreview.run());
         for (ToggleButton b : dayBtns) {
             b.setOnCheckedChangeListener((button, checked) -> refreshPreview.run());
         }
@@ -725,30 +731,35 @@ public class MainActivity extends Activity {
         highlightPreset(presetChips, detectPreset(initRep, initSkip, initMakeup));
         updateDialogPreview(tvPreview, initRep, initSkip, initMakeup,
                 npHour.getValue(), npMinute.getValue());
-        tvHolidayHint.setText("节假日判定只读本地数据，断网也能正常排程。\n"
-                + HolidaySync.dataStatus(this));
 
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
-                .setTitle(existing == null ? "添加每日任务" : "编辑每日任务")
-                .setView(content)
-                .setPositiveButton("保存", null)
-                .setNegativeButton("取消", null);
+        // 在编辑页顶部完成保存和取消，删除入口仅对已有任务显示。
+        AlertDialog dlg = new AlertDialog.Builder(this).setView(content).create();
+        TextView title = content.findViewById(R.id.tv_editor_title);
+        title.setText(existing == null ? "添加任务" : "编辑任务");
+        content.findViewById(R.id.btn_cancel_task).setOnClickListener(v -> dlg.dismiss());
         if (existing != null) {
-            b.setNeutralButton("删除", (d, w) -> deleteDaily(existing.optLong("id")));
+            View delete = content.findViewById(R.id.btn_delete_task);
+            delete.setVisibility(View.VISIBLE);
+            delete.setOnClickListener(v -> {
+                deleteDaily(existing.optLong("id"));
+                dlg.dismiss();
+            });
         }
-        AlertDialog dlg = b.create();
-        dlg.setOnShowListener(x -> dlg.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    int rep = readRep(dayBtns);
-                    if (rep == 0) {
-                        toast("至少选择一天，否则这个任务永远不会触发");
-                        return;
-                    }
-                    saveDaily(existing, npHour.getValue(), npMinute.getValue(),
-                            npStay.getValue(), swEnabled.isChecked(), rep,
-                            swSkip.isChecked(), swMakeup.isChecked());
-                    dlg.dismiss();
-                }));
+        content.findViewById(R.id.btn_save_task).setOnClickListener(v -> {
+            // 先提交滚轮输入框中尚在编辑的数字，再读取实际选值。
+            npHour.clearFocus();
+            npMinute.clearFocus();
+            npStay.clearFocus();
+            int rep = readRep(dayBtns);
+            if (rep == 0) {
+                toast("请至少选择一天");
+                return;
+            }
+            saveDaily(existing, npHour.getValue(), npMinute.getValue(),
+                    npStay.getValue(), swEnabled.isChecked(), rep,
+                    swSkip.isChecked(), swMakeup.isChecked());
+            dlg.dismiss();
+        });
         dlg.show();
     }
 
@@ -788,16 +799,13 @@ public class MainActivity extends Activity {
     }
 
     private void updateDialogPreview(TextView tv, int rep, boolean skip, boolean makeup, int h, int m) {
-        String rule = DailySchedule.ruleSummary(rep, skip, makeup);
         if (rep == 0) {
-            tv.setText("还没有选任何一天，无法保存");
+            tv.setText("请至少选择一天");
             return;
         }
         long next = DailySchedule.nextOccurrenceFrom(this, rep, skip, makeup, h, m,
                 System.currentTimeMillis());
-        tv.setText(rule + (next > 0
-                ? " · 下次 " + DailySchedule.formatDay(next)
-                : " · 未来一年内没有匹配日期"));
+        tv.setText(next > 0 ? "下次执行  " + DailySchedule.formatDay(next) : "未来一年内没有匹配日期");
     }
 
     private int clamp(int v, int min, int max) {
@@ -926,18 +934,14 @@ public class MainActivity extends Activity {
             return;
         }
         String pkg = Config.targetPackage(this);
-        String act = Config.targetActivity(this);
-        String label;
         try {
             ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
-            label = String.valueOf(getPackageManager().getApplicationLabel(ai));
+            tvAppName.setText(getPackageManager().getApplicationLabel(ai));
+            ivAppIcon.setImageDrawable(getPackageManager().getApplicationIcon(ai));
         } catch (Exception e) {
-            label = pkg;
+            tvAppName.setText("请重新选择应用");
+            ivAppIcon.setImageDrawable(getPackageManager().getDefaultActivityIcon());
         }
-        tvAppName.setText(label);
-        tvAppSub.setText(act == null || act.trim().isEmpty()
-                ? pkg + " · 桌面入口"
-                : pkg + "\n" + act);
     }
 
     private void pickApp() {
@@ -1211,6 +1215,23 @@ public class MainActivity extends Activity {
             setPermState(permRows.get(6), fullScreen);
         }
 
+        // 收起时概括已检测的系统权限。厂商跳转许可仍需用户在实际跳转时核对。
+        boolean xiaomi = "Xiaomi".equalsIgnoreCase(Build.MANUFACTURER)
+                || "Redmi".equalsIgnoreCase(Build.BRAND) || "POCO".equalsIgnoreCase(Build.BRAND);
+        boolean popupBlocked = xiaomi && MiuiCompat.isBgPopupBlocked(this);
+        boolean lockBlocked = xiaomi && MiuiCompat.isShowOnLockBlocked(this);
+        findViewById(R.id.tv_miui_hint).setVisibility(xiaomi ? View.VISIBLE : View.GONE);
+        if (!exact || !overlay || !a11y || !battery || !notif || !fullScreen || popupBlocked || lockBlocked) {
+            tvPermissionSummary.setText("待授权");
+            tvPermissionSummary.setTextColor(0xFFB45309);
+        } else if (secure) {
+            tvPermissionSummary.setText("有安全锁");
+            tvPermissionSummary.setTextColor(0xFFB45309);
+        } else {
+            tvPermissionSummary.setText("已开启");
+            tvPermissionSummary.setTextColor(getColor(R.color.ok));
+        }
+
         // 系统可能先回调通知结果，也可能先恢复首页。两个条件都满足时才打开下一页。
         if (nextPermission < 0 || !activityResumed || waitingForNotification) {
             return;
@@ -1249,10 +1270,6 @@ public class MainActivity extends Activity {
         }
 
         // 小米的私有开关只能识别部分明确拒绝的情况。查询不到时保留手动核对提示。
-        boolean xiaomi = "Xiaomi".equalsIgnoreCase(Build.MANUFACTURER)
-                || "Redmi".equalsIgnoreCase(Build.BRAND) || "POCO".equalsIgnoreCase(Build.BRAND);
-        boolean popupBlocked = xiaomi && MiuiCompat.isBgPopupBlocked(this);
-        boolean lockBlocked = xiaomi && MiuiCompat.isShowOnLockBlocked(this);
         if (nextPermission <= 6 && (popupBlocked || lockBlocked)) {
             nextPermission = 7;
             if (MiuiCompat.openPermissionEditor(this)) {
@@ -1276,7 +1293,7 @@ public class MainActivity extends Activity {
                 previewMessage = "如果「" + tvAppName.getText() + "」已直接打开或你已选「始终允许打开」，点「确定」记住此目标。"
                         + "如果取消了跳转或只选了「打开」，请点「暂不记住」。";
             } else if (pkg.isEmpty() || getPackageName().equals(pkg)) {
-                previewMessage = "尚未选择外部应用。请先在「要打开的应用」中更换目标，再点「一键申请全部权限」。";
+                previewMessage = "请先在首页点「更换」选择外部应用，再点「一键申请全部权限」。";
             } else if (nextPermission < 7 && getSharedPreferences(Config.PREFS, MODE_PRIVATE).getBoolean(previewKey, false)) {
                 previewMessage = "已跳过你确认过的「" + tvAppName.getText() + "」。如需重试，请点「目标应用跳转」。";
             } else if (WakeupService.isRunning()) {
@@ -1340,7 +1357,7 @@ public class MainActivity extends Activity {
         String message = "可检测的权限均已开启。";
         if (!missing.isEmpty()) {
             message = "尚未确认开启的权限\n" + android.text.TextUtils.join("、", missing)
-                    + "\n\n可在「权限状态」中逐项设置。";
+                    + "\n\n可在「权限管理」中逐项设置。";
         }
         if (xiaomi) {
             message += "\n\n请在小米权限管理中核对自启动、后台弹出界面、锁屏显示，并在系统设置中搜索「链式启动管理」允许本应用。";
