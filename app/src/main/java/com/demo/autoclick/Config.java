@@ -13,6 +13,7 @@ public final class Config {
     public static final String K_TARGET_PKG = "target_pkg";
     public static final String K_TARGET_ACT = "target_act";
     public static final String K_STEPS = "steps";
+    public static final String K_FEISHU_ATTENDANCE = "feishu_attendance";
     public static final String K_FEISHU_SWITCH = "feishu_switch";
     public static final String K_FEISHU_ACCOUNT = "feishu_account";
     public static final String K_LAST_TRIGGER = "last_trigger_at";
@@ -65,6 +66,14 @@ public final class Config {
 
     public static void setStepsJson(Context c, String json) {
         sp(c).edit().putString(K_STEPS, json).apply();
+    }
+
+    public static boolean feishuAttendanceEnabled(Context c) {
+        return sp(c).getBoolean(K_FEISHU_ATTENDANCE, false);
+    }
+
+    public static void setFeishuAttendance(Context c, boolean enabled) {
+        sp(c).edit().putBoolean(K_FEISHU_ATTENDANCE, enabled).apply();
     }
 
     public static boolean feishuSwitchEnabled(Context c) {

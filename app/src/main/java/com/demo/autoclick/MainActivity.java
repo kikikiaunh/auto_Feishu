@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     private EditText etX;
     private EditText etY;
     private EditText etWait;
+    private Switch swFeishuAttendance;
     private Switch swFeishuSwitch;
     private EditText etFeishuAccount;
     private Spinner spStepType;
@@ -133,6 +134,7 @@ public class MainActivity extends Activity {
         etX = findViewById(R.id.et_x);
         etY = findViewById(R.id.et_y);
         etWait = findViewById(R.id.et_wait);
+        swFeishuAttendance = findViewById(R.id.sw_feishu_attendance);
         swFeishuSwitch = findViewById(R.id.sw_feishu_switch);
         etFeishuAccount = findViewById(R.id.et_feishu_account);
         spStepType = findViewById(R.id.sp_step_type);
@@ -158,6 +160,7 @@ public class MainActivity extends Activity {
     }
 
     private void loadConfig() {
+        swFeishuAttendance.setChecked(Config.feishuAttendanceEnabled(this));
         swFeishuSwitch.setChecked(Config.feishuSwitchEnabled(this));
         etFeishuAccount.setText(Config.feishuAccount(this));
         findViewById(R.id.ll_feishu_account).setVisibility(swFeishuSwitch.isChecked() ? View.VISIBLE : View.GONE);
@@ -174,6 +177,7 @@ public class MainActivity extends Activity {
             }
         });
         findViewById(R.id.btn_pick).setOnClickListener(v -> pickApp());
+        swFeishuAttendance.setOnCheckedChangeListener((button, checked) -> Config.setFeishuAttendance(this, checked));
         // 关闭立即生效并保留上次保存的名称，开启时等用户保存，防止输入过程中误用空名称。
         swFeishuSwitch.setOnCheckedChangeListener((button, checked) -> {
             findViewById(R.id.ll_feishu_account).setVisibility(checked ? View.VISIBLE : View.GONE);
@@ -910,7 +914,7 @@ public class MainActivity extends Activity {
         JSONArray arr = Config.steps(this);
         StringBuilder sb = new StringBuilder();
         if (arr.length() == 0) {
-            sb.append("（还没有动作，不会自动点击）");
+            sb.append("（未设置自定义点击动作）");
         }
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);

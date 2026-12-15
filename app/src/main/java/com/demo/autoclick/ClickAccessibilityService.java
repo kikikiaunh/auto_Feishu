@@ -36,10 +36,12 @@ public class ClickAccessibilityService extends AccessibilityService {
 
     // 每次任务最多选一次身份。第一轮和第二轮共用同一份动作，第二轮结束后不再进入侧栏。
     private enum FeishuPhase {
-        OFF, READY, CLOSE_BEFORE_FIRST, FIRST, OPEN_LIST, SELECT, TAPPING_ACCOUNT, WAIT_AFTER_TAP, VERIFY, READ_BACK, CLOSE_BEFORE_SECOND, SECOND
+        OFF, READY, CLOSE_BEFORE_FIRST, FIRST, RETURN_TO_WORKPLACE, OPEN_LIST, SELECT, TAPPING_ACCOUNT, WAIT_AFTER_TAP, VERIFY, READ_BACK, CLOSE_BEFORE_SECOND, SECOND
     }
 
     private FeishuPhase feishuPhase = FeishuPhase.OFF;
+    private boolean openAttendance;
+    private AppNavigator navigation;
     private long firstRoundStartMs;
     private boolean addedViewFlag;
     private String targetAccount;
@@ -86,7 +88,7 @@ public class ClickAccessibilityService extends AccessibilityService {
         if (pkg != null && sPkg != null && sPkg.contentEquals(pkg)) {
             if (!sStarted) {
                 startSequence();
-            } else if (feishuPhase != FeishuPhase.OFF && feishuPhase != FeishuPhase.FIRST && feishuPhase != FeishuPhase.SECOND) {
+            } else if (navigation != null || (feishuPhase != FeishuPhase.OFF && feishuPhase != FeishuPhase.FIRST && feishuPhase != FeishuPhase.SECOND)) {
                 // 窗口通知可能连续到达，每次只根据最新的前台节点推进，不重复发送上一步操作。
                 h.removeCallbacks(feishuUpdate);
                 h.post(feishuUpdate);
@@ -149,6 +151,8 @@ public class ClickAccessibilityService extends AccessibilityService {
         if (svc != null) {
             svc.h.removeCallbacksAndMessages(null);
             svc.feishuPhase = FeishuPhase.OFF;
+            svc.navigation = null;
+            svc.openAttendance = false;
             svc.targetAccount = null;
             svc.originalAccount = null;
             svc.originalProfile = null;
@@ -180,16 +184,19 @@ public class ClickAccessibilityService extends AccessibilityService {
             sSteps = null;
             return;
         }
-        // 只对已开启设置的飞书任务读取名称，其他应用继续使用原有单轮流程。
-        if ("com.ss.android.lark".equals(pkg) && Config.feishuSwitchEnabled(svc)) {
-            // 侧栏选中标记是没有文本和点击动作的装饰视图，需让系统一并返回这类节点。
+        // 两个开关按任务开始时的值生效。未启用切换时 targetAccount 为 null，空字符串表示切换到下一个身份。
+        svc.openAttendance = FeishuAttendance.PACKAGE.equals(pkg) && Config.feishuAttendanceEnabled(svc);
+        if (FeishuAttendance.PACKAGE.equals(pkg) && Config.feishuSwitchEnabled(svc)) {
+            svc.targetAccount = Config.feishuAccount(svc);
+        }
+        if (svc.openAttendance || svc.targetAccount != null) {
+            // 工作台容器和侧栏选中标记都可能没有文本和点击动作，任务结束时恢复原选项。
             AccessibilityServiceInfo info = svc.getServiceInfo();
             if (info != null && (info.flags & AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS) == 0) {
                 info.flags |= AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
                 svc.addedViewFlag = true;
                 svc.setServiceInfo(info);
             }
-            svc.targetAccount = Config.feishuAccount(svc);
             svc.feishuPhase = FeishuPhase.READY;
         }
         // 兜底：有些应用/系统不抛 windowState 事件，主动查一次当前窗口
@@ -204,7 +211,7 @@ public class ClickAccessibilityService extends AccessibilityService {
             return;
         }
         if (sStarted) {
-            if (feishuPhase == FeishuPhase.READY) {
+            if (feishuPhase == FeishuPhase.READY || navigation != null) {
                 advanceFeishu();
             }
             return;
@@ -222,6 +229,8 @@ public class ClickAccessibilityService extends AccessibilityService {
         }
         if (!sStarted) {
             LogBuffer.i("STAGE=CLICK_FAILED reason=TARGET_WINDOW_NOT_SEEN within=20s pkg=" + sPkg);
+        } else if (navigation != null || (openAttendance && feishuPhase == FeishuPhase.READY)) {
+            LogBuffer.i("STAGE=FEISHU_ATTENDANCE_STOP reason=TIMEOUT phase=" + feishuPhase);
         } else {
             LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=TIMEOUT phase=" + feishuPhase);
         }
@@ -242,8 +251,50 @@ public class ClickAccessibilityService extends AccessibilityService {
         executeStep(0);
     }
 
-    /** 只在飞书前台窗口处理侧栏。页面尚未就绪时等下一次窗口通知，超时后结束本轮。 */
+    /** 先确认本轮目标页面，再开始计算停留时间并执行自定义动作。 */
+    private void startRound(AccessibilityNodeInfo root) {
+        h.removeCallbacks(deadline);
+        feishuPhase = feishuPhase == FeishuPhase.CLOSE_BEFORE_SECOND ? FeishuPhase.SECOND : FeishuPhase.FIRST;
+        LogBuffer.i("STAGE=FEISHU_ROUND phase=" + feishuPhase);
+        if (openAttendance) {
+            navigation = FeishuAttendance.open();
+            h.postDelayed(deadline, 20000);
+            advanceNavigation(root);
+            return;
+        }
+        executeStep(0);
+    }
+
+    private void advanceNavigation(AccessibilityNodeInfo root) {
+        AppNavigator.Result result = navigation.advance(root);
+        if (result == AppNavigator.Result.WAITING) {
+            return;
+        }
+        if (result == AppNavigator.Result.REJECTED) {
+            LogBuffer.i("STAGE=FEISHU_ATTENDANCE_STOP reason=CLICK_REJECTED phase=" + feishuPhase);
+            cancelJob();
+            return;
+        }
+        navigation = null;
+        h.removeCallbacks(deadline);
+        if (feishuPhase == FeishuPhase.RETURN_TO_WORKPLACE) {
+            // 关闭假勤后重新读前台窗口。工作台和头像均已确认才允许进入原账号切换流程。
+            LogBuffer.i("STAGE=FEISHU_WORKPLACE_CONFIRMED");
+            feishuPhase = FeishuPhase.OPEN_LIST;
+            h.postDelayed(deadline, 20000);
+            advanceFeishu();
+            return;
+        }
+        LogBuffer.i("STAGE=FEISHU_ATTENDANCE_OPENED phase=" + feishuPhase);
+        executeStep(0);
+    }
+
+    /** 导航期间由当前路径独占窗口事件，防止侧栏和工作台同时响应同一事件。 */
     private void advanceFeishu() {
+        if (navigation != null) {
+            advanceNavigation(getRootInActiveWindow());
+            return;
+        }
         if (sSteps == null || feishuPhase == FeishuPhase.OFF || feishuPhase == FeishuPhase.FIRST || feishuPhase == FeishuPhase.SECOND) {
             return;
         }
@@ -252,7 +303,7 @@ public class ClickAccessibilityService extends AccessibilityService {
             return;
         }
         AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null || !sPkg.contentEquals(root.getPackageName())) {
+        if (root == null || root.getPackageName() == null || !sPkg.contentEquals(root.getPackageName())) {
             return;
         }
         String prefix = sPkg + ":id/";
@@ -266,15 +317,19 @@ public class ClickAccessibilityService extends AccessibilityService {
         }
 
         if (!listVisible) {
+            // 首轮从底栏进入，也可能直接恢复上次熄屏时的假勤页面。两者都不依赖首页头像。
+            if (openAttendance && feishuPhase == FeishuPhase.READY) {
+                if (FeishuAttendance.canStart(root)) {
+                    startRound(root);
+                }
+                return;
+            }
             if (avatars.size() != 1 || !avatars.get(0).isVisibleToUser()) {
                 return;
             }
             if (feishuPhase == FeishuPhase.READY || feishuPhase == FeishuPhase.CLOSE_BEFORE_FIRST || feishuPhase == FeishuPhase.CLOSE_BEFORE_SECOND) {
                 // 侧栏消失且首页头像可见后才能点击，避免把配置的坐标点在侧栏上。
-                h.removeCallbacks(deadline);
-                feishuPhase = feishuPhase == FeishuPhase.CLOSE_BEFORE_SECOND ? FeishuPhase.SECOND : FeishuPhase.FIRST;
-                LogBuffer.i("STAGE=FEISHU_ROUND phase=" + feishuPhase);
-                executeStep(0);
+                startRound(root);
                 return;
             }
             if (feishuPhase == FeishuPhase.OPEN_LIST || feishuPhase == FeishuPhase.VERIFY) {
@@ -306,7 +361,7 @@ public class ClickAccessibilityService extends AccessibilityService {
         if (listBounds.isEmpty() || panelBounds.isEmpty() || listBounds.left != 0 || panelBounds.left < listBounds.right) {
             return;
         }
-        if (feishuPhase == FeishuPhase.READY && sSteps.length() == 0) {
+        if (feishuPhase == FeishuPhase.READY && sSteps.length() == 0 && !openAttendance) {
             // 已在侧栏且没有动作时也从第一轮开始计时，不重复收起和打开侧栏。
             h.removeCallbacks(deadline);
             feishuPhase = FeishuPhase.FIRST;
@@ -449,15 +504,24 @@ public class ClickAccessibilityService extends AccessibilityService {
         if (steps == null) {
             return;
         }
-        // 从识别到飞书首页并开始第一轮时计时，启动应用的耗时不计入停留时间。
+        // 开启假勤后从确认假勤页面开始计时，否则沿用原有的首页计时。
         if (index == 0 && feishuPhase == FeishuPhase.FIRST) {
             firstRoundStartMs = SystemClock.uptimeMillis();
         }
         if (index >= steps.length()) {
-            if (feishuPhase == FeishuPhase.FIRST) {
+            if (feishuPhase == FeishuPhase.FIRST && targetAccount != null) {
                 // 第一轮动作计入 5 秒。到期前保持 FIRST，避免窗口事件提前切换；已满 5 秒则立即排入执行。
                 // 与其他动作共用同一 Handler，任务终止时由 cancelJob 移除尚未执行的切换。
                 h.postAtTime(() -> {
+                    if (openAttendance) {
+                        // 即使自定义动作为空，也要让首个账号的假勤页面保留至少 5 秒。
+                        feishuPhase = FeishuPhase.RETURN_TO_WORKPLACE;
+                        navigation = FeishuAttendance.close();
+                        LogBuffer.i("STAGE=FEISHU_ATTENDANCE_RETURN elapsedMs=" + (SystemClock.uptimeMillis() - firstRoundStartMs));
+                        h.postDelayed(deadline, 20000);
+                        advanceFeishu();
+                        return;
+                    }
                     feishuPhase = FeishuPhase.OPEN_LIST;
                     LogBuffer.i("STAGE=FEISHU_SWITCH_START elapsedMs=" + (SystemClock.uptimeMillis() - firstRoundStartMs));
                     // 进入切换流程后才开始原有的 20 秒超时计时。
