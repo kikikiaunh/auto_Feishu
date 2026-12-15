@@ -1,9 +1,9 @@
 -- Merging decision tree log ---
 manifest
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:2:1-128:12
-INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml:2:1-128:12
-INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml:2:1-128:12
-INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml:2:1-128:12
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:2:1-106:12
+INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml:2:1-106:12
+INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml:2:1-106:12
+INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml:2:1-106:12
 	package
 		INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml
 	android:versionName
@@ -13,228 +13,184 @@ INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml:2:1-128:12
 	xmlns:android
 		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:2:11-69
 uses-permission#android.permission.SCHEDULE_EXACT_ALARM
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:6:5-79
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:5:5-79
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:6:22-76
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:5:22-76
 uses-permission#android.permission.WAKE_LOCK
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:7:5-68
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:6:5-68
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:7:22-65
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:6:22-65
 uses-permission#android.permission.FOREGROUND_SERVICE
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:8:5-77
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:7:5-77
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:8:22-74
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:7:22-74
 uses-permission#android.permission.FOREGROUND_SERVICE_SPECIAL_USE
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:9:5-89
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:8:5-89
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:9:22-86
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:8:22-86
 uses-permission#android.permission.SYSTEM_ALERT_WINDOW
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:11:5-78
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:10:5-78
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:11:22-75
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:10:22-75
 uses-permission#android.permission.POST_NOTIFICATIONS
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:12:5-77
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:11:5-77
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:12:22-74
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:11:22-74
 uses-permission#android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:13:5-95
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:12:5-95
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:13:22-92
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:12:22-92
 uses-permission#android.permission.DISABLE_KEYGUARD
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:14:5-75
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:13:5-75
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:14:22-72
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:13:22-72
 uses-permission#android.permission.USE_FULL_SCREEN_INTENT
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:17:5-81
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:16:5-81
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:17:22-78
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:16:22-78
 uses-permission#android.permission.RECEIVE_BOOT_COMPLETED
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:19:5-81
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:18:5-81
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:19:22-78
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:18:22-78
 uses-permission#android.permission.INTERNET
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:21:5-67
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:20:5-67
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:21:22-64
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:20:22-64
 uses-permission#android.permission.ACCESS_NETWORK_STATE
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:22:5-79
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:21:5-79
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:22:22-76
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:21:22-76
 queries
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:25:5-30:15
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:24:5-29:15
 intent#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:26:9-29:18
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:25:9-28:18
 action#android.intent.action.MAIN
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:27:13-65
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:26:13-65
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:27:21-62
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:26:21-62
 category#android.intent.category.LAUNCHER
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:28:13-73
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:27:13-73
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:28:23-70
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:27:23-70
 application
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:32:5-127:19
-INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml:32:5-127:19
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:31:5-105:19
+INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml:31:5-105:19
 	android:extractNativeLibs
 		INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml
 	android:supportsRtl
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:37:9-35
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:36:9-35
 	android:label
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:36:9-41
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:35:9-41
 	android:roundIcon
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:35:9-54
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:34:9-54
 	android:icon
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:34:9-43
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:33:9-43
 	android:allowBackup
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:33:9-36
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:32:9-36
 	android:theme
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:38:9-40
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:37:9-40
 activity#com.demo.autoclick.MainActivity
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:40:9-49:20
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:39:9-48:20
 	android:screenOrientation
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:44:13-49
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:43:13-49
 	android:launchMode
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:43:13-43
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:42:13-43
 	android:exported
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:42:13-36
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:41:13-36
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:41:13-41
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:40:13-41
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:45:13-48:29
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:44:13-47:29
 activity#com.demo.autoclick.LaunchActivity
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:53:9-60:56
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:52:9-59:56
 	android:turnScreenOn
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:59:13-40
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:58:13-40
 	android:excludeFromRecents
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:56:13-46
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:55:13-46
 	android:showWhenLocked
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:58:13-42
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:57:13-42
 	android:launchMode
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:57:13-44
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:56:13-44
 	android:exported
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:55:13-37
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:54:13-37
 	android:theme
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:60:13-53
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:59:13-53
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:54:13-43
-activity#com.demo.autoclick.TargetActivity
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:63:9-66:52
-	android:label
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:66:13-49
-	android:exported
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:65:13-36
-	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:64:13-43
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:53:13-43
 receiver#com.demo.autoclick.AlarmReceiver
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:68:9-70:40
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:61:9-63:40
 	android:exported
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:70:13-37
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:63:13-37
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:69:13-42
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:62:13-42
 receiver#com.demo.autoclick.BootReceiver
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:73:9-83:20
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:66:9-76:20
 	android:exported
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:75:13-36
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:68:13-36
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:74:13-41
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:67:13-41
 intent-filter#action:name:android.intent.action.BOOT_COMPLETED+action:name:android.intent.action.MY_PACKAGE_REPLACED+action:name:android.intent.action.TIMEZONE_CHANGED+action:name:android.intent.action.TIME_SET
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:76:13-82:29
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:69:13-75:29
 action#android.intent.action.BOOT_COMPLETED
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:77:17-79
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:70:17-79
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:77:25-76
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:70:25-76
 action#android.intent.action.MY_PACKAGE_REPLACED
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:78:17-84
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:71:17-84
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:78:25-81
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:71:25-81
 action#android.intent.action.TIME_SET
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:80:17-73
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:73:17-73
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:80:25-70
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:73:25-70
 action#android.intent.action.TIMEZONE_CHANGED
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:81:17-81
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:74:17-81
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:81:25-78
-receiver#com.demo.autoclick.TestTriggerReceiver
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:86:9-98:20
-	android:exported
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:88:13-36
-	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:87:13-48
-intent-filter#action:name:com.demo.autoclick.TEST_DAILY_ADD+action:name:com.demo.autoclick.TEST_DAILY_APPLY+action:name:com.demo.autoclick.TEST_DAILY_FIRE+action:name:com.demo.autoclick.TEST_HOLIDAY_SYNC+action:name:com.demo.autoclick.TEST_RULE_EVAL+action:name:com.demo.autoclick.TEST_RUN_NOW+action:name:com.demo.autoclick.TEST_SCHEDULE
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:89:13-97:29
-action#com.demo.autoclick.TEST_SCHEDULE
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:90:17-75
-	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:90:25-72
-action#com.demo.autoclick.TEST_RUN_NOW
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:91:17-74
-	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:91:25-71
-action#com.demo.autoclick.TEST_DAILY_APPLY
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:92:17-78
-	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:92:25-75
-action#com.demo.autoclick.TEST_RULE_EVAL
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:93:17-76
-	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:93:25-73
-action#com.demo.autoclick.TEST_HOLIDAY_SYNC
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:94:17-79
-	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:94:25-76
-action#com.demo.autoclick.TEST_DAILY_ADD
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:95:17-76
-	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:95:25-73
-action#com.demo.autoclick.TEST_DAILY_FIRE
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:96:17-77
-	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:96:25-74
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:74:25-78
 service#com.demo.autoclick.WakeupService
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:100:9-107:19
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:78:9-85:19
 	android:exported
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:102:13-37
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:80:13-37
 	android:foregroundServiceType
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:103:13-55
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:81:13-55
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:101:13-42
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:79:13-42
 property
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:104:13-106:68
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:82:13-84:67
 	android:value
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:106:17-65
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:84:17-64
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:105:17-76
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:83:17-76
 service#com.demo.autoclick.HolidayJobService
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:110:9-113:72
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:88:9-91:72
 	android:exported
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:112:13-37
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:90:13-37
 	android:permission
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:113:13-69
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:91:13-69
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:111:13-46
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:89:13-46
 service#com.demo.autoclick.ClickAccessibilityService
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:115:9-126:19
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:93:9-104:19
 	android:label
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:118:13-47
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:96:13-47
 	android:exported
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:117:13-36
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:95:13-36
 	android:permission
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:119:13-79
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:97:13-79
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:116:13-54
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:94:13-54
 intent-filter#action:name:android.accessibilityservice.AccessibilityService
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:120:13-122:29
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:98:13-100:29
 action#android.accessibilityservice.AccessibilityService
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:121:17-92
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:99:17-92
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:121:25-89
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:99:25-89
 meta-data#android.accessibilityservice
-ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:123:13-125:64
+ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:101:13-103:64
 	android:resource
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:125:17-61
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:103:17-61
 	android:name
-		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:124:17-60
+		ADDED from D:\code\autoclick\app\src\main\AndroidManifest.xml:102:17-60
 uses-sdk
 INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from D:\code\autoclick\app\src\main\AndroidManifest.xml

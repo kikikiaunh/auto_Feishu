@@ -8,10 +8,7 @@
         android:minSdkVersion="24"
         android:targetSdkVersion="34" />
 
-    <!--
-         精确闹钟：Android 12+ 需要用户在系统设置里授予（本 Demo 不申请 USE_EXACT_ALARM，
-         以便真实演示"权限未授予"的失败路径与授权入口）
-    -->
+    <!-- Android 12 起按系统授权安排每日精确闹钟。 -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -75,12 +72,6 @@
             android:theme="@style/Theme.Transparent"
             android:turnScreenOn="true" />
 
-        <!-- 无障碍点击的验证靶子：被点击后会记录并显示命中次数 -->
-        <activity
-            android:name="com.demo.autoclick.TargetActivity"
-            android:exported="true"
-            android:label="@string/target_title" />
-
         <receiver
             android:name="com.demo.autoclick.AlarmReceiver"
             android:exported="false" />
@@ -98,28 +89,13 @@
             </intent-filter>
         </receiver>
 
-        <!-- 仅供真机验证用 adb 广播触发，正式产品应删除 -->
-        <receiver
-            android:name="com.demo.autoclick.TestTriggerReceiver"
-            android:exported="true" >
-            <intent-filter>
-                <action android:name="com.demo.autoclick.TEST_SCHEDULE" />
-                <action android:name="com.demo.autoclick.TEST_RUN_NOW" />
-                <action android:name="com.demo.autoclick.TEST_DAILY_APPLY" />
-                <action android:name="com.demo.autoclick.TEST_RULE_EVAL" />
-                <action android:name="com.demo.autoclick.TEST_HOLIDAY_SYNC" />
-                <action android:name="com.demo.autoclick.TEST_DAILY_ADD" />
-                <action android:name="com.demo.autoclick.TEST_DAILY_FIRE" />
-            </intent-filter>
-        </receiver>
-
         <service
             android:name="com.demo.autoclick.WakeupService"
             android:exported="false"
             android:foregroundServiceType="specialUse" >
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="user scheduled alarm wakeup demo" />
+                android:value="user scheduled daily app launch" />
         </service>
 
         <!-- 节假日数据同步任务（JobScheduler，约束 NETWORK_TYPE_ANY） -->

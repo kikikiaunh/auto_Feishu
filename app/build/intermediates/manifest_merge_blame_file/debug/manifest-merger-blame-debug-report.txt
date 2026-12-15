@@ -8,252 +8,206 @@
 8        android:minSdkVersion="24"
 9        android:targetSdkVersion="34" />
 10
-11    <!--
-12         精确闹钟：Android 12+ 需要用户在系统设置里授予（本 Demo 不申请 USE_EXACT_ALARM，
-13         以便真实演示"权限未授予"的失败路径与授权入口）
-14    -->
-15    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-15-->D:\code\autoclick\app\src\main\AndroidManifest.xml:6:5-79
-15-->D:\code\autoclick\app\src\main\AndroidManifest.xml:6:22-76
-16    <uses-permission android:name="android.permission.WAKE_LOCK" />
-16-->D:\code\autoclick\app\src\main\AndroidManifest.xml:7:5-68
-16-->D:\code\autoclick\app\src\main\AndroidManifest.xml:7:22-65
-17    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-17-->D:\code\autoclick\app\src\main\AndroidManifest.xml:8:5-77
-17-->D:\code\autoclick\app\src\main\AndroidManifest.xml:8:22-74
-18    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-18-->D:\code\autoclick\app\src\main\AndroidManifest.xml:9:5-89
-18-->D:\code\autoclick\app\src\main\AndroidManifest.xml:9:22-86
-19    <!-- 悬浮窗：Android 10+ 后台启动 Activity 的关键豁免路径 -->
-20    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-20-->D:\code\autoclick\app\src\main\AndroidManifest.xml:11:5-78
-20-->D:\code\autoclick\app\src\main\AndroidManifest.xml:11:22-75
-21    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-21-->D:\code\autoclick\app\src\main\AndroidManifest.xml:12:5-77
-21-->D:\code\autoclick\app\src\main\AndroidManifest.xml:12:22-74
-22    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-22-->D:\code\autoclick\app\src\main\AndroidManifest.xml:13:5-95
-22-->D:\code\autoclick\app\src\main\AndroidManifest.xml:13:22-92
-23    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
-23-->D:\code\autoclick\app\src\main\AndroidManifest.xml:14:5-75
-23-->D:\code\autoclick\app\src\main\AndroidManifest.xml:14:22-72
-24    <!--
-25         全屏 Intent：闹钟类应用被允许直接在中介页上屏（锁屏上也能显示），
-26         比"后台 startActivity + 悬浮窗豁免"更可靠，不依赖厂商自家的后台弹窗开关
-27    -->
-28    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-28-->D:\code\autoclick\app\src\main\AndroidManifest.xml:17:5-81
-28-->D:\code\autoclick\app\src\main\AndroidManifest.xml:17:22-78
-29    <!-- 重启后重排每日定时（AlarmManager 的闹钟在重启后会被清空） -->
-30    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-30-->D:\code\autoclick\app\src\main\AndroidManifest.xml:19:5-81
-30-->D:\code\autoclick\app\src\main\AndroidManifest.xml:19:22-78
-31    <!-- 节假日数据同步：只在有网时更新本地缓存；任务排程本身不联网 -->
-32    <uses-permission android:name="android.permission.INTERNET" />
-32-->D:\code\autoclick\app\src\main\AndroidManifest.xml:21:5-67
-32-->D:\code\autoclick\app\src\main\AndroidManifest.xml:21:22-64
-33    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-33-->D:\code\autoclick\app\src\main\AndroidManifest.xml:22:5-79
-33-->D:\code\autoclick\app\src\main\AndroidManifest.xml:22:22-76
-34
-35    <!-- targetSdk 30+ 需要声明才能枚举已安装的桌面应用（用于"选择目标应用"） -->
-36    <queries>
-36-->D:\code\autoclick\app\src\main\AndroidManifest.xml:25:5-30:15
-37        <intent>
-37-->D:\code\autoclick\app\src\main\AndroidManifest.xml:26:9-29:18
-38            <action android:name="android.intent.action.MAIN" />
-38-->D:\code\autoclick\app\src\main\AndroidManifest.xml:27:13-65
-38-->D:\code\autoclick\app\src\main\AndroidManifest.xml:27:21-62
-39
-40            <category android:name="android.intent.category.LAUNCHER" />
-40-->D:\code\autoclick\app\src\main\AndroidManifest.xml:28:13-73
-40-->D:\code\autoclick\app\src\main\AndroidManifest.xml:28:23-70
-41        </intent>
-42    </queries>
-43
-44    <application
-44-->D:\code\autoclick\app\src\main\AndroidManifest.xml:32:5-127:19
-45        android:allowBackup="false"
-45-->D:\code\autoclick\app\src\main\AndroidManifest.xml:33:9-36
-46        android:debuggable="true"
-47        android:extractNativeLibs="false"
-48        android:icon="@mipmap/ic_launcher"
-48-->D:\code\autoclick\app\src\main\AndroidManifest.xml:34:9-43
-49        android:label="@string/app_name"
-49-->D:\code\autoclick\app\src\main\AndroidManifest.xml:36:9-41
-50        android:roundIcon="@mipmap/ic_launcher_round"
-50-->D:\code\autoclick\app\src\main\AndroidManifest.xml:35:9-54
-51        android:supportsRtl="true"
-51-->D:\code\autoclick\app\src\main\AndroidManifest.xml:37:9-35
-52        android:theme="@style/AppTheme" >
-52-->D:\code\autoclick\app\src\main\AndroidManifest.xml:38:9-40
-53        <activity
-53-->D:\code\autoclick\app\src\main\AndroidManifest.xml:40:9-49:20
-54            android:name="com.demo.autoclick.MainActivity"
-54-->D:\code\autoclick\app\src\main\AndroidManifest.xml:41:13-41
-55            android:exported="true"
-55-->D:\code\autoclick\app\src\main\AndroidManifest.xml:42:13-36
-56            android:launchMode="singleTop"
-56-->D:\code\autoclick\app\src\main\AndroidManifest.xml:43:13-43
-57            android:screenOrientation="portrait" >
-57-->D:\code\autoclick\app\src\main\AndroidManifest.xml:44:13-49
-58            <intent-filter>
-58-->D:\code\autoclick\app\src\main\AndroidManifest.xml:45:13-48:29
-59                <action android:name="android.intent.action.MAIN" />
-59-->D:\code\autoclick\app\src\main\AndroidManifest.xml:27:13-65
-59-->D:\code\autoclick\app\src\main\AndroidManifest.xml:27:21-62
-60
-61                <category android:name="android.intent.category.LAUNCHER" />
-61-->D:\code\autoclick\app\src\main\AndroidManifest.xml:28:13-73
-61-->D:\code\autoclick\app\src\main\AndroidManifest.xml:28:23-70
-62            </intent-filter>
-63        </activity>
-64
-65        <!--
-66             被闹钟从后台拉起的"亮屏中介"页面：极简、透明、不驻留最近任务。
-67             singleTask：全屏 Intent 与 Service 直启可能同时到达，避免创建两个实例重复执行点击
-68        -->
-69        <activity
-69-->D:\code\autoclick\app\src\main\AndroidManifest.xml:53:9-60:56
-70            android:name="com.demo.autoclick.LaunchActivity"
-70-->D:\code\autoclick\app\src\main\AndroidManifest.xml:54:13-43
-71            android:excludeFromRecents="true"
-71-->D:\code\autoclick\app\src\main\AndroidManifest.xml:56:13-46
-72            android:exported="false"
-72-->D:\code\autoclick\app\src\main\AndroidManifest.xml:55:13-37
-73            android:launchMode="singleTask"
-73-->D:\code\autoclick\app\src\main\AndroidManifest.xml:57:13-44
-74            android:showWhenLocked="true"
-74-->D:\code\autoclick\app\src\main\AndroidManifest.xml:58:13-42
-75            android:theme="@style/Theme.Transparent"
-75-->D:\code\autoclick\app\src\main\AndroidManifest.xml:60:13-53
-76            android:turnScreenOn="true" />
-76-->D:\code\autoclick\app\src\main\AndroidManifest.xml:59:13-40
-77
-78        <!-- 无障碍点击的验证靶子：被点击后会记录并显示命中次数 -->
-79        <activity
-79-->D:\code\autoclick\app\src\main\AndroidManifest.xml:63:9-66:52
-80            android:name="com.demo.autoclick.TargetActivity"
-80-->D:\code\autoclick\app\src\main\AndroidManifest.xml:64:13-43
-81            android:exported="true"
-81-->D:\code\autoclick\app\src\main\AndroidManifest.xml:65:13-36
-82            android:label="@string/target_title" />
-82-->D:\code\autoclick\app\src\main\AndroidManifest.xml:66:13-49
-83
-84        <receiver
-84-->D:\code\autoclick\app\src\main\AndroidManifest.xml:68:9-70:40
-85            android:name="com.demo.autoclick.AlarmReceiver"
-85-->D:\code\autoclick\app\src\main\AndroidManifest.xml:69:13-42
-86            android:exported="false" />
-86-->D:\code\autoclick\app\src\main\AndroidManifest.xml:70:13-37
-87
-88        <!-- 重启 / 覆盖安装后重排每日定时；MIUI 上还需允许「自启动」才能收到开机广播 -->
-89        <receiver
-89-->D:\code\autoclick\app\src\main\AndroidManifest.xml:73:9-83:20
-90            android:name="com.demo.autoclick.BootReceiver"
-90-->D:\code\autoclick\app\src\main\AndroidManifest.xml:74:13-41
-91            android:exported="true" >
-91-->D:\code\autoclick\app\src\main\AndroidManifest.xml:75:13-36
-92            <intent-filter>
-92-->D:\code\autoclick\app\src\main\AndroidManifest.xml:76:13-82:29
-93                <action android:name="android.intent.action.BOOT_COMPLETED" />
-93-->D:\code\autoclick\app\src\main\AndroidManifest.xml:77:17-79
-93-->D:\code\autoclick\app\src\main\AndroidManifest.xml:77:25-76
-94                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-94-->D:\code\autoclick\app\src\main\AndroidManifest.xml:78:17-84
-94-->D:\code\autoclick\app\src\main\AndroidManifest.xml:78:25-81
-95                <!-- 改时间/换时区后按新的本地钟点重排，避免 08:00 变成别的时刻 -->
-96                <action android:name="android.intent.action.TIME_SET" />
-96-->D:\code\autoclick\app\src\main\AndroidManifest.xml:80:17-73
-96-->D:\code\autoclick\app\src\main\AndroidManifest.xml:80:25-70
-97                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-97-->D:\code\autoclick\app\src\main\AndroidManifest.xml:81:17-81
-97-->D:\code\autoclick\app\src\main\AndroidManifest.xml:81:25-78
-98            </intent-filter>
-99        </receiver>
+11    <!-- Android 12 起按系统授权安排每日精确闹钟。 -->
+12    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+12-->D:\code\autoclick\app\src\main\AndroidManifest.xml:5:5-79
+12-->D:\code\autoclick\app\src\main\AndroidManifest.xml:5:22-76
+13    <uses-permission android:name="android.permission.WAKE_LOCK" />
+13-->D:\code\autoclick\app\src\main\AndroidManifest.xml:6:5-68
+13-->D:\code\autoclick\app\src\main\AndroidManifest.xml:6:22-65
+14    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+14-->D:\code\autoclick\app\src\main\AndroidManifest.xml:7:5-77
+14-->D:\code\autoclick\app\src\main\AndroidManifest.xml:7:22-74
+15    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+15-->D:\code\autoclick\app\src\main\AndroidManifest.xml:8:5-89
+15-->D:\code\autoclick\app\src\main\AndroidManifest.xml:8:22-86
+16    <!-- 悬浮窗：Android 10+ 后台启动 Activity 的关键豁免路径 -->
+17    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+17-->D:\code\autoclick\app\src\main\AndroidManifest.xml:10:5-78
+17-->D:\code\autoclick\app\src\main\AndroidManifest.xml:10:22-75
+18    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+18-->D:\code\autoclick\app\src\main\AndroidManifest.xml:11:5-77
+18-->D:\code\autoclick\app\src\main\AndroidManifest.xml:11:22-74
+19    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+19-->D:\code\autoclick\app\src\main\AndroidManifest.xml:12:5-95
+19-->D:\code\autoclick\app\src\main\AndroidManifest.xml:12:22-92
+20    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
+20-->D:\code\autoclick\app\src\main\AndroidManifest.xml:13:5-75
+20-->D:\code\autoclick\app\src\main\AndroidManifest.xml:13:22-72
+21    <!--
+22         全屏 Intent：闹钟类应用被允许直接在中介页上屏（锁屏上也能显示），
+23         比"后台 startActivity + 悬浮窗豁免"更可靠，不依赖厂商自家的后台弹窗开关
+24    -->
+25    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+25-->D:\code\autoclick\app\src\main\AndroidManifest.xml:16:5-81
+25-->D:\code\autoclick\app\src\main\AndroidManifest.xml:16:22-78
+26    <!-- 重启后重排每日定时（AlarmManager 的闹钟在重启后会被清空） -->
+27    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+27-->D:\code\autoclick\app\src\main\AndroidManifest.xml:18:5-81
+27-->D:\code\autoclick\app\src\main\AndroidManifest.xml:18:22-78
+28    <!-- 节假日数据同步：只在有网时更新本地缓存；任务排程本身不联网 -->
+29    <uses-permission android:name="android.permission.INTERNET" />
+29-->D:\code\autoclick\app\src\main\AndroidManifest.xml:20:5-67
+29-->D:\code\autoclick\app\src\main\AndroidManifest.xml:20:22-64
+30    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+30-->D:\code\autoclick\app\src\main\AndroidManifest.xml:21:5-79
+30-->D:\code\autoclick\app\src\main\AndroidManifest.xml:21:22-76
+31
+32    <!-- targetSdk 30+ 需要声明才能枚举已安装的桌面应用（用于"选择目标应用"） -->
+33    <queries>
+33-->D:\code\autoclick\app\src\main\AndroidManifest.xml:24:5-29:15
+34        <intent>
+34-->D:\code\autoclick\app\src\main\AndroidManifest.xml:25:9-28:18
+35            <action android:name="android.intent.action.MAIN" />
+35-->D:\code\autoclick\app\src\main\AndroidManifest.xml:26:13-65
+35-->D:\code\autoclick\app\src\main\AndroidManifest.xml:26:21-62
+36
+37            <category android:name="android.intent.category.LAUNCHER" />
+37-->D:\code\autoclick\app\src\main\AndroidManifest.xml:27:13-73
+37-->D:\code\autoclick\app\src\main\AndroidManifest.xml:27:23-70
+38        </intent>
+39    </queries>
+40
+41    <application
+41-->D:\code\autoclick\app\src\main\AndroidManifest.xml:31:5-105:19
+42        android:allowBackup="false"
+42-->D:\code\autoclick\app\src\main\AndroidManifest.xml:32:9-36
+43        android:debuggable="true"
+44        android:extractNativeLibs="false"
+45        android:icon="@mipmap/ic_launcher"
+45-->D:\code\autoclick\app\src\main\AndroidManifest.xml:33:9-43
+46        android:label="@string/app_name"
+46-->D:\code\autoclick\app\src\main\AndroidManifest.xml:35:9-41
+47        android:roundIcon="@mipmap/ic_launcher_round"
+47-->D:\code\autoclick\app\src\main\AndroidManifest.xml:34:9-54
+48        android:supportsRtl="true"
+48-->D:\code\autoclick\app\src\main\AndroidManifest.xml:36:9-35
+49        android:theme="@style/AppTheme" >
+49-->D:\code\autoclick\app\src\main\AndroidManifest.xml:37:9-40
+50        <activity
+50-->D:\code\autoclick\app\src\main\AndroidManifest.xml:39:9-48:20
+51            android:name="com.demo.autoclick.MainActivity"
+51-->D:\code\autoclick\app\src\main\AndroidManifest.xml:40:13-41
+52            android:exported="true"
+52-->D:\code\autoclick\app\src\main\AndroidManifest.xml:41:13-36
+53            android:launchMode="singleTop"
+53-->D:\code\autoclick\app\src\main\AndroidManifest.xml:42:13-43
+54            android:screenOrientation="portrait" >
+54-->D:\code\autoclick\app\src\main\AndroidManifest.xml:43:13-49
+55            <intent-filter>
+55-->D:\code\autoclick\app\src\main\AndroidManifest.xml:44:13-47:29
+56                <action android:name="android.intent.action.MAIN" />
+56-->D:\code\autoclick\app\src\main\AndroidManifest.xml:26:13-65
+56-->D:\code\autoclick\app\src\main\AndroidManifest.xml:26:21-62
+57
+58                <category android:name="android.intent.category.LAUNCHER" />
+58-->D:\code\autoclick\app\src\main\AndroidManifest.xml:27:13-73
+58-->D:\code\autoclick\app\src\main\AndroidManifest.xml:27:23-70
+59            </intent-filter>
+60        </activity>
+61
+62        <!--
+63             被闹钟从后台拉起的"亮屏中介"页面：极简、透明、不驻留最近任务。
+64             singleTask：全屏 Intent 与 Service 直启可能同时到达，避免创建两个实例重复执行点击
+65        -->
+66        <activity
+66-->D:\code\autoclick\app\src\main\AndroidManifest.xml:52:9-59:56
+67            android:name="com.demo.autoclick.LaunchActivity"
+67-->D:\code\autoclick\app\src\main\AndroidManifest.xml:53:13-43
+68            android:excludeFromRecents="true"
+68-->D:\code\autoclick\app\src\main\AndroidManifest.xml:55:13-46
+69            android:exported="false"
+69-->D:\code\autoclick\app\src\main\AndroidManifest.xml:54:13-37
+70            android:launchMode="singleTask"
+70-->D:\code\autoclick\app\src\main\AndroidManifest.xml:56:13-44
+71            android:showWhenLocked="true"
+71-->D:\code\autoclick\app\src\main\AndroidManifest.xml:57:13-42
+72            android:theme="@style/Theme.Transparent"
+72-->D:\code\autoclick\app\src\main\AndroidManifest.xml:59:13-53
+73            android:turnScreenOn="true" />
+73-->D:\code\autoclick\app\src\main\AndroidManifest.xml:58:13-40
+74
+75        <receiver
+75-->D:\code\autoclick\app\src\main\AndroidManifest.xml:61:9-63:40
+76            android:name="com.demo.autoclick.AlarmReceiver"
+76-->D:\code\autoclick\app\src\main\AndroidManifest.xml:62:13-42
+77            android:exported="false" />
+77-->D:\code\autoclick\app\src\main\AndroidManifest.xml:63:13-37
+78
+79        <!-- 重启 / 覆盖安装后重排每日定时；MIUI 上还需允许「自启动」才能收到开机广播 -->
+80        <receiver
+80-->D:\code\autoclick\app\src\main\AndroidManifest.xml:66:9-76:20
+81            android:name="com.demo.autoclick.BootReceiver"
+81-->D:\code\autoclick\app\src\main\AndroidManifest.xml:67:13-41
+82            android:exported="true" >
+82-->D:\code\autoclick\app\src\main\AndroidManifest.xml:68:13-36
+83            <intent-filter>
+83-->D:\code\autoclick\app\src\main\AndroidManifest.xml:69:13-75:29
+84                <action android:name="android.intent.action.BOOT_COMPLETED" />
+84-->D:\code\autoclick\app\src\main\AndroidManifest.xml:70:17-79
+84-->D:\code\autoclick\app\src\main\AndroidManifest.xml:70:25-76
+85                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+85-->D:\code\autoclick\app\src\main\AndroidManifest.xml:71:17-84
+85-->D:\code\autoclick\app\src\main\AndroidManifest.xml:71:25-81
+86                <!-- 改时间/换时区后按新的本地钟点重排，避免 08:00 变成别的时刻 -->
+87                <action android:name="android.intent.action.TIME_SET" />
+87-->D:\code\autoclick\app\src\main\AndroidManifest.xml:73:17-73
+87-->D:\code\autoclick\app\src\main\AndroidManifest.xml:73:25-70
+88                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+88-->D:\code\autoclick\app\src\main\AndroidManifest.xml:74:17-81
+88-->D:\code\autoclick\app\src\main\AndroidManifest.xml:74:25-78
+89            </intent-filter>
+90        </receiver>
+91
+92        <service
+92-->D:\code\autoclick\app\src\main\AndroidManifest.xml:78:9-85:19
+93            android:name="com.demo.autoclick.WakeupService"
+93-->D:\code\autoclick\app\src\main\AndroidManifest.xml:79:13-42
+94            android:exported="false"
+94-->D:\code\autoclick\app\src\main\AndroidManifest.xml:80:13-37
+95            android:foregroundServiceType="specialUse" >
+95-->D:\code\autoclick\app\src\main\AndroidManifest.xml:81:13-55
+96            <property
+96-->D:\code\autoclick\app\src\main\AndroidManifest.xml:82:13-84:67
+97                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+97-->D:\code\autoclick\app\src\main\AndroidManifest.xml:83:17-76
+98                android:value="user scheduled daily app launch" />
+98-->D:\code\autoclick\app\src\main\AndroidManifest.xml:84:17-64
+99        </service>
 100
-101        <!-- 仅供真机验证用 adb 广播触发，正式产品应删除 -->
-102        <receiver
-102-->D:\code\autoclick\app\src\main\AndroidManifest.xml:86:9-98:20
-103            android:name="com.demo.autoclick.TestTriggerReceiver"
-103-->D:\code\autoclick\app\src\main\AndroidManifest.xml:87:13-48
-104            android:exported="true" >
-104-->D:\code\autoclick\app\src\main\AndroidManifest.xml:88:13-36
-105            <intent-filter>
-105-->D:\code\autoclick\app\src\main\AndroidManifest.xml:89:13-97:29
-106                <action android:name="com.demo.autoclick.TEST_SCHEDULE" />
-106-->D:\code\autoclick\app\src\main\AndroidManifest.xml:90:17-75
-106-->D:\code\autoclick\app\src\main\AndroidManifest.xml:90:25-72
-107                <action android:name="com.demo.autoclick.TEST_RUN_NOW" />
-107-->D:\code\autoclick\app\src\main\AndroidManifest.xml:91:17-74
-107-->D:\code\autoclick\app\src\main\AndroidManifest.xml:91:25-71
-108                <action android:name="com.demo.autoclick.TEST_DAILY_APPLY" />
-108-->D:\code\autoclick\app\src\main\AndroidManifest.xml:92:17-78
-108-->D:\code\autoclick\app\src\main\AndroidManifest.xml:92:25-75
-109                <action android:name="com.demo.autoclick.TEST_RULE_EVAL" />
-109-->D:\code\autoclick\app\src\main\AndroidManifest.xml:93:17-76
-109-->D:\code\autoclick\app\src\main\AndroidManifest.xml:93:25-73
-110                <action android:name="com.demo.autoclick.TEST_HOLIDAY_SYNC" />
-110-->D:\code\autoclick\app\src\main\AndroidManifest.xml:94:17-79
-110-->D:\code\autoclick\app\src\main\AndroidManifest.xml:94:25-76
-111                <action android:name="com.demo.autoclick.TEST_DAILY_ADD" />
-111-->D:\code\autoclick\app\src\main\AndroidManifest.xml:95:17-76
-111-->D:\code\autoclick\app\src\main\AndroidManifest.xml:95:25-73
-112                <action android:name="com.demo.autoclick.TEST_DAILY_FIRE" />
-112-->D:\code\autoclick\app\src\main\AndroidManifest.xml:96:17-77
-112-->D:\code\autoclick\app\src\main\AndroidManifest.xml:96:25-74
+101        <!-- 节假日数据同步任务（JobScheduler，约束 NETWORK_TYPE_ANY） -->
+102        <service
+102-->D:\code\autoclick\app\src\main\AndroidManifest.xml:88:9-91:72
+103            android:name="com.demo.autoclick.HolidayJobService"
+103-->D:\code\autoclick\app\src\main\AndroidManifest.xml:89:13-46
+104            android:exported="false"
+104-->D:\code\autoclick\app\src\main\AndroidManifest.xml:90:13-37
+105            android:permission="android.permission.BIND_JOB_SERVICE" />
+105-->D:\code\autoclick\app\src\main\AndroidManifest.xml:91:13-69
+106        <service
+106-->D:\code\autoclick\app\src\main\AndroidManifest.xml:93:9-104:19
+107            android:name="com.demo.autoclick.ClickAccessibilityService"
+107-->D:\code\autoclick\app\src\main\AndroidManifest.xml:94:13-54
+108            android:exported="true"
+108-->D:\code\autoclick\app\src\main\AndroidManifest.xml:95:13-36
+109            android:label="@string/a11y_label"
+109-->D:\code\autoclick\app\src\main\AndroidManifest.xml:96:13-47
+110            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
+110-->D:\code\autoclick\app\src\main\AndroidManifest.xml:97:13-79
+111            <intent-filter>
+111-->D:\code\autoclick\app\src\main\AndroidManifest.xml:98:13-100:29
+112                <action android:name="android.accessibilityservice.AccessibilityService" />
+112-->D:\code\autoclick\app\src\main\AndroidManifest.xml:99:17-92
+112-->D:\code\autoclick\app\src\main\AndroidManifest.xml:99:25-89
 113            </intent-filter>
-114        </receiver>
-115
-116        <service
-116-->D:\code\autoclick\app\src\main\AndroidManifest.xml:100:9-107:19
-117            android:name="com.demo.autoclick.WakeupService"
-117-->D:\code\autoclick\app\src\main\AndroidManifest.xml:101:13-42
-118            android:exported="false"
-118-->D:\code\autoclick\app\src\main\AndroidManifest.xml:102:13-37
-119            android:foregroundServiceType="specialUse" >
-119-->D:\code\autoclick\app\src\main\AndroidManifest.xml:103:13-55
-120            <property
-120-->D:\code\autoclick\app\src\main\AndroidManifest.xml:104:13-106:68
-121                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-121-->D:\code\autoclick\app\src\main\AndroidManifest.xml:105:17-76
-122                android:value="user scheduled alarm wakeup demo" />
-122-->D:\code\autoclick\app\src\main\AndroidManifest.xml:106:17-65
-123        </service>
-124
-125        <!-- 节假日数据同步任务（JobScheduler，约束 NETWORK_TYPE_ANY） -->
-126        <service
-126-->D:\code\autoclick\app\src\main\AndroidManifest.xml:110:9-113:72
-127            android:name="com.demo.autoclick.HolidayJobService"
-127-->D:\code\autoclick\app\src\main\AndroidManifest.xml:111:13-46
-128            android:exported="false"
-128-->D:\code\autoclick\app\src\main\AndroidManifest.xml:112:13-37
-129            android:permission="android.permission.BIND_JOB_SERVICE" />
-129-->D:\code\autoclick\app\src\main\AndroidManifest.xml:113:13-69
-130        <service
-130-->D:\code\autoclick\app\src\main\AndroidManifest.xml:115:9-126:19
-131            android:name="com.demo.autoclick.ClickAccessibilityService"
-131-->D:\code\autoclick\app\src\main\AndroidManifest.xml:116:13-54
-132            android:exported="true"
-132-->D:\code\autoclick\app\src\main\AndroidManifest.xml:117:13-36
-133            android:label="@string/a11y_label"
-133-->D:\code\autoclick\app\src\main\AndroidManifest.xml:118:13-47
-134            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
-134-->D:\code\autoclick\app\src\main\AndroidManifest.xml:119:13-79
-135            <intent-filter>
-135-->D:\code\autoclick\app\src\main\AndroidManifest.xml:120:13-122:29
-136                <action android:name="android.accessibilityservice.AccessibilityService" />
-136-->D:\code\autoclick\app\src\main\AndroidManifest.xml:121:17-92
-136-->D:\code\autoclick\app\src\main\AndroidManifest.xml:121:25-89
-137            </intent-filter>
-138
-139            <meta-data
-139-->D:\code\autoclick\app\src\main\AndroidManifest.xml:123:13-125:64
-140                android:name="android.accessibilityservice"
-140-->D:\code\autoclick\app\src\main\AndroidManifest.xml:124:17-60
-141                android:resource="@xml/accessibility_config" />
-141-->D:\code\autoclick\app\src\main\AndroidManifest.xml:125:17-61
-142        </service>
-143    </application>
-144
-145</manifest>
+114
+115            <meta-data
+115-->D:\code\autoclick\app\src\main\AndroidManifest.xml:101:13-103:64
+116                android:name="android.accessibilityservice"
+116-->D:\code\autoclick\app\src\main\AndroidManifest.xml:102:17-60
+117                android:resource="@xml/accessibility_config" />
+117-->D:\code\autoclick\app\src\main\AndroidManifest.xml:103:17-61
+118        </service>
+119    </application>
+120
+121</manifest>

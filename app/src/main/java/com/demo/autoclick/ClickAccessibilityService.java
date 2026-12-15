@@ -35,7 +35,7 @@ public class ClickAccessibilityService extends AccessibilityService {
 
     // 每次任务最多选一次身份。第一轮和第二轮共用同一份动作，第二轮结束后不再进入侧栏。
     private enum FeishuPhase {
-        OFF, READY, CLOSE_BEFORE_FIRST, FIRST, OPEN_LIST, SELECT, VERIFY, READ_BACK, CLOSE_BEFORE_SECOND, SECOND
+        OFF, READY, CLOSE_BEFORE_FIRST, FIRST, OPEN_LIST, SELECT, TAPPING_ACCOUNT, VERIFY, READ_BACK, CLOSE_BEFORE_SECOND, SECOND
     }
 
     private FeishuPhase feishuPhase = FeishuPhase.OFF;
@@ -45,6 +45,7 @@ public class ClickAccessibilityService extends AccessibilityService {
     private String originalProfile;
     private int originalPosition;
     private int selectedPosition;
+    private String lastVerification;
     private final Runnable feishuUpdate = this::advanceFeishu;
     private final Runnable deadline = this::checkDeadline;
 
@@ -149,6 +150,7 @@ public class ClickAccessibilityService extends AccessibilityService {
             svc.targetAccount = null;
             svc.originalAccount = null;
             svc.originalProfile = null;
+            svc.lastVerification = null;
             // 只撤销本轮临时加入的视图标记，保留无障碍服务原有选项。
             if (svc.addedViewFlag) {
                 svc.addedViewFlag = false;
@@ -243,6 +245,10 @@ public class ClickAccessibilityService extends AccessibilityService {
         if (sSteps == null || feishuPhase == FeishuPhase.OFF || feishuPhase == FeishuPhase.FIRST || feishuPhase == FeishuPhase.SECOND) {
             return;
         }
+        // 按下和抬起之间也可能收到窗口事件，只有本轮手势完成回调可以开始核对身份。
+        if (feishuPhase == FeishuPhase.TAPPING_ACCOUNT) {
+            return;
+        }
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null || !sPkg.contentEquals(root.getPackageName())) {
             return;
@@ -276,6 +282,7 @@ public class ClickAccessibilityService extends AccessibilityService {
                     return;
                 }
                 feishuPhase = feishuPhase == FeishuPhase.OPEN_LIST ? FeishuPhase.SELECT : FeishuPhase.READ_BACK;
+                LogBuffer.i("STAGE=FEISHU_OPEN_DRAWER phase=" + feishuPhase);
                 if (!avatar.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
                     LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AVATAR_CLICK_REJECTED");
                     cancelJob();
@@ -372,27 +379,41 @@ public class ClickAccessibilityService extends AccessibilityService {
                 if (selectedName.isEmpty() || (!targetAccount.isEmpty() && !targetAccount.equals(selectedName))) {
                     return;
                 }
+                // 按当前可见账号行的屏幕中心触摸，避免列表动画或裁剪期间点到相邻身份。
+                Rect rowBounds = new Rect();
+                row.getBoundsInScreen(rowBounds);
+                if (rowBounds.isEmpty() || !listBounds.contains(rowBounds)) {
+                    return;
+                }
                 targetAccount = selectedName;
                 originalAccount = currentName;
                 originalProfile = profile;
                 originalPosition = current;
                 selectedPosition = candidate;
-                // 先切换阶段，防止点击引起的多次窗口事件再次选中其他身份。
-                feishuPhase = FeishuPhase.VERIFY;
-                if (!row.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-                    LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=ACCOUNT_CLICK_REJECTED");
-                    cancelJob();
-                }
+                // 日志行号从 1 开始，仅记录位置和是否同名，不记录账号及个人资料。
+                feishuPhase = FeishuPhase.TAPPING_ACCOUNT;
+                boolean sameName = currentName.equals(selectedName);
+                LogBuffer.i("STAGE=FEISHU_ACCOUNT_TAP fromRow=" + (current + 1) + " toRow=" + (candidate + 1)
+                        + " sameName=" + sameName + " bounds=" + rowBounds.toShortString());
+                dispatchTap(-1, rowBounds.centerX(), rowBounds.centerY());
                 return;
             }
 
             // 飞书可能把选中身份移到首位。同名且位置不变时，必须看到资料区的个人显示名变化。
-            if (!currentName.equals(targetAccount)) {
+            boolean targetMatches = currentName.equals(targetAccount);
+            boolean markerMoved = current != originalPosition && current == selectedPosition;
+            boolean profileAvailable = !originalProfile.isEmpty() && !profile.isEmpty();
+            boolean profileChanged = profileAvailable && !profile.equals(originalProfile);
+            String verification = "phase=" + feishuPhase + " currentRow=" + (current + 1) + " targetMatches=" + targetMatches
+                    + " markerMoved=" + markerMoved + " profileAvailable=" + profileAvailable + " profileChanged=" + profileChanged;
+            if (!verification.equals(lastVerification)) {
+                LogBuffer.i("STAGE=FEISHU_VERIFY " + verification);
+                lastVerification = verification;
+            }
+            if (!targetMatches) {
                 return;
             }
             if (currentName.equals(originalAccount)) {
-                boolean markerMoved = current != originalPosition && current == selectedPosition;
-                boolean profileChanged = !originalProfile.isEmpty() && !profile.isEmpty() && !profile.equals(originalProfile);
                 if (!markerMoved && !profileChanged) {
                     return;
                 }
@@ -542,8 +563,10 @@ public class ClickAccessibilityService extends AccessibilityService {
     }
 
     private void dispatchTap(int index, int x, int y) {
-        // 负索引只用于收起侧栏。旧任务的异步回调不得推进新任务。
+        // 负索引用于选择账号和收起侧栏，不占用用户点击序列的步骤。
         JSONArray job = sSteps;
+        // 窗口事件可能先于收起侧栏的手势回调到达，不能把旧阶段的回调当成选中账号。
+        FeishuPhase tapPhase = feishuPhase;
         Path path = new Path();
         path.moveTo(x, y);
         GestureDescription.Builder builder = new GestureDescription.Builder();
@@ -552,10 +575,15 @@ public class ClickAccessibilityService extends AccessibilityService {
             @Override
             public void onCompleted(GestureDescription gestureDescription) {
                 super.onCompleted(gestureDescription);
-                if (job != sSteps) {
+                if (job != sSteps || tapPhase != feishuPhase) {
                     return;
                 }
                 if (index < 0) {
+                    // 手势完成后立即读取当前窗口，仍需通过身份核对才能执行第二轮。
+                    if (feishuPhase == FeishuPhase.TAPPING_ACCOUNT) {
+                        feishuPhase = FeishuPhase.VERIFY;
+                        LogBuffer.i("STAGE=FEISHU_ACCOUNT_TAP_COMPLETED phase=" + feishuPhase);
+                    }
                     advanceFeishu();
                     return;
                 }
@@ -566,10 +594,10 @@ public class ClickAccessibilityService extends AccessibilityService {
             @Override
             public void onCancelled(GestureDescription gestureDescription) {
                 super.onCancelled(gestureDescription);
-                if (job != sSteps) {
+                if (job != sSteps || tapPhase != feishuPhase) {
                     return;
                 }
-                LogBuffer.i("STAGE=CLICK_CANCELLED idx=" + index);
+                LogBuffer.i("STAGE=CLICK_CANCELLED idx=" + index + " phase=" + feishuPhase);
                 if (index < 0) {
                     cancelJob();
                     return;
@@ -578,7 +606,7 @@ public class ClickAccessibilityService extends AccessibilityService {
             }
         }, h);
         if (!accepted) {
-            LogBuffer.i("STAGE=CLICK_DISPATCH_REJECTED idx=" + index);
+            LogBuffer.i("STAGE=CLICK_DISPATCH_REJECTED idx=" + index + " phase=" + feishuPhase);
             if (index < 0) {
                 cancelJob();
                 return;
