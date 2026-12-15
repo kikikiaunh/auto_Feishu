@@ -12,38 +12,33 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.accessibility.AccessibilityWindowInfo;
 
 import com.demo.autoclick.attendance.AttendanceTaskManager;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 import java.util.List;
 
 /**
- * 自动点击服务：监听目标应用的窗口事件，然后按配置的点击序列逐条执行。
- * 定位优先级：节点 id → 节点文本 → 固定坐标兜底；点击动作统一用 dispatchGesture() 真实注入触摸。
+ * 监听定时任务的目标窗口，按设置处理飞书假勤、身份切换以及到时熄屏。
  */
 public class ClickAccessibilityService extends AccessibilityService {
 
     public static volatile ClickAccessibilityService INSTANCE;
 
-    private static JSONArray sSteps;
+    // 同一个定时任务可以多次触发，每次执行使用独立标记，丢弃旧手势的异步回调。
+    private static Object sJobToken;
     private static String sPkg;
     private static boolean sStarted;
     private static boolean sFinished;
 
     private final Handler h = new Handler(Looper.getMainLooper());
 
-    // 每次任务最多选一次身份。第一轮和第二轮共用同一份动作，第二轮结束后不再进入侧栏。
+    // 每次任务最多切换一次身份，核实新身份并关闭侧栏后结束。
     private enum FeishuPhase {
         OFF, READY, CLOSE_BEFORE_FIRST, FIRST, RETURN_TO_WORKPLACE, OPEN_LIST, SELECT, TAPPING_ACCOUNT, WAIT_AFTER_TAP, VERIFY, READ_BACK, CLOSE_BEFORE_SECOND, SECOND
     }
 
     private FeishuPhase feishuPhase = FeishuPhase.OFF;
     private AttendanceTaskManager attendance;
-    private long firstRoundStartMs;
     private boolean addedViewFlag;
     private String targetAccount;
     private String originalAccount;
@@ -77,7 +72,7 @@ public class ClickAccessibilityService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (sSteps == null) {
+        if (sJobToken == null) {
             return;
         }
         int type = event.getEventType();
@@ -146,7 +141,7 @@ public class ClickAccessibilityService extends AccessibilityService {
 
     /** 取消本轮待处理的动作及侧栏事件，已发出的手势回调另按任务实例核对。 */
     public static void cancelJob() {
-        sSteps = null;
+        sJobToken = null;
         sPkg = null;
         sStarted = false;
         ClickAccessibilityService svc = INSTANCE;
@@ -170,21 +165,17 @@ public class ClickAccessibilityService extends AccessibilityService {
         }
     }
 
-    public static void beginJob(JSONArray steps, String pkg, long taskId) {
+    public static void beginJob(String pkg, long taskId) {
         cancelJob();
-        sSteps = steps;
-        sPkg = pkg;
-        sStarted = false;
         sFinished = false;
-        int n = steps == null ? 0 : steps.length();
-        LogBuffer.i("STAGE=CLICK_JOB_QUEUED pkg=" + pkg + " steps=" + n
-                + " a11yConnected=" + (INSTANCE != null));
         ClickAccessibilityService svc = INSTANCE;
         if (svc == null) {
-            LogBuffer.i("STAGE=CLICK_FAILED reason=ACCESSIBILITY_NOT_ENABLED");
-            sSteps = null;
+            LogBuffer.i("STAGE=JOB_FAILED reason=ACCESSIBILITY_NOT_ENABLED");
             return;
         }
+        sJobToken = new Object();
+        sPkg = pkg;
+        LogBuffer.i("STAGE=JOB_QUEUED pkg=" + pkg);
         // 两个开关按任务开始时的值生效。未启用切换时 targetAccount 为 null，空字符串表示切换到下一个身份。
         svc.attendance = AttendanceTaskManager.forTask(svc, pkg, taskId);
         if (AttendanceTaskManager.PACKAGE.equals(pkg) && Config.feishuSwitchEnabled(svc)) {
@@ -208,7 +199,7 @@ public class ClickAccessibilityService extends AccessibilityService {
     // ---------------- 内部流程 ----------------
 
     private void fallbackCheckWindow() {
-        if (sSteps == null) {
+        if (sJobToken == null) {
             return;
         }
         if (sStarted) {
@@ -225,11 +216,11 @@ public class ClickAccessibilityService extends AccessibilityService {
     }
 
     private void checkDeadline() {
-        if (sSteps == null) {
+        if (sJobToken == null) {
             return;
         }
         if (!sStarted) {
-            LogBuffer.i("STAGE=CLICK_FAILED reason=TARGET_WINDOW_NOT_SEEN within=20s pkg=" + sPkg);
+            LogBuffer.i("STAGE=JOB_FAILED reason=TARGET_WINDOW_NOT_SEEN within=20s pkg=" + sPkg);
         } else if (attendance != null && (attendance.isActive() || feishuPhase == FeishuPhase.READY)) {
             LogBuffer.i("STAGE=FEISHU_ATTENDANCE_STOP reason=TIMEOUT phase=" + feishuPhase);
         } else {
@@ -239,7 +230,7 @@ public class ClickAccessibilityService extends AccessibilityService {
     }
 
     private void startSequence() {
-        if (sSteps == null || sStarted) {
+        if (sJobToken == null || sStarted) {
             return;
         }
         sStarted = true;
@@ -249,22 +240,21 @@ public class ClickAccessibilityService extends AccessibilityService {
             return;
         }
         h.removeCallbacks(deadline);
-        executeStep(0);
+        finishRound();
     }
 
-    /** 先确认本轮目标页面，再开始计算停留时间并执行自定义动作。 */
+    /** 首页或假勤已就绪，只有当前账号可以进入考勤流程。 */
     private void startRound(AccessibilityNodeInfo root) {
         h.removeCallbacks(deadline);
         feishuPhase = feishuPhase == FeishuPhase.CLOSE_BEFORE_SECOND ? FeishuPhase.SECOND : FeishuPhase.FIRST;
         LogBuffer.i("STAGE=FEISHU_ROUND phase=" + feishuPhase);
-        // 切换后的第二轮只执行原有自定义动作，不再进入假勤或提交打卡。
         if (attendance != null && feishuPhase == FeishuPhase.FIRST) {
             attendance.open();
             h.postDelayed(deadline, 20000);
             advanceAttendance(root);
             return;
         }
-        executeStep(0);
+        finishRound();
     }
 
     private void advanceAttendance(AccessibilityNodeInfo root) {
@@ -287,7 +277,7 @@ public class ClickAccessibilityService extends AccessibilityService {
             return;
         }
         LogBuffer.i("STAGE=FEISHU_ATTENDANCE_COMPLETE phase=" + feishuPhase);
-        executeStep(0);
+        finishRound();
     }
 
     /** 导航期间由当前路径独占窗口事件，防止侧栏和工作台同时响应同一事件。 */
@@ -296,7 +286,7 @@ public class ClickAccessibilityService extends AccessibilityService {
             advanceAttendance(getRootInActiveWindow());
             return;
         }
-        if (sSteps == null || feishuPhase == FeishuPhase.OFF || feishuPhase == FeishuPhase.FIRST || feishuPhase == FeishuPhase.SECOND) {
+        if (sJobToken == null || feishuPhase == FeishuPhase.OFF || feishuPhase == FeishuPhase.FIRST || feishuPhase == FeishuPhase.SECOND) {
             return;
         }
         // 飞书切换身份期间会连续刷新窗口，不能由这些事件提前再次打开侧栏。
@@ -329,7 +319,7 @@ public class ClickAccessibilityService extends AccessibilityService {
                 return;
             }
             if (feishuPhase == FeishuPhase.READY || feishuPhase == FeishuPhase.CLOSE_BEFORE_FIRST || feishuPhase == FeishuPhase.CLOSE_BEFORE_SECOND) {
-                // 侧栏消失且首页头像可见后才能点击，避免把配置的坐标点在侧栏上。
+                // 侧栏消失且首页头像可见后，才确认已返回飞书首页。
                 startRound(root);
                 return;
             }
@@ -362,12 +352,9 @@ public class ClickAccessibilityService extends AccessibilityService {
         if (listBounds.isEmpty() || panelBounds.isEmpty() || listBounds.left != 0 || panelBounds.left < listBounds.right) {
             return;
         }
-        if (feishuPhase == FeishuPhase.READY && sSteps.length() == 0 && attendance == null) {
-            // 已在侧栏且没有动作时也从第一轮开始计时，不重复收起和打开侧栏。
-            h.removeCallbacks(deadline);
-            feishuPhase = FeishuPhase.FIRST;
-            LogBuffer.i("STAGE=FEISHU_ROUND phase=" + feishuPhase);
-            executeStep(0);
+        if (feishuPhase == FeishuPhase.READY && attendance == null) {
+            // 仅切换账号时可直接在已打开的侧栏中等待，避免反复收起和打开。
+            startRound(root);
             return;
         }
         if (feishuPhase != FeishuPhase.READY) {
@@ -457,7 +444,7 @@ public class ClickAccessibilityService extends AccessibilityService {
                 boolean sameName = currentName.equals(selectedName);
                 LogBuffer.i("STAGE=FEISHU_ACCOUNT_TAP fromRow=" + (current + 1) + " toRow=" + (candidate + 1)
                         + " sameName=" + sameName + " bounds=" + rowBounds.toShortString());
-                dispatchTap(-1, rowBounds.centerX(), rowBounds.centerY());
+                dispatchTap(rowBounds.centerX(), rowBounds.centerY());
                 return;
             }
 
@@ -497,154 +484,36 @@ public class ClickAccessibilityService extends AccessibilityService {
             return;
         }
         feishuPhase = feishuPhase == FeishuPhase.READY ? FeishuPhase.CLOSE_BEFORE_FIRST : FeishuPhase.CLOSE_BEFORE_SECOND;
-        dispatchTap(-1, x, y);
+        dispatchTap(x, y);
     }
 
-    private void executeStep(int index) {
-        JSONArray steps = sSteps;
-        if (steps == null) {
-            return;
-        }
-        // 考勤任务从确认指定班次记录后计时，普通切换仍从首页开始计时。
-        if (index == 0 && feishuPhase == FeishuPhase.FIRST) {
-            firstRoundStartMs = SystemClock.uptimeMillis();
-        }
-        if (index >= steps.length()) {
-            if (feishuPhase == FeishuPhase.FIRST && targetAccount != null) {
-                // 第一轮动作计入 5 秒。到期前保持 FIRST，避免窗口事件提前切换；已满 5 秒则立即排入执行。
-                // 与其他动作共用同一 Handler，任务终止时由 cancelJob 移除尚未执行的切换。
-                h.postAtTime(() -> {
-                    if (attendance != null) {
-                        // 即使自定义动作为空，也要让首个账号的假勤页面保留至少 5 秒。
-                        feishuPhase = FeishuPhase.RETURN_TO_WORKPLACE;
-                        attendance.close();
-                        LogBuffer.i("STAGE=FEISHU_ATTENDANCE_RETURN elapsedMs=" + (SystemClock.uptimeMillis() - firstRoundStartMs));
-                        h.postDelayed(deadline, 20000);
-                        advanceFeishu();
-                        return;
-                    }
-                    feishuPhase = FeishuPhase.OPEN_LIST;
-                    LogBuffer.i("STAGE=FEISHU_SWITCH_START elapsedMs=" + (SystemClock.uptimeMillis() - firstRoundStartMs));
-                    // 进入切换流程后才开始原有的 20 秒超时计时。
-                    h.postDelayed(deadline, 20000);
-                    advanceFeishu();
-                }, firstRoundStartMs + 5000L);
-                return;
-            }
-            LogBuffer.i("STAGE=CLICK_SEQUENCE_DONE total=" + steps.length());
+    /** 当前账号完成后按设置切换一次。普通任务以及切换完成的任务只等待原定熄屏时间。 */
+    private void finishRound() {
+        if (feishuPhase != FeishuPhase.FIRST || targetAccount == null) {
+            LogBuffer.i("STAGE=JOB_DONE");
             sFinished = true;
             cancelJob();
             return;
         }
-        JSONObject st = steps.optJSONObject(index);
-        if (st == null) {
-            executeStep(index + 1);
-            return;
-        }
-        int wait = st.optInt("wait", 1000);
-        h.postDelayed(() -> doStep(index, st), Math.max(0, wait));
+        // 从首页就绪或确认考勤记录起停留 5 秒，取消任务时由同一 Handler 清除回调。
+        long firstRoundStartMs = SystemClock.uptimeMillis();
+        h.postAtTime(() -> {
+            if (attendance != null) {
+                feishuPhase = FeishuPhase.RETURN_TO_WORKPLACE;
+                attendance.close();
+                LogBuffer.i("STAGE=FEISHU_ATTENDANCE_RETURN elapsedMs=" + (SystemClock.uptimeMillis() - firstRoundStartMs));
+            } else {
+                feishuPhase = FeishuPhase.OPEN_LIST;
+                LogBuffer.i("STAGE=FEISHU_SWITCH_START elapsedMs=" + (SystemClock.uptimeMillis() - firstRoundStartMs));
+            }
+            h.postDelayed(deadline, 20000);
+            advanceFeishu();
+        }, firstRoundStartMs + 5000L);
     }
 
-    private void doStep(int index, JSONObject st) {
-        String type = st.optString("type", "text");
-        String value = st.optString("value", "");
-        int fallbackX = st.optInt("x", -1);
-        int fallbackY = st.optInt("y", -1);
-
-        AccessibilityNodeInfo root;
-        if (feishuPhase != FeishuPhase.OFF) {
-            // 两轮动作都必须在飞书前台执行，登录、授权等其他应用窗口不能接收坐标点击。
-            root = getRootInActiveWindow();
-            if (root == null || !sPkg.contentEquals(root.getPackageName())) {
-                LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=FOREGROUND_CHANGED");
-                cancelJob();
-                return;
-            }
-        } else {
-            root = findTargetRoot();
-        }
-        AccessibilityNodeInfo node = null;
-        String how = type;
-
-        if ("text".equals(type) && root != null) {
-            // 注意：findAccessibilityNodeInfosByText 是"包含 + 忽略大小写"的模糊匹配，
-            // 直接使用会误命中包含目标文字的其他控件，
-            // 所以这里必须再做一次精确等值校验。
-            List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(value);
-            if (nodes != null) {
-                for (AccessibilityNodeInfo n : nodes) {
-                    if (!n.isVisibleToUser()) {
-                        continue;
-                    }
-                    CharSequence t = n.getText();
-                    if (t != null && t.toString().trim().equalsIgnoreCase(value.trim())) {
-                        node = n;
-                        break;
-                    }
-                }
-                if (node == null) {
-                    LogBuffer.i("STAGE=CLICK_TEXT_EXACT_MISS value=" + value
-                            + " fuzzyCandidates=" + nodes.size());
-                }
-            }
-        } else if ("id".equals(type) && root != null) {
-            try {
-                List<AccessibilityNodeInfo> nodes =
-                        root.findAccessibilityNodeInfosByViewId(sPkg + ":id/" + value);
-                if (nodes != null && !nodes.isEmpty()) {
-                    node = nodes.get(0);
-                }
-            } catch (Exception e) {
-                LogBuffer.e("STAGE=CLICK_ID_QUERY_ERR id=" + value, e);
-            }
-        }
-
-        int x;
-        int y;
-        String bounds = "";
-        if (node != null) {
-            Rect r = new Rect();
-            node.getBoundsInScreen(r);
-            x = r.centerX();
-            y = r.centerY();
-            bounds = " bounds=" + r.toShortString();
-            how = type + "_node";
-        } else if (fallbackX >= 0 && fallbackY >= 0) {
-            x = fallbackX;
-            y = fallbackY;
-            how = "coordinate_fallback";
-        } else {
-            LogBuffer.i("STAGE=CLICK_STEP_SKIP idx=" + index + " by=" + type
-                    + " value=" + value + " reason=node_not_found_and_no_fallback");
-            executeStep(index + 1);
-            return;
-        }
-
-        LogBuffer.i("STAGE=CLICK_STEP idx=" + index + " by=" + how
-                + " value=" + value + " at=(" + x + "," + y + ")" + bounds);
-        dispatchTap(index, x, y);
-    }
-
-    private AccessibilityNodeInfo findTargetRoot() {
-        try {
-            List<AccessibilityWindowInfo> windows = getWindows();
-            if (windows != null) {
-                for (AccessibilityWindowInfo w : windows) {
-                    AccessibilityNodeInfo r = w.getRoot();
-                    if (r != null && sPkg != null && sPkg.contentEquals(r.getPackageName())) {
-                        return r;
-                    }
-                }
-            }
-        } catch (Exception e) {
-            LogBuffer.e("STAGE=A11Y_GET_WINDOWS_ERR", e);
-        }
-        return getRootInActiveWindow();
-    }
-
-    private void dispatchTap(int index, int x, int y) {
-        // 负索引用于选择账号和收起侧栏，不占用用户点击序列的步骤。
-        JSONArray job = sSteps;
+    /** 仅用于选择身份和收起侧栏，触摸位置来自当前窗口的实际控件边界。 */
+    private void dispatchTap(int x, int y) {
+        Object job = sJobToken;
         // 窗口事件可能先于收起侧栏的手势回调到达，不能把旧阶段的回调当成选中账号。
         FeishuPhase tapPhase = feishuPhase;
         Path path = new Path();
@@ -655,54 +524,40 @@ public class ClickAccessibilityService extends AccessibilityService {
             @Override
             public void onCompleted(GestureDescription gestureDescription) {
                 super.onCompleted(gestureDescription);
-                if (job != sSteps || tapPhase != feishuPhase) {
+                if (job != sJobToken || tapPhase != feishuPhase) {
                     return;
                 }
-                if (index < 0) {
-                    if (feishuPhase == FeishuPhase.TAPPING_ACCOUNT) {
-                        // 从账号触摸完成起等待 5 秒，给飞书留出刷新首页的时间，不重置原有切换超时。
-                        long tapCompletedMs = SystemClock.uptimeMillis();
-                        feishuPhase = FeishuPhase.WAIT_AFTER_TAP;
-                        LogBuffer.i("STAGE=FEISHU_ACCOUNT_TAP_COMPLETED phase=" + feishuPhase);
-                        h.postAtTime(() -> {
-                            if (job != sSteps || feishuPhase != FeishuPhase.WAIT_AFTER_TAP) {
-                                return;
-                            }
-                            // 到期主动读取当前窗口，仍需核实身份变化才允许第二轮点击。
-                            feishuPhase = FeishuPhase.VERIFY;
-                            LogBuffer.i("STAGE=FEISHU_VERIFY_START elapsedMs=" + (SystemClock.uptimeMillis() - tapCompletedMs));
-                            advanceFeishu();
-                        }, tapCompletedMs + 5000L);
-                        return;
-                    }
+                if (feishuPhase != FeishuPhase.TAPPING_ACCOUNT) {
                     advanceFeishu();
                     return;
                 }
-                LogBuffer.i("STAGE=CLICK_OK idx=" + index + " at=(" + x + "," + y + ")");
-                executeStep(index + 1);
+                // 从账号触摸完成起等待 5 秒，给飞书留出刷新首页的时间，不重置原有切换超时。
+                long tapCompletedMs = SystemClock.uptimeMillis();
+                feishuPhase = FeishuPhase.WAIT_AFTER_TAP;
+                LogBuffer.i("STAGE=FEISHU_ACCOUNT_TAP_COMPLETED phase=" + feishuPhase);
+                h.postAtTime(() -> {
+                    if (job != sJobToken || feishuPhase != FeishuPhase.WAIT_AFTER_TAP) {
+                        return;
+                    }
+                    feishuPhase = FeishuPhase.VERIFY;
+                    LogBuffer.i("STAGE=FEISHU_VERIFY_START elapsedMs=" + (SystemClock.uptimeMillis() - tapCompletedMs));
+                    advanceFeishu();
+                }, tapCompletedMs + 5000L);
             }
 
             @Override
             public void onCancelled(GestureDescription gestureDescription) {
                 super.onCancelled(gestureDescription);
-                if (job != sSteps || tapPhase != feishuPhase) {
+                if (job != sJobToken || tapPhase != feishuPhase) {
                     return;
                 }
-                LogBuffer.i("STAGE=CLICK_CANCELLED idx=" + index + " phase=" + feishuPhase);
-                if (index < 0) {
-                    cancelJob();
-                    return;
-                }
-                executeStep(index + 1);
+                LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=GESTURE_CANCELLED phase=" + feishuPhase);
+                cancelJob();
             }
         }, h);
         if (!accepted) {
-            LogBuffer.i("STAGE=CLICK_DISPATCH_REJECTED idx=" + index + " phase=" + feishuPhase);
-            if (index < 0) {
-                cancelJob();
-                return;
-            }
-            executeStep(index + 1);
+            LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=GESTURE_REJECTED phase=" + feishuPhase);
+            cancelJob();
         }
     }
 }

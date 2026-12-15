@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">定时唤醒</string>
-    <string name="a11y_label">定时点击 · 无障碍服务</string>
-    <string name="a11y_desc">按你配置的定时任务读取目标应用的界面内容并执行点击，停留结束后退出并熄屏。</string>
+    <string name="a11y_label">定时唤醒 · 无障碍服务</string>
+    <string name="a11y_desc">按定时任务配置读取飞书界面，执行假勤打卡和账号切换，停留结束后退出并熄屏。</string>
 </resources>

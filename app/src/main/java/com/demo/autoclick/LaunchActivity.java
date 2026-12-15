@@ -20,7 +20,7 @@ import android.view.WindowManager;
 public class LaunchActivity extends Activity {
 
     private final Handler h = new Handler(Looper.getMainLooper());
-    /** 全屏 Intent 与 Service 直启可能同时到达，避免重复执行一次点击序列。 */
+    /** 全屏 Intent 与 Service 直启可能同时到达，避免重复启动同一次任务。 */
     private static volatile long lastTargetLaunchAt = 0L;
 
     @Override
@@ -80,7 +80,7 @@ public class LaunchActivity extends Activity {
 
         // 全屏通知和服务直启共用本进程的运行任务 ID。服务启动失败时由接收器在 Intent 中携带 ID。
         long taskId = getIntent().getLongExtra(WakeupService.EXTRA_DAILY_ID, WakeupService.RUNNING_TASK_ID);
-        ClickAccessibilityService.beginJob(Config.steps(this), pkg, taskId);
+        ClickAccessibilityService.beginJob(pkg, taskId);
         try {
             startActivity(intent);
             LogBuffer.i("STAGE=TARGET_LAUNCHED pkg=" + pkg + " act=" + act);

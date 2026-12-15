@@ -236,7 +236,7 @@ public final class DailySchedule {
         return null;
     }
 
-    /** 遍历启用项全部排一次（开机、改配置、手动重排时调用）。 */
+    /** 开机、覆盖安装、系统时间或时区变更后，重新安排所有已启用的任务。 */
     public static int scheduleAll(Context c) {
         JSONArray arr = Config.dailyList(c);
         int n = 0;

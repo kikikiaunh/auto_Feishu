@@ -7,13 +7,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** 配置读写（SharedPreferences），点击序列用 org.json 存字符串，避免引入三方库。 */
+/** 配置读写（SharedPreferences），每日任务列表以 JSON 字符串保存。 */
 public final class Config {
 
     public static final String PREFS = "demo_cfg";
     public static final String K_TARGET_PKG = "target_pkg";
     public static final String K_TARGET_ACT = "target_act";
-    public static final String K_STEPS = "steps";
     // 旧版 feishu_attendance 只允许打开页面，不能作为自动打卡授权。
     public static final String K_FEISHU_PUNCH = "feishu_punch";
     public static final String K_FEISHU_SWITCH = "feishu_switch";
@@ -52,22 +51,6 @@ public final class Config {
 
     public static void setTarget(Context c, String pkg, String act) {
         sp(c).edit().putString(K_TARGET_PKG, pkg).putString(K_TARGET_ACT, act).apply();
-    }
-
-    public static JSONArray steps(Context c) {
-        String s = sp(c).getString(K_STEPS, "");
-        if (s == null || s.isEmpty()) {
-            return new JSONArray();
-        }
-        try {
-            return new JSONArray(s);
-        } catch (JSONException e) {
-            return new JSONArray();
-        }
-    }
-
-    public static void setStepsJson(Context c, String json) {
-        sp(c).edit().putString(K_STEPS, json).apply();
     }
 
     public static boolean feishuPunchEnabled(Context c) {

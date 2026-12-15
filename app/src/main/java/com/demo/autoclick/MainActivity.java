@@ -21,7 +21,6 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -29,7 +28,6 @@ import android.widget.LinearLayout;
 import android.widget.NumberPicker;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -58,15 +56,9 @@ public class MainActivity extends Activity {
     private static final int ACT_STOP = 4;
     private static final int ACT_MIUI = 5;
 
-    private EditText etStepValue;
-    private EditText etX;
-    private EditText etY;
-    private EditText etWait;
     private Switch swFeishuPunch;
     private Switch swFeishuSwitch;
     private EditText etFeishuAccount;
-    private Spinner spStepType;
-    private TextView tvSteps;
     private TextView tvPermissionSummary;
     private TextView tvStatusHeadline;
     private TextView tvStatusDetail;
@@ -115,7 +107,6 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         bindViews();
-        setupStepTypeSpinner();
         buildPermRows();
         // 离开首页操作系统开关时，Activity 可能被回收。只恢复本轮进度，权限状态始终重新读取。
         if (savedInstanceState != null) {
@@ -131,15 +122,9 @@ public class MainActivity extends Activity {
     }
 
     private void bindViews() {
-        etStepValue = findViewById(R.id.et_step_value);
-        etX = findViewById(R.id.et_x);
-        etY = findViewById(R.id.et_y);
-        etWait = findViewById(R.id.et_wait);
         swFeishuPunch = findViewById(R.id.sw_feishu_punch);
         swFeishuSwitch = findViewById(R.id.sw_feishu_switch);
         etFeishuAccount = findViewById(R.id.et_feishu_account);
-        spStepType = findViewById(R.id.sp_step_type);
-        tvSteps = findViewById(R.id.tv_steps);
         tvPermissionSummary = findViewById(R.id.tv_permission_summary);
         tvStatusHeadline = findViewById(R.id.tv_status_headline);
         tvStatusDetail = findViewById(R.id.tv_status_detail);
@@ -152,20 +137,11 @@ public class MainActivity extends Activity {
         btnToggleAdvanced = findViewById(R.id.btn_toggle_advanced);
     }
 
-    private void setupStepTypeSpinner() {
-        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item,
-                new String[]{"按文字找", "按控件 id 找", "按坐标点（兜底）"});
-        typeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spStepType.setAdapter(typeAdapter);
-    }
-
     private void loadConfig() {
         swFeishuPunch.setChecked(Config.feishuPunchEnabled(this));
         swFeishuSwitch.setChecked(Config.feishuSwitchEnabled(this));
         etFeishuAccount.setText(Config.feishuAccount(this));
         findViewById(R.id.ll_feishu_account).setVisibility(swFeishuSwitch.isChecked() ? View.VISIBLE : View.GONE);
-        renderSteps();
         refreshTargetApp();
         rebuildDaily();
     }
@@ -198,24 +174,8 @@ public class MainActivity extends Activity {
                 toast(account.isEmpty() ? "已保存，切换到下一个账号" : "已保存，按目标名称切换");
             }
         });
-        findViewById(R.id.btn_add_step).setOnClickListener(v -> appendStep());
-        findViewById(R.id.btn_clear_steps).setOnClickListener(v -> {
-            Config.setStepsJson(this, "[]");
-            renderSteps();
-            LogBuffer.i("STAGE=STEPS_CLEARED");
-        });
 
         findViewById(R.id.btn_add_daily).setOnClickListener(v -> showTaskDialog(null));
-        findViewById(R.id.btn_daily_apply).setOnClickListener(v -> {
-            if (!AlarmScheduler.canScheduleExact(this)) {
-                toast("还没开「闹钟和提醒」权限，先开启");
-                openExactAlarmSettings();
-                return;
-            }
-            int n = DailySchedule.scheduleAll(this);
-            rebuildDaily();
-            toast(n == 0 ? "没有启用中的任务" : "已重新安排 " + n + " 个任务");
-        });
 
         // 任务较多时，顶部入口直接定位到设置区，权限明细和高级设置可分别展开。
         ScrollView home = findViewById(R.id.scroll_home);
@@ -310,7 +270,7 @@ public class MainActivity extends Activity {
         }
         if (!ClickAccessibilityService.isEnabled(this)) {
             setHeadline("需要开启无障碍服务");
-            setDetail("用于自动点击和定时熄屏。");
+            setDetail("用于飞书假勤打卡、账号切换和定时熄屏。");
             setAction("去开启", ACT_A11Y);
             return;
         }
@@ -909,62 +869,6 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    // ---------------- 点击动作 ----------------
-
-    private void appendStep() {
-        try {
-            JSONObject o = new JSONObject();
-            int pos = spStepType.getSelectedItemPosition();
-            o.put("type", pos == 0 ? "text" : (pos == 1 ? "id" : "xy"));
-            o.put("value", etStepValue.getText().toString().trim());
-            o.put("x", parseInt(etX, -1));
-            o.put("y", parseInt(etY, -1));
-            o.put("wait", parseInt(etWait, 1000));
-            JSONArray arr = Config.steps(this);
-            arr.put(o);
-            Config.setStepsJson(this, arr.toString());
-            renderSteps();
-            LogBuffer.i("STAGE=STEP_ADDED " + o);
-        } catch (JSONException e) {
-            LogBuffer.e("STAGE=STEP_ADD_FAIL", e);
-        }
-    }
-
-    private void renderSteps() {
-        JSONArray arr = Config.steps(this);
-        StringBuilder sb = new StringBuilder();
-        if (arr.length() == 0) {
-            sb.append("（未设置自定义点击动作）");
-        }
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o == null) {
-                continue;
-            }
-            sb.append(i + 1).append(". ");
-            String type = o.optString("type");
-            if ("xy".equals(type)) {
-                sb.append("点坐标 (").append(o.optInt("x")).append(",")
-                        .append(o.optInt("y")).append(")");
-            } else {
-                sb.append(type.equals("id") ? "按 id " : "点文字「").append(o.optString("value"))
-                        .append(type.equals("id") ? "" : "」");
-            }
-            sb.append("，等 ").append(o.optInt("wait", 1000)).append("ms");
-            sb.append('\n');
-        }
-        tvSteps.setText(sb.toString());
-    }
-
-    private int parseInt(EditText et, int def) {
-        try {
-            String s = et.getText().toString().trim();
-            return s.isEmpty() ? def : Integer.parseInt(s);
-        } catch (NumberFormatException e) {
-            return def;
-        }
-    }
-
     // ---------------- 权限 ----------------
 
     private static class PermRow {
@@ -981,7 +885,7 @@ public class MainActivity extends Activity {
         }
         addPermRow("定时触发", v -> openExactAlarmSettings());
         addPermRow("后台打开应用", v -> openOverlaySettings());
-        addPermRow("自动点击与熄屏", v -> openAccessibilitySettings());
+        addPermRow("无障碍与熄屏", v -> openAccessibilitySettings());
         addPermRow("忽略电池优化", v -> openBatterySettings());
         addPermRow("执行通知", v -> requestNotificationPermission());
         addPermRow("锁屏", v -> toast("请到 设置 → 锁屏，把锁屏方式改成「无」"));
@@ -1433,7 +1337,6 @@ public class MainActivity extends Activity {
         super.onResume();
         activityResumed = true;
         refreshPerms();
-        renderSteps();
         refreshTargetApp();
         rebuildDaily();
         ui.post(tick);
