@@ -1,7 +1,0 @@
-com.demo.autoclick.app-pngs-0 D:\code\autoclick\app\build\generated\res\pngs\debug
-com.demo.autoclick.app-resValues-1 D:\code\autoclick\app\build\generated\res\resValues\debug
-com.demo.autoclick.app-packageDebugResources-2 D:\code\autoclick\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
-com.demo.autoclick.app-packageDebugResources-3 D:\code\autoclick\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
-com.demo.autoclick.app-merged_res-4 D:\code\autoclick\app\build\intermediates\merged_res\debug
-com.demo.autoclick.app-debug-5 D:\code\autoclick\app\src\debug\res
-com.demo.autoclick.app-main-6 D:\code\autoclick\app\src\main\res

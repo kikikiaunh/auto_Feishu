@@ -1,7 +1,0 @@
-#Tue Dec 15 18:40:56 CST 2026
-base.0=D\:\\code\\autoclick\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\0\\classes.dex
-base.1=D\:\\code\\autoclick\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\5\\classes.dex
-path.0=0/classes.dex
-path.1=5/classes.dex
-renamed.0=classes.dex
-renamed.1=classes2.dex

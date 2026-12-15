@@ -1,0 +1,27 @@
+# Gradle 缓存
+.gradle/
+
+# 编译产物及中间文件
+build/
+
+# Android 安装包和编译文件
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# 本机 SDK 配置
+local.properties
+
+# Android Studio 本地配置
+.idea/
+*.iml
+
+# 原生编译缓存
+.externalNativeBuild/
+.cxx/
+
+# 临时日志，保留工程中的测试资料
+*.log
+!/evidence/**/*.log
