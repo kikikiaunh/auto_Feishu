@@ -1,10 +1,15 @@
-package com.demo.autoclick;
+package com.demo.autoclick.platform.alarm;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+
+import com.demo.autoclick.AlarmReceiver;
+import com.demo.autoclick.MainActivity;
+import com.demo.autoclick.common.log.LogBuffer;
+import com.demo.autoclick.data.config.Config;
 
 import org.json.JSONObject;
 
@@ -51,34 +56,13 @@ public final class AlarmScheduler {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /**
-     * 给单个每日时间点排下一次闹钟：按星期 + 节假日规则逐天向后找，
-     * 找到的第一个匹配日才排；天然支持跨周、跨月、跨年。
-     */
-    public static String scheduleDaily(Context c, JSONObject item) {
+    /** 只负责安装已经算好时间的系统闹钟，保持原 PendingIntent 身份。 */
+    public static String scheduleDaily(Context c, JSONObject item, long at, String rule, String next, String holiday) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         if (am == null) {
             return "AlarmManager 不可用";
         }
-        if (!canScheduleExact(c)) {
-            LogBuffer.i("STAGE=DAILY_BLOCKED reason=SCHEDULE_EXACT_ALARM_NOT_GRANTED");
-            return "失败：未授予「闹钟和提醒」权限";
-        }
-        int h = item.optInt("h", -1);
-        int m = item.optInt("m", -1);
-        if (h < 0 || h > 23 || m < 0 || m > 59) {
-            LogBuffer.i("STAGE=DAILY_SKIP reason=BAD_TIME h=" + h + " m=" + m);
-            return "时间非法";
-        }
         long id = item.optLong("id");
-        long at = DailySchedule.nextOccurrence(c, item);
-        if (at <= 0) {
-            cancelDaily(c, id);
-            LogBuffer.i("STAGE=DAILY_NO_MATCH id=" + id
-                    + " rule=" + DailySchedule.ruleSummary(item)
-                    + " reason=NO_DATE_IN_400_DAYS");
-            return "没有匹配日期";
-        }
         Config.setLastTriggerAt(c, at);
         PendingIntent pi = dailyPi(c, item, at);
         try {
@@ -86,28 +70,16 @@ public final class AlarmScheduler {
             PendingIntent showPi = PendingIntent.getActivity(c, 3000 + (int) (id % 100000), show,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showPi), pi);
-            LogBuffer.i("STAGE=DAILY_SCHEDULED id=" + id + " at=" + String.format("%02d:%02d", h, m)
+            LogBuffer.i("STAGE=DAILY_SCHEDULED id=" + id + " at=" + String.format("%02d:%02d", item.optInt("h"), item.optInt("m"))
                     + " stayMin=" + item.optInt("stay", Config.defaultStay(c))
-                    + " rule=" + DailySchedule.ruleSummary(item)
-                    + " next=" + DailySchedule.formatDay(at)
-                    + " holidayData=" + holidayProbe(c, at));
-            return "已排 " + DailySchedule.formatDay(at);
+                    + " rule=" + rule
+                    + " next=" + next
+                    + " holidayData=" + holiday);
+            return "已排 " + next;
         } catch (SecurityException e) {
             LogBuffer.e("STAGE=DAILY_FAIL reason=SecurityException", e);
             return "失败：" + e.getMessage();
         }
-    }
-
-    /** 日志用：把下次触发当天为什么被选中说清楚（假日/调休/无数据）。 */
-    private static String holidayProbe(Context c, long at) {
-        java.util.Calendar cal = java.util.Calendar.getInstance();
-        cal.setTimeInMillis(at);
-        HolidayRepo.Day d = HolidayRepo.info(c, cal);
-        if (d == null) {
-            return HolidayRepo.hasYear(c, cal.get(java.util.Calendar.YEAR))
-                    ? "工作日" : "无数据(按星期)";
-        }
-        return (d.offDay ? "offDay" : "makeup") + ":" + d.label();
     }
 
     public static void cancelDaily(Context c, long id) {

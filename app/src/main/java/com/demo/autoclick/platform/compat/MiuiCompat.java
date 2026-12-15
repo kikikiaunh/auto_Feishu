@@ -1,4 +1,4 @@
-package com.demo.autoclick;
+package com.demo.autoclick.platform.compat;
 
 import android.app.AppOpsManager;
 import android.content.Context;
@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Process;
 import android.provider.Settings;
+
+import com.demo.autoclick.common.log.LogBuffer;
 
 /**
  * MIUI 专有权限探测。

@@ -1,26 +1,28 @@
 package com.demo.autoclick;
 
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
-import android.app.KeyguardManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 import android.os.PowerManager;
+
+import com.demo.autoclick.application.task.TaskExecutor;
+import com.demo.autoclick.common.log.LogBuffer;
+import com.demo.autoclick.platform.compat.MiuiCompat;
+import com.demo.autoclick.platform.power.WakeLockController;
 
 /**
  * 唤醒执行的前台服务：
  * 1) 先拿带 ACQUIRE_CAUSES_WAKEUP 的 wakelock，把屏幕点亮（不依赖 Activity 能否前台）；
  * 2) 再拉起 LaunchActivity，由它 setTurnScreenOn/setShowWhenLocked + requestDismissKeyguard 完成上屏；
  * 3) 失败重试一次，并从系统侧记录状态，方便 logcat 判定卡在哪一环。
- *
- * 对外还暴露"当前是否正在执行"，供主页任务卡显示"正在执行"与倒计时。
+ * 运行状态及执行顺序由 TaskExecutor 维护，服务只持有对应的通知和唤醒锁。
  */
 public class WakeupService extends Service {
 
@@ -34,24 +36,13 @@ public class WakeupService extends Service {
     private static final String CHANNEL_ID = "demo_alarm_channel";
     private static final int NOTIFICATION_ID = 101;
 
-    public static volatile boolean launchActivityCalled = false;
-
-    public static volatile boolean RUNNING = false;
-    public static volatile long RUNNING_TASK_ID = -1L;
-    public static volatile long RUNNING_SINCE = 0L;
-    public static volatile int RUNNING_STAY_MIN = 0;
-
-    private final Handler h = new Handler(Looper.getMainLooper());
-    private PowerManager.WakeLock wakeLock;
+    private TaskExecutor execution;
+    private final WakeLockController power = new WakeLockController();
     private int stayMin = 0;
-
-    public static boolean isRunning() {
-        return RUNNING;
-    }
 
     /** 主页按钮：提前结束当前执行并熄屏。 */
     public static void requestStopEarly(Context c) {
-        if (!RUNNING) {
+        if (TaskExecutor.runningTask() == null) {
             LogBuffer.i("STAGE=STOP_EARLY_IGNORED reason=NOT_RUNNING");
             return;
         }
@@ -124,45 +115,15 @@ public class WakeupService extends Service {
             finishJob();
             return START_NOT_STICKY;
         }
-        // 连续多次触发时，上一轮留下的 autoExit / finishJob / 重试回调必须先清掉，
-        // 否则旧定时器会把新的一轮提前退出，而旧的 wakeLock 对象也会因引用被覆盖而泄漏
-        h.removeCallbacksAndMessages(null);
-        ClickAccessibilityService.cancelJob();
-        if (wakeLock != null && wakeLock.isHeld()) {
-            wakeLock.release();
-            LogBuffer.i("STAGE=WAKE_WAKELOCK_PREV_RELEASED");
-        }
-        RUNNING = true;
-        RUNNING_TASK_ID = dailyId;
-        RUNNING_STAY_MIN = stayMin;
-        RUNNING_SINCE = System.currentTimeMillis();
+        // 新执行器接管定时回调，先结束上轮工作，再替换唤醒锁。
+        execution = TaskExecutor.begin(dailyId, stayMin);
         LogBuffer.i("STAGE=SERVICE_START stayMin=" + stayMin + " dailyId=" + dailyId);
         // 取得每日任务的停留时间后更新前台通知。
         startForegroundWithNotification();
-        launchActivityCalled = false;
 
-        long stayMs = stayMin * 60000L;
-        PowerManager pm = getSystemService(PowerManager.class);
-        if (pm != null) {
-            wakeLock = pm.newWakeLock(
-                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK
-                            | PowerManager.ACQUIRE_CAUSES_WAKEUP
-                            | PowerManager.ON_AFTER_RELEASE,
-                    "AlarmClickDemo:wakeup");
-            wakeLock.setReferenceCounted(false);
-            try {
-                // 停留期间保持亮屏，否则屏幕超时会先熄灭，停留就没有意义了
-                wakeLock.acquire(stayMs + 60000L);
-                LogBuffer.i("STAGE=WAKE_WAKELOCK_ACQUIRED screenOnNow=" + pm.isInteractive());
-            } catch (Exception e) {
-                LogBuffer.e("STAGE=WAKE_WAKELOCK_FAIL", e);
-            }
-        }
+        power.acquire(this, stayMin);
 
-        h.postDelayed(this::startLaunchActivity, 400);
-        h.postDelayed(this::retryLaunchActivity, 2500);
-        h.postDelayed(this::autoExit, stayMs);
-        h.postDelayed(this::finishJob, stayMs + 5000L);
+        execution.scheduleWakeup(this::startLaunchActivity, this::retryLaunchActivity, this::autoExit, this::finishJob);
         return START_NOT_STICKY;
     }
 
@@ -181,62 +142,51 @@ public class WakeupService extends Service {
     }
 
     private void retryLaunchActivity() {
-        if (!launchActivityCalled) {
-            // 走到这里说明中介页没被创建成功：把"是被谁拦的"所需证据一次性落进日志
-            KeyguardManager km = getSystemService(KeyguardManager.class);
-            boolean locked = km != null && km.isKeyguardLocked();
-            boolean secure = km != null && km.isKeyguardSecure();
-            PowerManager pm = getSystemService(PowerManager.class);
-            LogBuffer.i("STAGE=LAUNCH_BLOCKED keyguardLocked=" + locked
-                    + " keyguardSecure=" + secure
-                    + " fsiGranted=" + MiuiCompat.isFullScreenIntentAllowed(this)
-                    + " " + MiuiCompat.state(this)
-                    + " screenOn=" + (pm != null && pm.isInteractive()));
-            LogBuffer.i("STAGE=RETRY_LAUNCH_ACTIVITY");
-            startLaunchActivity();
-        } else {
-            LogBuffer.i("STAGE=LAUNCH_ACTIVITY_CONFIRMED");
-        }
+        // 走到这里说明中介页没被创建成功：把"是被谁拦的"所需证据一次性落进日志
+        KeyguardManager km = getSystemService(KeyguardManager.class);
+        boolean locked = km != null && km.isKeyguardLocked();
+        boolean secure = km != null && km.isKeyguardSecure();
+        PowerManager pm = getSystemService(PowerManager.class);
+        LogBuffer.i("STAGE=LAUNCH_BLOCKED keyguardLocked=" + locked
+                + " keyguardSecure=" + secure
+                + " fsiGranted=" + MiuiCompat.isFullScreenIntentAllowed(this)
+                + " " + MiuiCompat.state(this)
+                + " screenOn=" + (pm != null && pm.isInteractive()));
+        LogBuffer.i("STAGE=RETRY_LAUNCH_ACTIVITY");
+        startLaunchActivity();
     }
 
     /** 停留时间到：用无障碍全局动作退出并熄屏（不用 force-stop，避免需要系统权限）。 */
     private void autoExit() {
-        // 两轮动作共用原停留时间，结束时先停止尚未完成的切换和点击，再退出熄屏。
-        ClickAccessibilityService.cancelJob();
+        // 先清除尚未完成的窗口操作，再熄屏并释放唤醒锁。
+        if (execution != null) {
+            execution.cancel();
+        }
         boolean ok = ClickAccessibilityService.performAutoExit();
         LogBuffer.i("STAGE=AUTO_EXIT_TRIGGER stayMin=" + stayMin + " ok=" + ok);
         // 已经把熄屏指令交给系统，此时必须立刻松开亮屏锁，
         // 否则自己持有的 SCREEN_BRIGHT_WAKE_LOCK 会把刚熄掉的屏幕顶回来，出现"到点了屏幕又亮"
-        releaseWakeLock("AFTER_AUTO_EXIT");
-    }
-
-    private void releaseWakeLock(String why) {
-        if (wakeLock != null && wakeLock.isHeld()) {
-            wakeLock.release();
-            LogBuffer.i("STAGE=WAKE_WAKELOCK_RELEASED reason=" + why);
-        }
+        power.release("AFTER_AUTO_EXIT");
     }
 
     private void finishJob() {
-        LogBuffer.i("STAGE=SERVICE_FINISH a11yDone=" + ClickAccessibilityService.hasFinishedSequence());
-        RUNNING = false;
-        RUNNING_TASK_ID = -1L;
-        RUNNING_STAY_MIN = 0;
-        RUNNING_SINCE = 0L;
-        releaseWakeLock("FINISH");
+        if (execution != null) {
+            LogBuffer.i("STAGE=SERVICE_FINISH status=" + execution.status());
+            execution.close();
+            execution = null;
+        }
+        power.release("FINISH");
         stopForeground(true);
         stopSelf();
     }
 
     @Override
     public void onDestroy() {
-        h.removeCallbacksAndMessages(null);
-        ClickAccessibilityService.cancelJob();
-        RUNNING = false;
-        RUNNING_TASK_ID = -1L;
-        RUNNING_STAY_MIN = 0;
-        RUNNING_SINCE = 0L;
-        releaseWakeLock("DESTROY");
+        if (execution != null) {
+            execution.close();
+            execution = null;
+        }
+        power.release("DESTROY");
         super.onDestroy();
     }
 

@@ -3,6 +3,9 @@ package com.demo.autoclick;
 import android.app.job.JobParameters;
 import android.app.job.JobService;
 
+import com.demo.autoclick.common.log.LogBuffer;
+import com.demo.autoclick.feature.holiday.HolidaySync;
+
 /** JobScheduler 的执行壳：真正同步在工作线程跑，跑完再 jobFinished。 */
 public class HolidayJobService extends JobService {
 

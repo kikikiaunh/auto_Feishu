@@ -5,6 +5,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
 
+import com.demo.autoclick.application.schedule.ScheduleManager;
+import com.demo.autoclick.common.log.LogBuffer;
+import com.demo.autoclick.feature.holiday.HolidaySync;
+
 /**
  * 重启后恢复每日定时：AlarmManager 里的闹钟在重启时会被清空，必须重新排。
  * 注意 MIUI 需要给本应用开启「自启动」，否则开机广播可能收不到。
@@ -23,9 +27,9 @@ public class BootReceiver extends BroadcastReceiver {
         if (!bootLike && !clockChanged) {
             return;
         }
-        int n = DailySchedule.scheduleAll(context);
+        int n = ScheduleManager.scheduleAll(context);
         String msg = "STAGE=BOOT_RESCHEDULED action=" + action + " count=" + n
-                + " next=" + DailySchedule.describeNext(context);
+                + " next=" + ScheduleManager.describeNext(context);
         LogBuffer.i(msg);
         Log.i("AlarmClickDemo", msg);
 

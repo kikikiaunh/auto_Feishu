@@ -1,13 +1,9 @@
-package com.demo.autoclick;
+package com.demo.autoclick.data.config;
 
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
-/** 配置读写（SharedPreferences），每日任务列表以 JSON 字符串保存。 */
+/** 目标应用、功能开关及同步时间，沿用原有 SharedPreferences 键。 */
 public final class Config {
 
     public static final String PREFS = "demo_cfg";
@@ -18,13 +14,6 @@ public final class Config {
     public static final String K_FEISHU_SWITCH = "feishu_switch";
     public static final String K_FEISHU_ACCOUNT = "feishu_account";
     public static final String K_LAST_TRIGGER = "last_trigger_at";
-    /**
-     * 每日定时列表：[{id,h,m,stay,on,rep,skipHoliday,includeMakeup,punchType}]。
-     * h/m 为 24 小时制；stay 为停留分钟数；
-     * rep 为星期位图（bit0=周一 … bit6=周日，127=每天），旧数据缺省按每天处理；
-     * skipHoliday=true 表示法定放假日不执行；includeMakeup=true 表示调休上班日照常执行。
-     */
-    public static final String K_DAILY = "daily_list";
     public static final String K_DEFAULT_STAY = "default_stay";
     /** 上次尝试同步节假日数据的时间，用于判断启动时是否需要补同步。 */
     public static final String K_HOLIDAY_SYNC_AT = "holiday_sync_at";
@@ -61,22 +50,6 @@ public final class Config {
         sp(c).edit().putBoolean(K_FEISHU_PUNCH, enabled).apply();
     }
 
-    public enum PunchType {
-        NONE, CLOCK_IN, CLOCK_OUT
-    }
-
-    /** 只接受任务中明确保存的班次，旧任务和未知值都不触发打卡。 */
-    public static PunchType punchType(JSONObject item) {
-        String type = item == null ? "" : item.optString("punchType", "");
-        if (PunchType.CLOCK_IN.name().equals(type)) {
-            return PunchType.CLOCK_IN;
-        }
-        if (PunchType.CLOCK_OUT.name().equals(type)) {
-            return PunchType.CLOCK_OUT;
-        }
-        return PunchType.NONE;
-    }
-
     public static boolean feishuSwitchEnabled(Context c) {
         return sp(c).getBoolean(K_FEISHU_SWITCH, false);
     }
@@ -97,23 +70,6 @@ public final class Config {
 
     public static long lastTriggerAt(Context c) {
         return sp(c).getLong(K_LAST_TRIGGER, 0L);
-    }
-
-    /** 每日定时列表；解析失败时返回空数组，避免旧数据把功能弄崩。 */
-    public static JSONArray dailyList(Context c) {
-        String s = sp(c).getString(K_DAILY, "");
-        if (s == null || s.isEmpty()) {
-            return new JSONArray();
-        }
-        try {
-            return new JSONArray(s);
-        } catch (JSONException e) {
-            return new JSONArray();
-        }
-    }
-
-    public static void setDailyList(Context c, JSONArray arr) {
-        sp(c).edit().putString(K_DAILY, arr.toString()).apply();
     }
 
     /** 新增时间点时的默认停留分钟数。 */

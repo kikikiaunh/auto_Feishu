@@ -1,4 +1,4 @@
-package com.demo.autoclick;
+package com.demo.autoclick.common.log;
 
 import android.util.Log;
 

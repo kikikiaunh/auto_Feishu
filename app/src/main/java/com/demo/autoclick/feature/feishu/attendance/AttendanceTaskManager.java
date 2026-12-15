@@ -1,12 +1,12 @@
-package com.demo.autoclick.attendance;
+package com.demo.autoclick.feature.feishu.attendance;
 
 import android.content.Context;
 import android.view.accessibility.AccessibilityNodeInfo;
 
-import com.demo.autoclick.AppNavigator;
-import com.demo.autoclick.Config;
-import com.demo.autoclick.DailySchedule;
-import com.demo.autoclick.LogBuffer;
+import com.demo.autoclick.common.log.LogBuffer;
+import com.demo.autoclick.data.config.Config;
+import com.demo.autoclick.data.task.TaskRepository;
+import com.demo.autoclick.platform.accessibility.AppNavigator;
 
 import org.json.JSONObject;
 
@@ -23,7 +23,7 @@ public final class AttendanceTaskManager {
     private AppNavigator navigation;
     private Phase phase = Phase.READY;
 
-    private AttendanceTaskManager(Config.PunchType type) {
+    private AttendanceTaskManager(TaskRepository.PunchType type) {
         punch = new FeishuPunch(type);
     }
 
@@ -32,12 +32,12 @@ public final class AttendanceTaskManager {
         if (!PACKAGE.equals(pkg) || taskId <= 0 || !Config.feishuPunchEnabled(context)) {
             return null;
         }
-        JSONObject item = DailySchedule.find(context, taskId);
+        JSONObject item = TaskRepository.find(context, taskId);
         if (item == null || !item.optBoolean("on", true)) {
             return null;
         }
-        Config.PunchType type = Config.punchType(item);
-        if (type == Config.PunchType.NONE) {
+        TaskRepository.PunchType type = TaskRepository.punchType(item);
+        if (type == TaskRepository.PunchType.NONE) {
             return null;
         }
         LogBuffer.i("STAGE=ATTENDANCE_START type=" + type);
@@ -46,10 +46,6 @@ public final class AttendanceTaskManager {
 
     public boolean canStart(AccessibilityNodeInfo root) {
         return phase == Phase.READY && FeishuAttendance.canStart(root);
-    }
-
-    public boolean isActive() {
-        return phase == Phase.OPENING || phase == Phase.PUNCHING || phase == Phase.CLOSING;
     }
 
     public void open() {

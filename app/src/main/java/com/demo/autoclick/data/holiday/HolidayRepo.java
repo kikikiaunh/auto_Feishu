@@ -1,6 +1,8 @@
-package com.demo.autoclick;
+package com.demo.autoclick.data.holiday;
 
 import android.content.Context;
+
+import com.demo.autoclick.common.log.LogBuffer;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -8,6 +10,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -252,5 +255,33 @@ public final class HolidayRepo {
             bos.write(buf, 0, n);
         }
         return new String(bos.toByteArray(), "UTF-8");
+    }
+
+    /** 先写临时文件再 rename；任何一步失败都不会破坏已有的正式文件。 */
+    public static boolean writeLocal(Context c, int year, String body) {
+        File dir = new File(c.getFilesDir(), HolidayRepo.LOCAL_DIR);
+        if (!dir.exists() && !dir.mkdirs()) {
+            return false;
+        }
+        File tmp = new File(dir, year + ".json.tmp");
+        File dst = new File(dir, year + ".json");
+        try {
+            try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                fos.write(body.getBytes("UTF-8"));
+                fos.getFD().sync();
+            }
+            if (tmp.renameTo(dst)) {
+                return true;
+            }
+            // 替换失败时只清理临时文件，保留原文件供离线排程使用，等待下次自动更新。
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            return false;
+        } catch (Exception e) {
+            LogBuffer.e("STAGE=HOLIDAY_WRITE_FAIL year=" + year, e);
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            return false;
+        }
     }
 }

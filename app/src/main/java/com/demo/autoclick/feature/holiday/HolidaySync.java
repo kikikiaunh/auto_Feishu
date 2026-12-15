@@ -1,20 +1,20 @@
-package com.demo.autoclick;
+package com.demo.autoclick.feature.holiday;
 
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
 import android.content.ComponentName;
 import android.content.Context;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
+import com.demo.autoclick.HolidayJobService;
+import com.demo.autoclick.application.schedule.ScheduleManager;
+import com.demo.autoclick.common.log.LogBuffer;
+import com.demo.autoclick.data.config.Config;
+import com.demo.autoclick.data.holiday.HolidayRepo;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -138,7 +138,7 @@ public final class HolidaySync {
                 + " years=" + y0 + "," + (y0 + 1)
                 + " localYears=" + HolidayRepo.yearsText(c));
 
-        List<long[]> before = snapshotNext(c);
+        List<long[]> before = ScheduleManager.snapshotNext(c);
         boolean wrote = false;
 
         for (int y = y0; y <= y0 + 1; y++) {
@@ -153,7 +153,7 @@ public final class HolidaySync {
                         + " bytes=" + fetch.body.length() + " action=keep_old");
                 continue;
             }
-            if (!writeLocal(c, y, fetch.body)) {
+            if (!HolidayRepo.writeLocal(c, y, fetch.body)) {
                 LogBuffer.i("STAGE=HOLIDAY_SYNC_WRITE_FAIL year=" + y + " action=keep_old");
                 continue;
             }
@@ -165,7 +165,7 @@ public final class HolidaySync {
         int rescheduled = 0;
         if (wrote) {
             HolidayRepo.reload(c);
-            rescheduled = rescheduleIfChanged(c, before);
+            rescheduled = ScheduleManager.rescheduleIfChanged(c, before);
         }
 
         // 保留原有的同步尝试时间，周期调度不依赖界面展示或手动触发。
@@ -174,62 +174,7 @@ public final class HolidaySync {
                 + " ok=" + wrote + " rescheduled=" + rescheduled);
     }
 
-    /** 同步前记下每条启用任务的下次触发，用于判断是否需要重排。 */
-    private static List<long[]> snapshotNext(Context c) {
-        List<long[]> out = new ArrayList<>();
-        JSONArray arr = Config.dailyList(c);
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o == null || !o.optBoolean("on", true)) {
-                continue;
-            }
-            out.add(new long[]{o.optLong("id"), DailySchedule.nextOccurrence(c, o)});
-        }
-        return out;
-    }
-
-    /**
-     * 新数据可能让「节假日任务」的下次触发换天：只对真正变化的条目重排，并记录原因。
-     */
-    private static int rescheduleIfChanged(Context c, List<long[]> before) {
-        int n = 0;
-        JSONArray arr = Config.dailyList(c);
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o == null || !o.optBoolean("on", true)) {
-                continue;
-            }
-            long id = o.optLong("id");
-            long nowNext = DailySchedule.nextOccurrence(c, o);
-            long oldNext = -2L;
-            for (long[] pair : before) {
-                if (pair[0] == id) {
-                    oldNext = pair[1];
-                    break;
-                }
-            }
-            if (oldNext == -2L || oldNext == nowNext) {
-                continue;
-            }
-            if (nowNext <= 0) {
-                AlarmScheduler.cancelDaily(c, id);
-                LogBuffer.i("STAGE=HOLIDAY_RESCHEDULE id=" + id + " old="
-                        + DailySchedule.format(oldNext) + " new=NONE"
-                        + " rule=" + DailySchedule.ruleSummary(o) + " reason=DATA_UPDATED");
-                continue;
-            }
-            String r = AlarmScheduler.scheduleDaily(c, o);
-            n++;
-            LogBuffer.i("STAGE=HOLIDAY_RESCHEDULE id=" + id
-                    + " old=" + DailySchedule.format(oldNext)
-                    + " new=" + DailySchedule.format(nowNext)
-                    + " rule=" + DailySchedule.ruleSummary(o)
-                    + " reason=DATA_UPDATED result=" + r);
-        }
-        return n;
-    }
-
-    // ---------------- 网络与落盘 ----------------
+    // ---------------- 网络读取 ----------------
 
     private static final class Fetch {
         String body;
@@ -302,34 +247,6 @@ public final class HolidaySync {
             return new URL(url).getHost();
         } catch (Exception e) {
             return url;
-        }
-    }
-
-    /** 先写临时文件再 rename；任何一步失败都不会破坏已有的正式文件。 */
-    private static boolean writeLocal(Context c, int year, String body) {
-        File dir = new File(c.getFilesDir(), HolidayRepo.LOCAL_DIR);
-        if (!dir.exists() && !dir.mkdirs()) {
-            return false;
-        }
-        File tmp = new File(dir, year + ".json.tmp");
-        File dst = new File(dir, year + ".json");
-        try {
-            try (FileOutputStream fos = new FileOutputStream(tmp)) {
-                fos.write(body.getBytes("UTF-8"));
-                fos.getFD().sync();
-            }
-            if (tmp.renameTo(dst)) {
-                return true;
-            }
-            // 替换失败时只清理临时文件，保留原文件供离线排程使用，等待下次自动更新。
-            //noinspection ResultOfMethodCallIgnored
-            tmp.delete();
-            return false;
-        } catch (Exception e) {
-            LogBuffer.e("STAGE=HOLIDAY_WRITE_FAIL year=" + year, e);
-            //noinspection ResultOfMethodCallIgnored
-            tmp.delete();
-            return false;
         }
     }
 }

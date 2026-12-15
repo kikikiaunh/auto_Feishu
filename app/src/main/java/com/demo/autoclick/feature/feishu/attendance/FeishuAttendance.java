@@ -1,10 +1,10 @@
-package com.demo.autoclick.attendance;
+package com.demo.autoclick.feature.feishu.attendance;
 
 import android.view.accessibility.AccessibilityNodeInfo;
 
-import com.demo.autoclick.AppNavigator;
+import com.demo.autoclick.platform.accessibility.AppNavigator;
 
-import static com.demo.autoclick.AppNavigator.unique;
+import static com.demo.autoclick.platform.accessibility.AppNavigator.unique;
 
 /** 只在飞书工作台查找假勤，按小程序的页面特征确认进入和退出。 */
 final class FeishuAttendance {

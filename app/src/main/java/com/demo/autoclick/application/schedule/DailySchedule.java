@@ -1,8 +1,9 @@
-package com.demo.autoclick;
+package com.demo.autoclick.application.schedule;
 
 import android.content.Context;
 
-import org.json.JSONArray;
+import com.demo.autoclick.data.holiday.HolidayRepo;
+
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
@@ -13,7 +14,7 @@ import java.util.Locale;
 /**
  * 每日定时任务：同一批配置既用于「排下一次闹钟」，也用于「响铃后自动往后排」。
  *
- * 数据存在 Config.dailyList：[{id,h,m,stay,on,rep,skipHoliday,includeMakeup}]
+ * 数据存在 TaskRepository.dailyList：[{id,h,m,stay,on,rep,skipHoliday,includeMakeup,punchType}]
  *  - h/m：24 小时制，本机时区；
  *  - stay：本次唤醒后停留分钟数，到点用无障碍 GLOBAL_ACTION_LOCK_SCREEN 退出并熄屏；
  *  - on：是否启用；
@@ -221,68 +222,5 @@ public final class DailySchedule {
             return PRESET_WEEKEND;
         }
         return PRESET_CUSTOM;
-    }
-
-    // ---------------- 存储与批量排程 ----------------
-
-    public static JSONObject find(Context c, long id) {
-        JSONArray arr = Config.dailyList(c);
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o != null && o.optLong("id") == id) {
-                return o;
-            }
-        }
-        return null;
-    }
-
-    /** 开机、覆盖安装、系统时间或时区变更后，重新安排所有已启用的任务。 */
-    public static int scheduleAll(Context c) {
-        JSONArray arr = Config.dailyList(c);
-        int n = 0;
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o == null || !o.optBoolean("on", true)) {
-                continue;
-            }
-            String r = AlarmScheduler.scheduleDaily(c, o);
-            if (!r.startsWith("失败") && !r.equals("时间非法") && !r.equals("没有匹配日期")) {
-                n++;
-            }
-        }
-        LogBuffer.i("STAGE=DAILY_SCHEDULE_ALL count=" + n
-                + " next=" + describeNext(c));
-        return n;
-    }
-
-    /** 某条响过之后，用它的配置重排下一次。 */
-    public static void rescheduleAfterFire(Context c, long id) {
-        JSONObject o = find(c, id);
-        if (o == null) {
-            LogBuffer.i("STAGE=DAILY_RESCHEDULE_MISS id=" + id);
-            return;
-        }
-        String r = AlarmScheduler.scheduleDaily(c, o);
-        LogBuffer.i("STAGE=DAILY_RESCHEDULED id=" + id + " " + r);
-    }
-
-    /** 供界面显示「下一次触发」。 */
-    public static String describeNext(Context c) {
-        JSONArray arr = Config.dailyList(c);
-        long best = Long.MAX_VALUE;
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o == null || !o.optBoolean("on", true)) {
-                continue;
-            }
-            long t = nextOccurrence(c, o);
-            if (t > 0 && t < best) {
-                best = t;
-            }
-        }
-        if (best == Long.MAX_VALUE) {
-            return "（没有匹配日期）";
-        }
-        return formatDay(best);
     }
 }

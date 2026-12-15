@@ -6,6 +6,11 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.PowerManager;
 
+import com.demo.autoclick.application.schedule.ScheduleManager;
+import com.demo.autoclick.common.log.LogBuffer;
+import com.demo.autoclick.data.config.Config;
+import com.demo.autoclick.platform.alarm.AlarmScheduler;
+
 /** 接收每日闹钟，记录触发时刻并启动唤醒服务。 */
 public class AlarmReceiver extends BroadcastReceiver {
 
@@ -39,7 +44,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         // 未选择外部目标时不亮屏、不提交点击动作，保留下一次排程。
         if (Config.targetPackage(context).isEmpty()) {
             LogBuffer.i("STAGE=DAILY_SKIP reason=NO_TARGET id=" + dailyId);
-            DailySchedule.rescheduleAfterFire(context, dailyId);
+            ScheduleManager.rescheduleAfterFire(context, dailyId);
             return;
         }
 
@@ -67,6 +72,6 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
 
         // 按原有星期及节假日规则安排下一次执行。
-        DailySchedule.rescheduleAfterFire(context, dailyId);
+        ScheduleManager.rescheduleAfterFire(context, dailyId);
     }
 }

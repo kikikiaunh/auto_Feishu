@@ -1,10 +1,10 @@
-package com.demo.autoclick.attendance;
+package com.demo.autoclick.feature.feishu.attendance;
 
 import android.view.accessibility.AccessibilityNodeInfo;
 
-import com.demo.autoclick.AppNavigator;
-import com.demo.autoclick.Config;
-import com.demo.autoclick.LogBuffer;
+import com.demo.autoclick.common.log.LogBuffer;
+import com.demo.autoclick.data.task.TaskRepository;
+import com.demo.autoclick.platform.accessibility.AppNavigator;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,8 +16,8 @@ final class FeishuPunch {
     private final String buttonText;
     private boolean submitted;
 
-    FeishuPunch(Config.PunchType type) {
-        shift = type == Config.PunchType.CLOCK_IN ? "上班" : "下班";
+    FeishuPunch(TaskRepository.PunchType type) {
+        shift = type == TaskRepository.PunchType.CLOCK_IN ? "上班" : "下班";
         buttonText = shift + "打卡";
     }
 

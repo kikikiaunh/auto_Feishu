@@ -1,0 +1,262 @@
+package com.demo.autoclick.ui.task;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.view.View;
+import android.widget.NumberPicker;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+import android.widget.ToggleButton;
+
+import com.demo.autoclick.R;
+import com.demo.autoclick.application.schedule.DailySchedule;
+import com.demo.autoclick.application.task.TaskManager;
+import com.demo.autoclick.data.config.Config;
+import com.demo.autoclick.data.task.TaskRepository;
+
+import org.json.JSONObject;
+
+import java.util.Locale;
+
+/** 编辑器只处理输入、规则预览和结果显示，保存和取消闹钟由任务管理器统一处理。 */
+public final class TaskEditor {
+    private final Activity activity;
+    private final TaskManager tasks;
+    private final Runnable changed;
+
+    public TaskEditor(Activity activity, TaskManager tasks, Runnable changed) {
+        this.activity = activity;
+        this.tasks = tasks;
+        this.changed = changed;
+    }
+
+    /** 添加/编辑任务：滚轮选时 + 4 个预设 / 7 天多选 + 节假日两个独立开关。 */
+    public void show(final JSONObject existing) {
+        View content = activity.getLayoutInflater().inflate(R.layout.dialog_time_picker, null);
+        NumberPicker npHour = content.findViewById(R.id.np_hour);
+        NumberPicker npMinute = content.findViewById(R.id.np_minute);
+        NumberPicker npStay = content.findViewById(R.id.np_stay);
+        // 即使整组隐藏也先回填原选择，修改时间或重复规则不会清空打卡类型。
+        RadioGroup punchGroup = content.findViewById(R.id.rg_punch_type);
+        TaskRepository.PunchType savedPunch = TaskRepository.punchType(existing);
+        int checkedPunch = R.id.rb_punch_none;
+        if (savedPunch == TaskRepository.PunchType.CLOCK_IN) {
+            checkedPunch = R.id.rb_clock_in;
+        } else if (savedPunch == TaskRepository.PunchType.CLOCK_OUT) {
+            checkedPunch = R.id.rb_clock_out;
+        }
+        punchGroup.check(checkedPunch);
+        content.findViewById(R.id.ll_punch_type).setVisibility(Config.feishuPunchEnabled(activity) ? View.VISIBLE : View.GONE);
+        Switch swEnabled = content.findViewById(R.id.sw_enabled);
+        Switch swSkip = content.findViewById(R.id.sw_skip_holiday);
+        Switch swMakeup = content.findViewById(R.id.sw_include_makeup);
+        TextView tvPreview = content.findViewById(R.id.tv_rule_preview);
+        TextView stayValue = content.findViewById(R.id.tv_stay_value);
+        ToggleButton[] dayBtns = {
+                content.findViewById(R.id.tg_day_mon), content.findViewById(R.id.tg_day_tue),
+                content.findViewById(R.id.tg_day_wed), content.findViewById(R.id.tg_day_thu),
+                content.findViewById(R.id.tg_day_fri), content.findViewById(R.id.tg_day_sat),
+                content.findViewById(R.id.tg_day_sun)
+        };
+        TextView[] presetChips = {
+                content.findViewById(R.id.tv_preset_daily),
+                content.findViewById(R.id.tv_preset_weekday),
+                content.findViewById(R.id.tv_preset_weekend),
+                content.findViewById(R.id.tv_preset_custom)
+        };
+
+        npHour.setMinValue(0);
+        npHour.setMaxValue(23);
+        npHour.setFormatter(v -> String.format(Locale.US, "%02d", v));
+
+        // 滚轮值直接表示实际分钟，回显、预览和保存使用同一取值。
+        npMinute.setMinValue(0);
+        npMinute.setMaxValue(59);
+        npMinute.setFormatter(v -> String.format(Locale.US, "%02d", v));
+
+        npStay.setMinValue(1);
+        npStay.setMaxValue(120);
+        npStay.setFormatter(v -> String.valueOf(v));
+
+        int h = existing != null ? existing.optInt("h", 8) : 8;
+        int m = existing != null ? existing.optInt("m", 0) : 0;
+        int stay = existing != null ? existing.optInt("stay", Config.defaultStay(activity))
+                : Config.defaultStay(activity);
+        boolean on = existing == null || existing.optBoolean("on", true);
+
+        // 新任务默认「每天」预设（含跳过节假日 + 含调休）；老任务没有规则字段时保持原有每天行为
+        int initRep = existing != null ? DailySchedule.rep(existing) : DailySchedule.REP_ALL;
+        boolean initSkip = existing != null && DailySchedule.skipHoliday(existing);
+        boolean initMakeup = existing != null && DailySchedule.includeMakeup(existing);
+        if (existing == null) {
+            initSkip = true;
+            initMakeup = true;
+        }
+
+        npHour.setValue(clamp(h, 0, 23));
+        npMinute.setValue(clamp(m, 0, 59));
+        npStay.setValue(clamp(stay, 1, 120));
+        swEnabled.setChecked(on);
+
+        // 停留时长只在展开时显示滚轮，收起不改变当前选择。
+        stayValue.setText(npStay.getValue() + " 分钟");
+        npStay.setOnValueChangedListener((picker, oldValue, newValue) -> stayValue.setText(newValue + " 分钟"));
+        content.findViewById(R.id.btn_toggle_stay).setOnClickListener(v -> {
+            boolean showing = npStay.getVisibility() == View.VISIBLE;
+            npStay.clearFocus();
+            npStay.setVisibility(showing ? View.GONE : View.VISIBLE);
+            content.findViewById(R.id.tv_stay_arrow).setRotation(showing ? 0f : 90f);
+            stayValue.setText(npStay.getValue() + " 分钟");
+            if (!showing) {
+                npStay.post(() -> ((ScrollView) content).smoothScrollTo(0, npStay.getBottom()));
+            }
+        });
+
+        final boolean[] updating = {false};
+        updating[0] = true;
+        applyRep(dayBtns, initRep);
+        swSkip.setChecked(initSkip);
+        swMakeup.setChecked(initMakeup);
+        updating[0] = false;
+
+        Runnable refreshPreview = () -> {
+            if (updating[0]) {
+                return;
+            }
+            int rep = readRep(dayBtns);
+            highlightPreset(presetChips, detectPreset(rep, swSkip.isChecked(), swMakeup.isChecked()));
+            updateDialogPreview(tvPreview, rep, swSkip.isChecked(), swMakeup.isChecked(),
+                    npHour.getValue(), npMinute.getValue());
+        };
+
+        npHour.setOnValueChangedListener((picker, oldValue, newValue) -> refreshPreview.run());
+        npMinute.setOnValueChangedListener((picker, oldValue, newValue) -> refreshPreview.run());
+        for (ToggleButton b : dayBtns) {
+            b.setOnCheckedChangeListener((button, checked) -> refreshPreview.run());
+        }
+        swSkip.setOnCheckedChangeListener((button, checked) -> refreshPreview.run());
+        swMakeup.setOnCheckedChangeListener((button, checked) -> refreshPreview.run());
+
+        // 预设 = 一次性套用一组常用配置，之后的微调会显示为「自定义」
+        final int[] presetReps = {DailySchedule.REP_ALL, DailySchedule.REP_WEEKDAY,
+                DailySchedule.REP_WEEKEND, initRep};
+        final boolean[] presetSkip = {true, true, true, initSkip};
+        final boolean[] presetMakeup = {true, true, false, initMakeup};
+        for (int i = 0; i < presetChips.length; i++) {
+            final int idx = i;
+            presetChips[i].setOnClickListener(v -> {
+                if (idx == DailySchedule.PRESET_CUSTOM) {
+                    highlightPreset(presetChips, DailySchedule.PRESET_CUSTOM);
+                    return;
+                }
+                updating[0] = true;
+                applyRep(dayBtns, presetReps[idx]);
+                swSkip.setChecked(presetSkip[idx]);
+                swMakeup.setChecked(presetMakeup[idx]);
+                updating[0] = false;
+                refreshPreview.run();
+            });
+        }
+
+        highlightPreset(presetChips, detectPreset(initRep, initSkip, initMakeup));
+        updateDialogPreview(tvPreview, initRep, initSkip, initMakeup,
+                npHour.getValue(), npMinute.getValue());
+
+        // 在编辑页顶部完成保存和取消，删除入口仅对已有任务显示。
+        AlertDialog dlg = new AlertDialog.Builder(activity).setView(content).create();
+        TextView title = content.findViewById(R.id.tv_editor_title);
+        title.setText(existing == null ? "添加任务" : "编辑任务");
+        content.findViewById(R.id.btn_cancel_task).setOnClickListener(v -> dlg.dismiss());
+        if (existing != null) {
+            View delete = content.findViewById(R.id.btn_delete_task);
+            delete.setVisibility(View.VISIBLE);
+            delete.setOnClickListener(v -> {
+                tasks.deleteDaily(existing.optLong("id"));
+                changed.run();
+                toast("已删除");
+                dlg.dismiss();
+            });
+        }
+        content.findViewById(R.id.btn_save_task).setOnClickListener(v -> {
+            // 先提交滚轮输入框中尚在编辑的数字，再读取实际选值。
+            npHour.clearFocus();
+            npMinute.clearFocus();
+            npStay.clearFocus();
+            int rep = readRep(dayBtns);
+            if (rep == 0) {
+                toast("请至少选择一天");
+                return;
+            }
+            TaskRepository.PunchType punch = TaskRepository.PunchType.NONE;
+            int selected = punchGroup.getCheckedRadioButtonId();
+            if (selected == R.id.rb_clock_in) {
+                punch = TaskRepository.PunchType.CLOCK_IN;
+            } else if (selected == R.id.rb_clock_out) {
+                punch = TaskRepository.PunchType.CLOCK_OUT;
+            }
+            String message = tasks.saveDaily(existing, npHour.getValue(), npMinute.getValue(),
+                    npStay.getValue(), swEnabled.isChecked(), rep,
+                    swSkip.isChecked(), swMakeup.isChecked(), punch);
+            toast(message);
+            changed.run();
+            dlg.dismiss();
+        });
+        dlg.show();
+    }
+
+    private int readRep(ToggleButton[] dayBtns) {
+        int rep = 0;
+        for (int i = 0; i < dayBtns.length; i++) {
+            if (dayBtns[i].isChecked()) {
+                rep |= 1 << i;
+            }
+        }
+        return rep;
+    }
+
+    private void applyRep(ToggleButton[] dayBtns, int rep) {
+        for (int i = 0; i < dayBtns.length; i++) {
+            dayBtns[i].setChecked((rep & (1 << i)) != 0);
+        }
+    }
+
+    private int detectPreset(int rep, boolean skip, boolean makeup) {
+        if (rep == DailySchedule.REP_ALL && skip && makeup) {
+            return DailySchedule.PRESET_DAILY;
+        }
+        if (rep == DailySchedule.REP_WEEKDAY && skip && makeup) {
+            return DailySchedule.PRESET_WEEKDAY;
+        }
+        if (rep == DailySchedule.REP_WEEKEND && skip && !makeup) {
+            return DailySchedule.PRESET_WEEKEND;
+        }
+        return DailySchedule.PRESET_CUSTOM;
+    }
+
+    private void highlightPreset(TextView[] chips, int preset) {
+        for (int i = 0; i < chips.length; i++) {
+            chips[i].setSelected(i == preset);
+        }
+    }
+
+    private void updateDialogPreview(TextView tv, int rep, boolean skip, boolean makeup, int h, int m) {
+        if (rep == 0) {
+            tv.setText("请至少选择一天");
+            return;
+        }
+        long next = DailySchedule.nextOccurrenceFrom(activity, rep, skip, makeup, h, m,
+                System.currentTimeMillis());
+        tv.setText(next > 0 ? "下次执行  " + DailySchedule.formatDay(next) : "未来一年内没有匹配日期");
+    }
+
+    private int clamp(int v, int min, int max) {
+        return Math.max(min, Math.min(max, v));
+    }
+
+    private void toast(String msg) {
+        Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
+    }
+}

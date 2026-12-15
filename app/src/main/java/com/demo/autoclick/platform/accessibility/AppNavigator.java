@@ -1,4 +1,4 @@
-package com.demo.autoclick;
+package com.demo.autoclick.platform.accessibility;
 
 import android.view.accessibility.AccessibilityNodeInfo;
 
