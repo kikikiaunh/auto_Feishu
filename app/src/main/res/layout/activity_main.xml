@@ -294,7 +294,7 @@
                 android:layout_height="wrap_content"
                 android:text="重新安排全部任务" />
 
-            <!-- 两个开关分别保存，单账号也可以自动打开假勤。 -->
+            <!-- 打卡和账号切换独立保存，打卡类型由每个时间点指定。 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -304,11 +304,11 @@
                 android:padding="16dp">
 
                 <Switch
-                    android:id="@+id/sw_feishu_attendance"
+                    android:id="@+id/sw_feishu_punch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"
-                    android:text="飞书自动打开假勤"
+                    android:text="飞书自动打卡"
                     android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -316,7 +316,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="定时打开飞书后，先进入假勤，再执行自定义点击。开启账号切换时，两个账号各执行一次。"
+                    android:text="在任务中选择上班或下班打卡。仅对当前账号生效，切换后不再打卡。"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 

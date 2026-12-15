@@ -27,6 +27,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.Switch;
@@ -61,7 +62,7 @@ public class MainActivity extends Activity {
     private EditText etX;
     private EditText etY;
     private EditText etWait;
-    private Switch swFeishuAttendance;
+    private Switch swFeishuPunch;
     private Switch swFeishuSwitch;
     private EditText etFeishuAccount;
     private Spinner spStepType;
@@ -134,7 +135,7 @@ public class MainActivity extends Activity {
         etX = findViewById(R.id.et_x);
         etY = findViewById(R.id.et_y);
         etWait = findViewById(R.id.et_wait);
-        swFeishuAttendance = findViewById(R.id.sw_feishu_attendance);
+        swFeishuPunch = findViewById(R.id.sw_feishu_punch);
         swFeishuSwitch = findViewById(R.id.sw_feishu_switch);
         etFeishuAccount = findViewById(R.id.et_feishu_account);
         spStepType = findViewById(R.id.sp_step_type);
@@ -160,7 +161,7 @@ public class MainActivity extends Activity {
     }
 
     private void loadConfig() {
-        swFeishuAttendance.setChecked(Config.feishuAttendanceEnabled(this));
+        swFeishuPunch.setChecked(Config.feishuPunchEnabled(this));
         swFeishuSwitch.setChecked(Config.feishuSwitchEnabled(this));
         etFeishuAccount.setText(Config.feishuAccount(this));
         findViewById(R.id.ll_feishu_account).setVisibility(swFeishuSwitch.isChecked() ? View.VISIBLE : View.GONE);
@@ -177,7 +178,7 @@ public class MainActivity extends Activity {
             }
         });
         findViewById(R.id.btn_pick).setOnClickListener(v -> pickApp());
-        swFeishuAttendance.setOnCheckedChangeListener((button, checked) -> Config.setFeishuAttendance(this, checked));
+        swFeishuPunch.setOnCheckedChangeListener((button, checked) -> Config.setFeishuPunch(this, checked));
         // 关闭立即生效并保留上次保存的名称，开启时等用户保存，防止输入过程中误用空名称。
         swFeishuSwitch.setOnCheckedChangeListener((button, checked) -> {
             findViewById(R.id.ll_feishu_account).setVisibility(checked ? View.VISIBLE : View.GONE);
@@ -541,6 +542,17 @@ public class MainActivity extends Activity {
         NumberPicker npHour = content.findViewById(R.id.np_hour);
         NumberPicker npMinute = content.findViewById(R.id.np_minute);
         NumberPicker npStay = content.findViewById(R.id.np_stay);
+        // 即使整组隐藏也先回填原选择，修改时间或重复规则不会清空打卡类型。
+        RadioGroup punchGroup = content.findViewById(R.id.rg_punch_type);
+        Config.PunchType savedPunch = Config.punchType(existing);
+        int checkedPunch = R.id.rb_punch_none;
+        if (savedPunch == Config.PunchType.CLOCK_IN) {
+            checkedPunch = R.id.rb_clock_in;
+        } else if (savedPunch == Config.PunchType.CLOCK_OUT) {
+            checkedPunch = R.id.rb_clock_out;
+        }
+        punchGroup.check(checkedPunch);
+        content.findViewById(R.id.ll_punch_type).setVisibility(Config.feishuPunchEnabled(this) ? View.VISIBLE : View.GONE);
         Switch swEnabled = content.findViewById(R.id.sw_enabled);
         Switch swSkip = content.findViewById(R.id.sw_skip_holiday);
         Switch swMakeup = content.findViewById(R.id.sw_include_makeup);
@@ -679,9 +691,16 @@ public class MainActivity extends Activity {
                 toast("请至少选择一天");
                 return;
             }
+            Config.PunchType punch = Config.PunchType.NONE;
+            int selected = punchGroup.getCheckedRadioButtonId();
+            if (selected == R.id.rb_clock_in) {
+                punch = Config.PunchType.CLOCK_IN;
+            } else if (selected == R.id.rb_clock_out) {
+                punch = Config.PunchType.CLOCK_OUT;
+            }
             saveDaily(existing, npHour.getValue(), npMinute.getValue(),
                     npStay.getValue(), swEnabled.isChecked(), rep,
-                    swSkip.isChecked(), swMakeup.isChecked());
+                    swSkip.isChecked(), swMakeup.isChecked(), punch);
             dlg.dismiss();
         });
         dlg.show();
@@ -737,7 +756,7 @@ public class MainActivity extends Activity {
     }
 
     private void saveDaily(JSONObject existing, int h, int m, int stay, boolean on,
-                           int rep, boolean skipHoliday, boolean includeMakeup) {
+                           int rep, boolean skipHoliday, boolean includeMakeup, Config.PunchType punch) {
         long id = existing != null ? existing.optLong("id") : System.currentTimeMillis();
         long oldNext = existing != null ? DailySchedule.nextOccurrence(this, existing) : -1;
         String oldRule = existing != null ? DailySchedule.ruleSummary(existing) : "";
@@ -746,6 +765,7 @@ public class MainActivity extends Activity {
             JSONObject item = new JSONObject()
                     .put("id", id).put("h", h).put("m", m)
                     .put("stay", stay).put("on", on)
+                    .put("punchType", punch.name())
                     .put("rep", rep)
                     .put("skipHoliday", skipHoliday)
                     .put("includeMakeup", includeMakeup);

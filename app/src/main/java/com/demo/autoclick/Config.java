@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 /** 配置读写（SharedPreferences），点击序列用 org.json 存字符串，避免引入三方库。 */
 public final class Config {
@@ -13,12 +14,13 @@ public final class Config {
     public static final String K_TARGET_PKG = "target_pkg";
     public static final String K_TARGET_ACT = "target_act";
     public static final String K_STEPS = "steps";
-    public static final String K_FEISHU_ATTENDANCE = "feishu_attendance";
+    // 旧版 feishu_attendance 只允许打开页面，不能作为自动打卡授权。
+    public static final String K_FEISHU_PUNCH = "feishu_punch";
     public static final String K_FEISHU_SWITCH = "feishu_switch";
     public static final String K_FEISHU_ACCOUNT = "feishu_account";
     public static final String K_LAST_TRIGGER = "last_trigger_at";
     /**
-     * 每日定时列表：[{id,h,m,stay,on,rep,skipHoliday,includeMakeup}]。
+     * 每日定时列表：[{id,h,m,stay,on,rep,skipHoliday,includeMakeup,punchType}]。
      * h/m 为 24 小时制；stay 为停留分钟数；
      * rep 为星期位图（bit0=周一 … bit6=周日，127=每天），旧数据缺省按每天处理；
      * skipHoliday=true 表示法定放假日不执行；includeMakeup=true 表示调休上班日照常执行。
@@ -68,12 +70,28 @@ public final class Config {
         sp(c).edit().putString(K_STEPS, json).apply();
     }
 
-    public static boolean feishuAttendanceEnabled(Context c) {
-        return sp(c).getBoolean(K_FEISHU_ATTENDANCE, false);
+    public static boolean feishuPunchEnabled(Context c) {
+        return sp(c).getBoolean(K_FEISHU_PUNCH, false);
     }
 
-    public static void setFeishuAttendance(Context c, boolean enabled) {
-        sp(c).edit().putBoolean(K_FEISHU_ATTENDANCE, enabled).apply();
+    public static void setFeishuPunch(Context c, boolean enabled) {
+        sp(c).edit().putBoolean(K_FEISHU_PUNCH, enabled).apply();
+    }
+
+    public enum PunchType {
+        NONE, CLOCK_IN, CLOCK_OUT
+    }
+
+    /** 只接受任务中明确保存的班次，旧任务和未知值都不触发打卡。 */
+    public static PunchType punchType(JSONObject item) {
+        String type = item == null ? "" : item.optString("punchType", "");
+        if (PunchType.CLOCK_IN.name().equals(type)) {
+            return PunchType.CLOCK_IN;
+        }
+        if (PunchType.CLOCK_OUT.name().equals(type)) {
+            return PunchType.CLOCK_OUT;
+        }
+        return PunchType.NONE;
     }
 
     public static boolean feishuSwitchEnabled(Context c) {

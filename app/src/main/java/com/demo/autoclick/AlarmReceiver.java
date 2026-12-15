@@ -58,6 +58,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             // 兜底：直接尝试拉起亮屏 Activity（是否成功取决于后台启动豁免）
             try {
                 context.startActivity(new Intent(context, LaunchActivity.class)
+                        .putExtra(WakeupService.EXTRA_DAILY_ID, dailyId)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 LogBuffer.i("STAGE=BAL_FALLBACK_ACTIVITY_CALLED");
             } catch (Exception e2) {

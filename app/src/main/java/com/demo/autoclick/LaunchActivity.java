@@ -15,7 +15,7 @@ import android.view.WindowManager;
  * 亮屏中介页：闹钟把本页拉到前台，由本页完成
  * 1) setTurnScreenOn + setShowWhenLocked（屏幕亮起、锁屏上显示）；
  * 2) requestDismissKeyguard（仅对"无密码"锁屏有效；安全锁屏无法绕过，这是系统设计）；
- * 3) 用显式 Intent + FLAG_ACTIVITY_NEW_TASK 拉起目标应用，然后把点击任务交给无障碍服务。
+ * 3) 先把定时任务交给无障碍服务，再通过前台 Activity 拉起目标应用。
  */
 public class LaunchActivity extends Activity {
 
@@ -78,12 +78,14 @@ public class LaunchActivity extends Activity {
         // 从"真正后台"启动目标应用的场景由本页自身被服务拉起时已经过悬浮窗豁免，详见 README 说明。
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
-        // 先把点击任务交给无障碍服务，再拉起目标应用，避免错过窗口事件
-        ClickAccessibilityService.beginJob(Config.steps(this), pkg);
+        // 全屏通知和服务直启共用本进程的运行任务 ID。服务启动失败时由接收器在 Intent 中携带 ID。
+        long taskId = getIntent().getLongExtra(WakeupService.EXTRA_DAILY_ID, WakeupService.RUNNING_TASK_ID);
+        ClickAccessibilityService.beginJob(Config.steps(this), pkg, taskId);
         try {
             startActivity(intent);
             LogBuffer.i("STAGE=TARGET_LAUNCHED pkg=" + pkg + " act=" + act);
         } catch (Exception e) {
+            ClickAccessibilityService.cancelJob();
             LogBuffer.e("STAGE=TARGET_LAUNCH_THROW pkg=" + pkg, e);
         }
         // 实测：startActivity 后立刻 finish() 会把目标页的启动事务一起丢掉，
