@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  任务编辑器：闹钟式滚轮选时（分钟 5 分钟一档）+ 重复规则（4 预设 / 7 天多选）+ 节假日两个独立开关。
+  任务编辑器：闹钟式滚轮选时（每 1 分钟一档）+ 重复规则（4 预设 / 7 天多选）+ 节假日两个独立开关。
   规则可组合：例如「周一至周五 + 跳过法定节假日 + 调休日照常执行」。
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
@@ -57,7 +57,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="分钟按 5 分钟一档：滚动项从 60 降到 12，更好拨、更少误触，对每日定时足够用"
+            android:text="分钟可选 00 至 59，每次滚动一格调整 1 分钟"
             android:textColor="@color/text_hint"
             android:textSize="11sp" />
 

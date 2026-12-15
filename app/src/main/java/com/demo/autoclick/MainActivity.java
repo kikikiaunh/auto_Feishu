@@ -649,11 +649,10 @@ public class MainActivity extends Activity {
         npHour.setMaxValue(23);
         npHour.setFormatter(v -> String.format(Locale.US, "%02d", v));
 
-        final String[] minLabels = {"00", "05", "10", "15", "20", "25",
-                "30", "35", "40", "45", "50", "55"};
+        // 滚轮值直接表示实际分钟，回显、预览和保存使用同一取值。
         npMinute.setMinValue(0);
-        npMinute.setMaxValue(minLabels.length - 1);
-        npMinute.setDisplayedValues(minLabels);
+        npMinute.setMaxValue(59);
+        npMinute.setFormatter(v -> String.format(Locale.US, "%02d", v));
 
         npStay.setMinValue(1);
         npStay.setMaxValue(120);
@@ -675,8 +674,7 @@ public class MainActivity extends Activity {
         }
 
         npHour.setValue(clamp(h, 0, 23));
-        // 旧数据可能是任意分钟，这里就近吸附到 5 分钟档
-        npMinute.setValue(clamp((m + 2) / 5, 0, minLabels.length - 1));
+        npMinute.setValue(clamp(m, 0, 59));
         npStay.setValue(clamp(stay, 1, 120));
         swEnabled.setChecked(on);
 
@@ -694,7 +692,7 @@ public class MainActivity extends Activity {
             int rep = readRep(dayBtns);
             highlightPreset(presetChips, detectPreset(rep, swSkip.isChecked(), swMakeup.isChecked()));
             updateDialogPreview(tvPreview, rep, swSkip.isChecked(), swMakeup.isChecked(),
-                    npHour.getValue(), npMinute.getValue() * 5);
+                    npHour.getValue(), npMinute.getValue());
         };
 
         for (ToggleButton b : dayBtns) {
@@ -726,7 +724,7 @@ public class MainActivity extends Activity {
 
         highlightPreset(presetChips, detectPreset(initRep, initSkip, initMakeup));
         updateDialogPreview(tvPreview, initRep, initSkip, initMakeup,
-                npHour.getValue(), npMinute.getValue() * 5);
+                npHour.getValue(), npMinute.getValue());
         tvHolidayHint.setText("节假日判定只读本地数据，断网也能正常排程。\n"
                 + HolidaySync.dataStatus(this));
 
@@ -746,7 +744,7 @@ public class MainActivity extends Activity {
                         toast("至少选择一天，否则这个任务永远不会触发");
                         return;
                     }
-                    saveDaily(existing, npHour.getValue(), npMinute.getValue() * 5,
+                    saveDaily(existing, npHour.getValue(), npMinute.getValue(),
                             npStay.getValue(), swEnabled.isChecked(), rep,
                             swSkip.isChecked(), swMakeup.isChecked());
                     dlg.dismiss();
@@ -1118,6 +1116,19 @@ public class MainActivity extends Activity {
             addPermRow("全屏通知", v -> safeStart(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
                     Uri.parse("package:" + getPackageName())), "无法打开全屏通知设置"));
         }
+        if ("OnePlus".equalsIgnoreCase(Build.MANUFACTURER) || "OPPO".equalsIgnoreCase(Build.MANUFACTURER)) {
+            // 系统撤销跳转许可后，可直接重试当前目标，不重复发起前面的授权。
+            addPermRow("目标应用跳转", v -> {
+                if (nextPermission < 0) {
+                    nextPermission = 7;
+                    refreshPerms();
+                }
+            });
+            PermRow preview = permRows.get(permRows.size() - 1);
+            preview.dot.setBackgroundResource(R.drawable.bg_dot_info);
+            preview.state.setText("重新试打开");
+            preview.state.setTextColor(getColor(R.color.brand));
+        }
     }
 
     private void addPermRow(String name, View.OnClickListener onClick) {
@@ -1251,19 +1262,28 @@ public class MainActivity extends Activity {
         }
 
         // 一加和 OPPO 的跨应用确认由系统在实际跳转时决定，不能从普通权限列表判断。
+        List<String> missing = new ArrayList<>();
         String previewMessage = "";
+        String pendingPreviewKey = null;
         if ("OnePlus".equalsIgnoreCase(Build.MANUFACTURER) || "OPPO".equalsIgnoreCase(Build.MANUFACTURER)) {
             String pkg = Config.targetPackage(this);
+            String act = Config.targetActivity(this);
+            // 只记住用户确认过的包名和启动入口。第 7 步由手动重试进入，直接重新试打开。
+            String previewKey = "confirmed_preview:" + pkg + "/" + act;
             if (nextPermission == 8) {
-                // 返回首页只说明发起过请求，取消、单次打开和始终允许都可能走到这里。
-                previewMessage = "已发起跨应用试打开，无法读取系统是否记住了选择。若刚才只选了「打开」或取消，可重新申请并选择「始终允许打开」。";
+                // 取消、单次打开和始终允许都会返回首页，只有用户明确确认后才能跳过以后的试打开。
+                pendingPreviewKey = previewKey;
+                previewMessage = "如果「" + tvAppName.getText() + "」已直接打开或你已选「始终允许打开」，点「确定」记住此目标。"
+                        + "如果取消了跳转或只选了「打开」，请点「暂不记住」。";
             } else if (pkg.isEmpty() || getPackageName().equals(pkg)) {
                 previewMessage = "尚未选择外部应用。请先在「要打开的应用」中更换目标，再点「一键申请全部权限」。";
+            } else if (nextPermission < 7 && getSharedPreferences(Config.PREFS, MODE_PRIVATE).getBoolean(previewKey, false)) {
+                previewMessage = "已跳过你确认过的「" + tvAppName.getText() + "」。如需重试，请点「目标应用跳转」。";
             } else if (WakeupService.isRunning()) {
+                missing.add("目标应用跳转");
                 previewMessage = "当前任务正在执行，已跳过试打开。请在任务结束后重新申请。";
             } else {
                 // 与正式执行使用相同的已保存目标和启动参数，直接打开，不启动唤醒服务或提交无障碍点击任务。
-                String act = Config.targetActivity(this);
                 try {
                     Intent intent;
                     if (act != null && !act.trim().isEmpty()) {
@@ -1272,6 +1292,7 @@ public class MainActivity extends Activity {
                         intent = getPackageManager().getLaunchIntentForPackage(pkg);
                     }
                     if (intent == null) {
+                        missing.add("目标应用跳转");
                         previewMessage = "找不到目标应用的桌面入口，请确认应用已安装并重新选择。";
                     } else {
                         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -1284,6 +1305,7 @@ public class MainActivity extends Activity {
                     }
                 } catch (ActivityNotFoundException | SecurityException e) {
                     LogBuffer.e("STAGE=TARGET_PREVIEW_FAILED pkg=" + pkg, e);
+                    missing.add("目标应用跳转");
                     previewMessage = "无法试打开目标应用，请检查应用入口和系统启动限制。";
                 }
             }
@@ -1291,7 +1313,6 @@ public class MainActivity extends Activity {
 
         // 完成本轮后先退出引导，后续单独点权限行或切回首页只更新显示。
         nextPermission = -1;
-        List<String> missing = new ArrayList<>();
         if (!notif) {
             missing.add("执行通知");
         }
@@ -1327,10 +1348,19 @@ public class MainActivity extends Activity {
         if (!previewMessage.isEmpty()) {
             message += "\n\n" + previewMessage;
         }
+        // 本轮只显示一次结果，试打开的确认也在这个对话框中完成。
         AlertDialog.Builder result = new AlertDialog.Builder(this)
-                .setTitle("授权结果")
-                .setMessage(message)
-                .setPositiveButton("完成", null);
+                .setTitle(missing.isEmpty() ? "授权完成" : "仍有未完成的授权")
+                .setMessage(message);
+        if (pendingPreviewKey != null) {
+            String key = pendingPreviewKey;
+            result.setPositiveButton("确定", (dialog, which) ->
+                    getSharedPreferences(Config.PREFS, MODE_PRIVATE).edit().putBoolean(key, true).apply());
+            result.setNegativeButton("暂不记住", (dialog, which) ->
+                    getSharedPreferences(Config.PREFS, MODE_PRIVATE).edit().remove(key).apply());
+        } else {
+            result.setPositiveButton("确定", null);
+        }
         if (xiaomi) {
             result.setNegativeButton("小米权限", (dialog, which) -> MiuiCompat.openPermissionEditor(this));
         }
