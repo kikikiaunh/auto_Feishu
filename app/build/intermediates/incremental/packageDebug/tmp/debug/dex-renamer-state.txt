@@ -1,7 +1,7 @@
-#Mon Nov 09 18:52:00 CST 2026
-base.1=C\:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\5\\classes.dex
-path.1=5/classes.dex
-base.0=C\:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\0\\classes.dex
-renamed.1=classes2.dex
-renamed.0=classes.dex
+#Tue Dec 15 15:03:06 CST 2026
+base.0=D\:\\code\\autoclick\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\0\\classes.dex
+base.1=D\:\\code\\autoclick\\app\\build\\intermediates\\dex\\debug\\mergeProjectDexDebug\\5\\classes.dex
 path.0=0/classes.dex
+path.1=5/classes.dex
+renamed.0=classes.dex
+renamed.1=classes2.dex

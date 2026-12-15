@@ -4,7 +4,9 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.KeyguardManager;
+import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -89,6 +91,11 @@ public class MainActivity extends Activity {
 
     private int currentAction = ACT_ADD;
 
+    // -1 表示仅刷新状态。只有用户点击一键申请后，才逐项推进本轮授权。
+    private int nextPermission = -1;
+    private boolean waitingForNotification;
+    private boolean activityResumed;
+
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<TaskRow> rows = new ArrayList<>();
 
@@ -121,6 +128,11 @@ public class MainActivity extends Activity {
         bindViews();
         setupSpinners();
         buildPermRows();
+        // 离开首页操作系统开关时，Activity 可能被回收。只恢复本轮进度，权限状态始终重新读取。
+        if (savedInstanceState != null) {
+            nextPermission = savedInstanceState.getInt("nextPermission", -1);
+            waitingForNotification = savedInstanceState.getBoolean("waitingForNotification");
+        }
         loadConfig();
         bindActions();
         // 有网时自动更新节假日数据：每天一次 + 开机一次 + 30 天兜底
@@ -184,6 +196,12 @@ public class MainActivity extends Activity {
     }
 
     private void bindActions() {
+        findViewById(R.id.btn_request_all_permissions).setOnClickListener(v -> {
+            if (nextPermission < 0) {
+                nextPermission = 0;
+                refreshPerms();
+            }
+        });
         findViewById(R.id.btn_pick).setOnClickListener(v -> pickApp());
         findViewById(R.id.btn_add_step).setOnClickListener(v -> appendStep());
         findViewById(R.id.btn_clear_steps).setOnClickListener(v -> {
@@ -1096,6 +1114,10 @@ public class MainActivity extends Activity {
         addPermRow("后台保活", v -> openBatterySettings());
         addPermRow("执行通知", v -> requestNotificationPermission());
         addPermRow("锁屏", v -> toast("请到 设置 → 锁屏，把锁屏方式改成「无」"));
+        if (Build.VERSION.SDK_INT >= 34) {
+            addPermRow("全屏通知", v -> safeStart(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.parse("package:" + getPackageName())), "无法打开全屏通知设置"));
+        }
     }
 
     private void addPermRow(String name, View.OnClickListener onClick) {
@@ -1153,11 +1175,14 @@ public class MainActivity extends Activity {
         boolean a11y = ClickAccessibilityService.isEnabled(this);
         PowerManager pm = getSystemService(PowerManager.class);
         boolean battery = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
-        boolean notif = true;
+        // Android 13 以下也可能在设置里关闭应用通知，不能只判断运行时权限。
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        boolean notif = nm != null && nm.areNotificationsEnabled();
         if (Build.VERSION.SDK_INT >= 33) {
-            notif = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+            notif = notif && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                     == PackageManager.PERMISSION_GRANTED;
         }
+        boolean fullScreen = MiuiCompat.isFullScreenIntentAllowed(this);
         KeyguardManager km = getSystemService(KeyguardManager.class);
         boolean secure = km != null && km.isKeyguardSecure();
 
@@ -1171,6 +1196,150 @@ public class MainActivity extends Activity {
         lock.dot.setBackgroundResource(secure ? R.drawable.bg_dot_off : R.drawable.bg_dot_on);
         lock.state.setText(secure ? "有密码锁，需改为「无」" : "无安全锁");
         lock.state.setTextColor(secure ? 0xFFD97706 : 0xFF059669);
+        if (Build.VERSION.SDK_INT >= 34) {
+            setPermState(permRows.get(6), fullScreen);
+        }
+
+        // 系统可能先回调通知结果，也可能先恢复首页。两个条件都满足时才打开下一页。
+        if (nextPermission < 0 || !activityResumed || waitingForNotification) {
+            return;
+        }
+
+        // 跳转前记录下一项。返回后即使拒绝或取消，也不会再次弹出同一项。
+        if (nextPermission == 0 && !notif) {
+            nextPermission = 1;
+            requestNotificationPermission();
+            return;
+        }
+        if (nextPermission <= 1 && !exact) {
+            nextPermission = 2;
+            openExactAlarmSettings();
+            return;
+        }
+        if (nextPermission <= 2 && !overlay) {
+            nextPermission = 3;
+            openOverlaySettings();
+            return;
+        }
+        if (nextPermission <= 3 && !battery) {
+            nextPermission = 4;
+            openBatterySettings();
+            return;
+        }
+        if (nextPermission <= 4 && !fullScreen) {
+            nextPermission = 5;
+            permRows.get(6).row.callOnClick();
+            return;
+        }
+        if (nextPermission <= 5 && !a11y) {
+            nextPermission = 6;
+            openAccessibilitySettings();
+            return;
+        }
+
+        // 小米的私有开关只能识别部分明确拒绝的情况。查询不到时保留手动核对提示。
+        boolean xiaomi = "Xiaomi".equalsIgnoreCase(Build.MANUFACTURER)
+                || "Redmi".equalsIgnoreCase(Build.BRAND) || "POCO".equalsIgnoreCase(Build.BRAND);
+        boolean popupBlocked = xiaomi && MiuiCompat.isBgPopupBlocked(this);
+        boolean lockBlocked = xiaomi && MiuiCompat.isShowOnLockBlocked(this);
+        if (nextPermission <= 6 && (popupBlocked || lockBlocked)) {
+            nextPermission = 7;
+            if (MiuiCompat.openPermissionEditor(this)) {
+                return;
+            }
+            toast("无法打开小米权限设置，请手动核对");
+        }
+
+        // 一加和 OPPO 的跨应用确认由系统在实际跳转时决定，不能从普通权限列表判断。
+        String previewMessage = "";
+        if ("OnePlus".equalsIgnoreCase(Build.MANUFACTURER) || "OPPO".equalsIgnoreCase(Build.MANUFACTURER)) {
+            String pkg = Config.targetPackage(this);
+            if (nextPermission == 8) {
+                // 返回首页只说明发起过请求，取消、单次打开和始终允许都可能走到这里。
+                previewMessage = "已发起跨应用试打开，无法读取系统是否记住了选择。若刚才只选了「打开」或取消，可重新申请并选择「始终允许打开」。";
+            } else if (pkg.isEmpty() || getPackageName().equals(pkg)) {
+                previewMessage = "尚未选择外部应用。请先在「要打开的应用」中更换目标，再点「一键申请全部权限」。";
+            } else if (WakeupService.isRunning()) {
+                previewMessage = "当前任务正在执行，已跳过试打开。请在任务结束后重新申请。";
+            } else {
+                // 与正式执行使用相同的已保存目标和启动参数，直接打开，不启动唤醒服务或提交无障碍点击任务。
+                String act = Config.targetActivity(this);
+                try {
+                    Intent intent;
+                    if (act != null && !act.trim().isEmpty()) {
+                        intent = new Intent().setComponent(new ComponentName(pkg, act.trim()));
+                    } else {
+                        intent = getPackageManager().getLaunchIntentForPackage(pkg);
+                    }
+                    if (intent == null) {
+                        previewMessage = "找不到目标应用的桌面入口，请确认应用已安装并重新选择。";
+                    } else {
+                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                        // 离开首页前推进进度，复用已有的状态保存机制，防止返回或重建时重复打开。
+                        nextPermission = 8;
+                        toast("如弹出跳转确认，请选「始终允许打开」，再返回本应用");
+                        startActivity(intent);
+                        LogBuffer.i("STAGE=TARGET_PREVIEW_REQUESTED pkg=" + pkg);
+                        return;
+                    }
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    LogBuffer.e("STAGE=TARGET_PREVIEW_FAILED pkg=" + pkg, e);
+                    previewMessage = "无法试打开目标应用，请检查应用入口和系统启动限制。";
+                }
+            }
+        }
+
+        // 完成本轮后先退出引导，后续单独点权限行或切回首页只更新显示。
+        nextPermission = -1;
+        List<String> missing = new ArrayList<>();
+        if (!notif) {
+            missing.add("执行通知");
+        }
+        if (!exact) {
+            missing.add("精确闹钟");
+        }
+        if (!overlay) {
+            missing.add("悬浮窗");
+        }
+        if (!battery) {
+            missing.add("忽略电池优化");
+        }
+        if (!fullScreen) {
+            missing.add("全屏通知");
+        }
+        if (!a11y) {
+            missing.add("无障碍服务");
+        }
+        if (popupBlocked) {
+            missing.add("后台弹出界面");
+        }
+        if (lockBlocked) {
+            missing.add("锁屏显示");
+        }
+        String message = "可检测的权限均已开启。";
+        if (!missing.isEmpty()) {
+            message = "尚未确认开启的权限\n" + android.text.TextUtils.join("、", missing)
+                    + "\n\n可在「权限状态」中逐项设置。";
+        }
+        if (xiaomi) {
+            message += "\n\n请在小米权限管理中核对自启动、后台弹出界面、锁屏显示，并在系统设置中搜索「链式启动管理」允许本应用。";
+        }
+        if (!previewMessage.isEmpty()) {
+            message += "\n\n" + previewMessage;
+        }
+        AlertDialog.Builder result = new AlertDialog.Builder(this)
+                .setTitle("授权结果")
+                .setMessage(message)
+                .setPositiveButton("完成", null);
+        if (xiaomi) {
+            result.setNegativeButton("小米权限", (dialog, which) -> MiuiCompat.openPermissionEditor(this));
+        }
+        // 多次拒绝后系统可能不再显示通知弹窗，保留由用户主动打开设置的入口。
+        if (!notif && Build.VERSION.SDK_INT >= 33) {
+            result.setNeutralButton("通知设置", (dialog, which) -> safeStart(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()), "无法打开通知设置"));
+        }
+        result.show();
     }
 
     private void setPermState(PermRow row, boolean ok) {
@@ -1208,7 +1377,7 @@ public class MainActivity extends Activity {
             try {
                 startActivity(i);
                 return;
-            } catch (ActivityNotFoundException ignored) {
+            } catch (ActivityNotFoundException | SecurityException ignored) {
             }
             safeStart(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
                     "无法打开电池优化设置");
@@ -1216,21 +1385,37 @@ public class MainActivity extends Activity {
     }
 
     private void requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                    == PackageManager.PERMISSION_GRANTED) {
-                toast("通知权限已开启");
-                return;
-            }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            waitingForNotification = true;
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 20);
+            return;
+        }
+
+        // 已授予运行时权限或无需该权限时，检查应用通知总开关。
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm != null && nm.areNotificationsEnabled()) {
+            toast("通知权限已开启");
+            if (nextPermission >= 0) {
+                refreshPerms();
+            }
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            safeStart(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()), "无法打开通知设置");
         } else {
-            toast("当前系统无需单独授予通知权限");
+            safeStart(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())), "无法打开应用详情");
         }
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 20) {
+            waitingForNotification = false;
+        }
         refreshPerms();
     }
 
@@ -1240,6 +1425,10 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             LogBuffer.e("STAGE=OPEN_SETTINGS_FAIL " + i.getAction(), e);
             toast(errMsg);
+            // 页面启动失败时没有返回事件，继续本轮剩余项目，最后统一列出未开启项。
+            if (nextPermission >= 0) {
+                refreshPerms();
+            }
         }
     }
 
@@ -1252,8 +1441,16 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("nextPermission", nextPermission);
+        outState.putBoolean("waitingForNotification", waitingForNotification);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        activityResumed = true;
         refreshPerms();
         renderSteps();
         refreshTargetApp();
@@ -1264,6 +1461,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        activityResumed = false;
         ui.removeCallbacks(tick);
         super.onPause();
     }

@@ -1,70 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "C:\\Users\\Administrator\\.gradle\\daemon\\8.2.1\\com.demo.autoclick.app-mergeDebugResources-2:\\values\\values.xml",
-            "map": [
-                {
-                    "source": "C:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\src\\main\\res\\values\\styles.xml",
-                    "from": {
-                        "startLines": "2,7",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,275",
-                        "endLines": "5,12",
-                        "endColumns": "12,12",
-                        "endOffsets": "269,636"
-                    },
-                    "to": {
-                        "startLines": "6,10",
-                        "startColumns": "4,4",
-                        "startOffsets": "295,514",
-                        "endLines": "9,15",
-                        "endColumns": "12,12",
-                        "endOffsets": "509,875"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\src\\main\\res\\values\\strings.xml",
-                    "from": {
-                        "startLines": "5,4,2,3",
-                        "startColumns": "4,4,4,4",
-                        "startOffsets": "202,150,55,104",
-                        "endColumns": "92,51,48,45",
-                        "endOffsets": "290,197,99,145"
-                    },
-                    "to": {
-                        "startLines": "2,3,4,5",
-                        "startColumns": "4,4,4,4",
-                        "startOffsets": "55,148,200,249",
-                        "endColumns": "92,51,48,45",
-                        "endOffsets": "143,195,244,290"
-                    }
-                }
-            ]
-        },
-        {
             "outputFile": "com.demo.autoclick.app-mergeDebugResources-2:/values/values.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\src\\main\\res\\values\\styles.xml",
-                    "from": {
-                        "startLines": "2,64,19,47,10,58,27,38,-1",
-                        "startColumns": "4,4,4,4,4,4,4,4,-1",
-                        "startOffsets": "55,2861,832,2116,440,2648,1186,1705,-1",
-                        "endLines": "7,67,24,56,16,62,36,44,-1",
-                        "endColumns": "12,12,12,12,12,12,12,12,-1",
-                        "endOffsets": "399,3017,1143,2642,801,2855,1699,2079,-1"
-                    },
-                    "to": {
-                        "startLines": "22,28,32,38,48,55,60,70,77",
-                        "startColumns": "4,4,4,4,4,4,4,4,4",
-                        "startOffsets": "979,1328,1489,1805,2336,2702,2914,3432,3811",
-                        "endLines": "27,31,37,47,54,59,69,76,82",
-                        "endColumns": "12,12,12,12,12,12,12,12,12",
-                        "endOffsets": "1323,1484,1800,2331,2697,2909,3427,3806,4172"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\src\\main\\res\\values\\colors.xml",
+                    "source": "D:\\code\\autoclick\\app\\src\\main\\res\\values\\colors.xml",
                     "from": {
                         "startLines": "3,2,7,8,9,17,16,10,11,14,15,6,4,5,12,13",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -81,11 +21,32 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\Administrator\\Documents\\Trae-CN\\temp_20261106_01\\AlarmAutoClick\\app\\src\\main\\res\\values\\strings.xml",
+                    "source": "D:\\code\\autoclick\\app\\src\\main\\res\\values\\styles.xml",
                     "from": {
-                        "startLines": "-1,-1,-1,-1",
-                        "startColumns": "-1,-1,-1,-1",
-                        "startOffsets": "-1,-1,-1,-1"
+                        "startLines": "2,64,19,47,10,58,27,38,69",
+                        "startColumns": "4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,2861,832,2116,440,2648,1186,1705,3023",
+                        "endLines": "7,67,24,56,16,62,36,44,74",
+                        "endColumns": "12,12,12,12,12,12,12,12,12",
+                        "endOffsets": "399,3017,1143,2642,801,2855,1699,2079,3384"
+                    },
+                    "to": {
+                        "startLines": "22,28,32,38,48,55,60,70,77",
+                        "startColumns": "4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "979,1328,1489,1805,2336,2702,2914,3432,3811",
+                        "endLines": "27,31,37,47,54,59,69,76,82",
+                        "endColumns": "12,12,12,12,12,12,12,12,12",
+                        "endOffsets": "1323,1484,1800,2331,2697,2909,3427,3806,4172"
+                    }
+                },
+                {
+                    "source": "D:\\code\\autoclick\\app\\src\\main\\res\\values\\strings.xml",
+                    "from": {
+                        "startLines": "5,4,2,3",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "202,150,55,104",
+                        "endColumns": "92,51,48,45",
+                        "endOffsets": "290,197,99,145"
                     },
                     "to": {
                         "startLines": "18,19,20,21",

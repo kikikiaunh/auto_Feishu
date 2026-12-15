@@ -45,6 +45,7 @@ id btn_daily_apply
 id btn_holiday_sync
 id btn_immediate
 id btn_pick
+id btn_request_all_permissions
 id btn_schedule
 id btn_status_action
 id btn_toggle_advanced

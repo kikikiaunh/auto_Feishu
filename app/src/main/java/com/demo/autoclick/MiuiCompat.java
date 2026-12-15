@@ -51,7 +51,7 @@ public final class MiuiCompat {
         return isIgnored(c, OP_SHOW_ON_LOCK);
     }
 
-    /** 全屏 Intent 是否被允许（Android 14 起默认只给闹钟/通话类应用，其余需用户手动开）。 */
+    /** Android 14 起核对全屏通知开关，无法查询时不能把它显示为已开启。 */
     public static boolean isFullScreenIntentAllowed(Context c) {
         try {
             if (android.os.Build.VERSION.SDK_INT >= 34) {
@@ -61,7 +61,8 @@ public final class MiuiCompat {
             }
             return true;
         } catch (Throwable t) {
-            return true;
+            LogBuffer.e("STAGE=CHECK_FULL_SCREEN_INTENT_FAIL", t);
+            return false;
         }
     }
 
@@ -72,7 +73,7 @@ public final class MiuiCompat {
     }
 
     /** 跳 MIUI 的应用权限编辑页（后台弹出界面 / 锁屏显示都在这一页）；失败则退回应用详情。 */
-    public static void openPermissionEditor(Context c) {
+    public static boolean openPermissionEditor(Context c) {
         try {
             Intent i = new Intent("miui.intent.action.APP_PERM_EDITOR")
                     .setClassName("com.miui.securitycenter",
@@ -80,7 +81,7 @@ public final class MiuiCompat {
                     .putExtra("extra_pkgname", c.getPackageName())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             c.startActivity(i);
-            return;
+            return true;
         } catch (Exception ignored) {
             // 非 MIUI 或页面改名
         }
@@ -88,8 +89,11 @@ public final class MiuiCompat {
             c.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:" + c.getPackageName()))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
         } catch (Exception e) {
             LogBuffer.e("STAGE=OPEN_MIUI_PERM_FAIL", e);
+            // 两个入口都不可用时不会收到返回事件，首页需直接汇总本轮结果。
+            return false;
         }
     }
 }
