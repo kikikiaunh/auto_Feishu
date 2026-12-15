@@ -97,10 +97,6 @@ public final class Config {
         return sp(c).getInt(K_DEFAULT_STAY, 10);
     }
 
-    public static void setDefaultStay(Context c, int minutes) {
-        sp(c).edit().putInt(K_DEFAULT_STAY, minutes).apply();
-    }
-
     public static long holidayLastSyncAt(Context c) {
         return sp(c).getLong(K_HOLIDAY_SYNC_AT, 0L);
     }

@@ -18,7 +18,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.text.method.ScrollingMovementMethod;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -58,16 +57,12 @@ public class MainActivity extends Activity {
     private static final int ACT_STOP = 4;
     private static final int ACT_MIUI = 5;
 
-    private EditText etPkg;
-    private EditText etAct;
     private EditText etStepValue;
     private EditText etX;
     private EditText etY;
     private EditText etWait;
-    private EditText etDefaultStay;
     private Spinner spStepType;
     private TextView tvSteps;
-    private TextView tvLog;
     private TextView tvPermissionSummary;
     private TextView tvStatusHeadline;
     private TextView tvStatusDetail;
@@ -108,9 +103,6 @@ public class MainActivity extends Activity {
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            if (tvLog != null) {
-                tvLog.setText(LogBuffer.get());
-            }
             refreshTaskStates();
             refreshStatusCard();
             ui.postDelayed(this, 1000);
@@ -139,16 +131,12 @@ public class MainActivity extends Activity {
     }
 
     private void bindViews() {
-        etPkg = findViewById(R.id.et_pkg);
-        etAct = findViewById(R.id.et_act);
         etStepValue = findViewById(R.id.et_step_value);
         etX = findViewById(R.id.et_x);
         etY = findViewById(R.id.et_y);
         etWait = findViewById(R.id.et_wait);
-        etDefaultStay = findViewById(R.id.et_default_stay);
         spStepType = findViewById(R.id.sp_step_type);
         tvSteps = findViewById(R.id.tv_steps);
-        tvLog = findViewById(R.id.tv_log);
         tvPermissionSummary = findViewById(R.id.tv_permission_summary);
         tvStatusHeadline = findViewById(R.id.tv_status_headline);
         tvStatusDetail = findViewById(R.id.tv_status_detail);
@@ -162,7 +150,6 @@ public class MainActivity extends Activity {
         llAdvanced = findViewById(R.id.ll_advanced);
         btnStatusAction = findViewById(R.id.btn_status_action);
         btnToggleAdvanced = findViewById(R.id.btn_toggle_advanced);
-        tvLog.setMovementMethod(new ScrollingMovementMethod());
     }
 
     private void setupStepTypeSpinner() {
@@ -174,9 +161,6 @@ public class MainActivity extends Activity {
     }
 
     private void loadConfig() {
-        etPkg.setText(Config.targetPackage(this));
-        etAct.setText(Config.targetActivity(this));
-        etDefaultStay.setText(String.valueOf(Config.defaultStay(this)));
         renderSteps();
         refreshTargetApp();
         rebuildDaily();
@@ -196,17 +180,6 @@ public class MainActivity extends Activity {
             renderSteps();
             LogBuffer.i("STAGE=STEPS_CLEARED");
         });
-        // 手动输入的目标独立保存，不启动应用，也不改变已安排的每日任务。
-        findViewById(R.id.btn_save_target).setOnClickListener(v -> {
-            String pkg = etPkg.getText().toString().trim();
-            if (pkg.isEmpty() || getPackageName().equals(pkg)) {
-                toast("请输入其他应用的包名");
-                return;
-            }
-            Config.setTarget(this, pkg, etAct.getText().toString().trim());
-            refreshTargetApp();
-            toast("已保存目标应用");
-        });
 
         findViewById(R.id.btn_add_daily).setOnClickListener(v -> showTaskDialog(null));
         findViewById(R.id.btn_daily_apply).setOnClickListener(v -> {
@@ -219,7 +192,6 @@ public class MainActivity extends Activity {
             rebuildDaily();
             toast(n == 0 ? "没有启用中的任务" : "已重新安排 " + n + " 个任务");
         });
-        findViewById(R.id.btn_apply_stay).setOnClickListener(v -> applyStayToAll());
 
         btnHolidaySync.setOnClickListener(v -> manualSyncHolidays());
 
@@ -896,29 +868,6 @@ public class MainActivity extends Activity {
         toast("已删除");
     }
 
-    private void applyStayToAll() {
-        int stay = parseInt(etDefaultStay, -1);
-        if (stay < 1) {
-            toast("停留分钟数不合法");
-            return;
-        }
-        Config.setDefaultStay(this, stay);
-        JSONArray arr = Config.dailyList(this);
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o != null) {
-                try {
-                    o.put("stay", stay);
-                } catch (JSONException ignored) {
-                }
-            }
-        }
-        Config.setDailyList(this, arr);
-        int n = DailySchedule.scheduleAll(this);
-        rebuildDaily();
-        toast("已把全部任务停留设为 " + stay + " 分钟，重排 " + n + " 个");
-    }
-
     // ---------------- 目标应用 ----------------
 
     private void refreshTargetApp() {
@@ -973,8 +922,6 @@ public class MainActivity extends Activity {
                 .setTitle("选择要打开的应用")
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     String pkg = pkgs.get(which);
-                    etPkg.setText(pkg);
-                    etAct.setText("");
                     Config.setTarget(this, pkg, "");
                     refreshTargetApp();
                     LogBuffer.i("STAGE=TARGET_SELECTED pkg=" + pkg);
