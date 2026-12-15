@@ -294,6 +294,62 @@
                 android:layout_height="wrap_content"
                 android:text="重新安排全部任务" />
 
+            <!-- 飞书账号切换只影响每日任务，开关默认关闭。 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <Switch
+                    android:id="@+id/sw_feishu_switch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="飞书自动切换账号"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/ll_feishu_account"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <EditText
+                        android:id="@+id/et_feishu_account"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="目标账号（飞书侧栏显示名称）"
+                        android:inputType="textNoSuggestions"
+                        android:maxLines="1"
+                        android:minHeight="48dp"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:lineSpacingExtra="2dp"
+                        android:text="排除当前账号，选择第一个同名账号。留空切到下一个，末尾回到第一个。切换前后各执行一次点击动作，共用停留时间。"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/btn_save_feishu_account"
+                        style="@style/SmallButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end"
+                        android:layout_marginTop="8dp"
+                        android:minHeight="48dp"
+                        android:text="保存设置" />
+                </LinearLayout>
+            </LinearLayout>
+
             <!-- 自动点击 -->
             <LinearLayout
                 android:layout_width="match_parent"

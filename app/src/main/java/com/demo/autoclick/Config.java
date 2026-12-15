@@ -13,6 +13,8 @@ public final class Config {
     public static final String K_TARGET_PKG = "target_pkg";
     public static final String K_TARGET_ACT = "target_act";
     public static final String K_STEPS = "steps";
+    public static final String K_FEISHU_SWITCH = "feishu_switch";
+    public static final String K_FEISHU_ACCOUNT = "feishu_account";
     public static final String K_LAST_TRIGGER = "last_trigger_at";
     /**
      * 每日定时列表：[{id,h,m,stay,on,rep,skipHoliday,includeMakeup}]。
@@ -63,6 +65,19 @@ public final class Config {
 
     public static void setStepsJson(Context c, String json) {
         sp(c).edit().putString(K_STEPS, json).apply();
+    }
+
+    public static boolean feishuSwitchEnabled(Context c) {
+        return sp(c).getBoolean(K_FEISHU_SWITCH, false);
+    }
+
+    /** 空名称按侧栏顺序选下一项，名称不作为身份的唯一标识。 */
+    public static String feishuAccount(Context c) {
+        return sp(c).getString(K_FEISHU_ACCOUNT, "");
+    }
+
+    public static void setFeishuSwitch(Context c, boolean enabled, String account) {
+        sp(c).edit().putBoolean(K_FEISHU_SWITCH, enabled).putString(K_FEISHU_ACCOUNT, account).apply();
     }
 
     /** 记录计划触发时刻，用于误差统计（计划 vs 实际）。 */

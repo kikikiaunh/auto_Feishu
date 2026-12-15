@@ -1,6 +1,7 @@
 package com.demo.autoclick;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
 import android.content.Context;
 import android.graphics.Path;
@@ -32,6 +33,21 @@ public class ClickAccessibilityService extends AccessibilityService {
 
     private final Handler h = new Handler(Looper.getMainLooper());
 
+    // 每次任务最多选一次身份。第一轮和第二轮共用同一份动作，第二轮结束后不再进入侧栏。
+    private enum FeishuPhase {
+        OFF, READY, CLOSE_BEFORE_FIRST, FIRST, OPEN_LIST, SELECT, VERIFY, READ_BACK, CLOSE_BEFORE_SECOND, SECOND
+    }
+
+    private FeishuPhase feishuPhase = FeishuPhase.OFF;
+    private boolean addedViewFlag;
+    private String targetAccount;
+    private String originalAccount;
+    private String originalProfile;
+    private int originalPosition;
+    private int selectedPosition;
+    private final Runnable feishuUpdate = this::advanceFeishu;
+    private final Runnable deadline = this::checkDeadline;
+
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
@@ -41,6 +57,7 @@ public class ClickAccessibilityService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        cancelJob();
         INSTANCE = null;
         LogBuffer.i("STAGE=A11Y_DISCONNECTED");
         super.onDestroy();
@@ -48,12 +65,13 @@ public class ClickAccessibilityService extends AccessibilityService {
 
     @Override
     public void onInterrupt() {
+        cancelJob();
         LogBuffer.i("STAGE=A11Y_INTERRUPTED");
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (sSteps == null || sStarted) {
+        if (sSteps == null) {
             return;
         }
         int type = event.getEventType();
@@ -63,7 +81,13 @@ public class ClickAccessibilityService extends AccessibilityService {
         }
         CharSequence pkg = event.getPackageName();
         if (pkg != null && sPkg != null && sPkg.contentEquals(pkg)) {
-            startSequence();
+            if (!sStarted) {
+                startSequence();
+            } else if (feishuPhase != FeishuPhase.OFF && feishuPhase != FeishuPhase.FIRST && feishuPhase != FeishuPhase.SECOND) {
+                // 窗口通知可能连续到达，每次只根据最新的前台节点推进，不重复发送上一步操作。
+                h.removeCallbacks(feishuUpdate);
+                h.post(feishuUpdate);
+            }
         }
     }
 
@@ -113,7 +137,32 @@ public class ClickAccessibilityService extends AccessibilityService {
         return sFinished;
     }
 
+    /** 取消本轮待处理的动作及侧栏事件，已发出的手势回调另按任务实例核对。 */
+    public static void cancelJob() {
+        sSteps = null;
+        sPkg = null;
+        sStarted = false;
+        ClickAccessibilityService svc = INSTANCE;
+        if (svc != null) {
+            svc.h.removeCallbacksAndMessages(null);
+            svc.feishuPhase = FeishuPhase.OFF;
+            svc.targetAccount = null;
+            svc.originalAccount = null;
+            svc.originalProfile = null;
+            // 只撤销本轮临时加入的视图标记，保留无障碍服务原有选项。
+            if (svc.addedViewFlag) {
+                svc.addedViewFlag = false;
+                AccessibilityServiceInfo info = svc.getServiceInfo();
+                if (info != null) {
+                    info.flags &= ~AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
+                    svc.setServiceInfo(info);
+                }
+            }
+        }
+    }
+
     public static void beginJob(JSONArray steps, String pkg) {
+        cancelJob();
         sSteps = steps;
         sPkg = pkg;
         sStarted = false;
@@ -127,15 +176,33 @@ public class ClickAccessibilityService extends AccessibilityService {
             sSteps = null;
             return;
         }
+        // 只对已开启设置的飞书任务读取名称，其他应用继续使用原有单轮流程。
+        if ("com.ss.android.lark".equals(pkg) && Config.feishuSwitchEnabled(svc)) {
+            // 侧栏选中标记是没有文本和点击动作的装饰视图，需让系统一并返回这类节点。
+            AccessibilityServiceInfo info = svc.getServiceInfo();
+            if (info != null && (info.flags & AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS) == 0) {
+                info.flags |= AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
+                svc.addedViewFlag = true;
+                svc.setServiceInfo(info);
+            }
+            svc.targetAccount = Config.feishuAccount(svc);
+            svc.feishuPhase = FeishuPhase.READY;
+        }
         // 兜底：有些应用/系统不抛 windowState 事件，主动查一次当前窗口
         svc.h.postDelayed(svc::fallbackCheckWindow, 1800);
-        svc.h.postDelayed(svc::checkDeadline, 20000);
+        svc.h.postDelayed(svc.deadline, 20000);
     }
 
     // ---------------- 内部流程 ----------------
 
     private void fallbackCheckWindow() {
-        if (sSteps == null || sStarted) {
+        if (sSteps == null) {
+            return;
+        }
+        if (sStarted) {
+            if (feishuPhase == FeishuPhase.READY) {
+                advanceFeishu();
+            }
             return;
         }
         AccessibilityNodeInfo root = getRootInActiveWindow();
@@ -146,10 +213,15 @@ public class ClickAccessibilityService extends AccessibilityService {
     }
 
     private void checkDeadline() {
-        if (sSteps != null && !sStarted) {
-            LogBuffer.i("STAGE=CLICK_FAILED reason=TARGET_WINDOW_NOT_SEEN within=20s pkg=" + sPkg);
-            sSteps = null;
+        if (sSteps == null) {
+            return;
         }
+        if (!sStarted) {
+            LogBuffer.i("STAGE=CLICK_FAILED reason=TARGET_WINDOW_NOT_SEEN within=20s pkg=" + sPkg);
+        } else {
+            LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=TIMEOUT phase=" + feishuPhase);
+        }
+        cancelJob();
     }
 
     private void startSequence() {
@@ -158,7 +230,191 @@ public class ClickAccessibilityService extends AccessibilityService {
         }
         sStarted = true;
         LogBuffer.i("STAGE=TARGET_WINDOW_SEEN pkg=" + sPkg);
+        if (feishuPhase == FeishuPhase.READY) {
+            advanceFeishu();
+            return;
+        }
+        h.removeCallbacks(deadline);
         executeStep(0);
+    }
+
+    /** 只在飞书前台窗口处理侧栏。页面尚未就绪时等下一次窗口通知，超时后结束本轮。 */
+    private void advanceFeishu() {
+        if (sSteps == null || feishuPhase == FeishuPhase.OFF || feishuPhase == FeishuPhase.FIRST || feishuPhase == FeishuPhase.SECOND) {
+            return;
+        }
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null || !sPkg.contentEquals(root.getPackageName())) {
+            return;
+        }
+        String prefix = sPkg + ":id/";
+        List<AccessibilityNodeInfo> lists = root.findAccessibilityNodeInfosByViewId(prefix + "tenant_list");
+        List<AccessibilityNodeInfo> panels = root.findAccessibilityNodeInfosByViewId(prefix + "drawer_fragment_container");
+        List<AccessibilityNodeInfo> avatars = root.findAccessibilityNodeInfosByViewId(prefix + "avatar_click_wrapper");
+        boolean listVisible = lists.size() == 1 && lists.get(0).isVisibleToUser();
+        boolean panelVisible = panels.size() == 1 && panels.get(0).isVisibleToUser();
+        if (lists.size() > 1 || panels.size() > 1 || listVisible != panelVisible) {
+            return;
+        }
+
+        if (!listVisible) {
+            if (avatars.size() != 1 || !avatars.get(0).isVisibleToUser()) {
+                return;
+            }
+            if (feishuPhase == FeishuPhase.READY || feishuPhase == FeishuPhase.CLOSE_BEFORE_FIRST || feishuPhase == FeishuPhase.CLOSE_BEFORE_SECOND) {
+                // 侧栏消失且首页头像可见后才能点击，避免把配置的坐标点在侧栏上。
+                h.removeCallbacks(deadline);
+                feishuPhase = feishuPhase == FeishuPhase.CLOSE_BEFORE_SECOND ? FeishuPhase.SECOND : FeishuPhase.FIRST;
+                LogBuffer.i("STAGE=FEISHU_ROUND phase=" + feishuPhase);
+                executeStep(0);
+                return;
+            }
+            if (feishuPhase == FeishuPhase.OPEN_LIST || feishuPhase == FeishuPhase.VERIFY) {
+                // 切换后飞书会关闭侧栏，需再次展开读取实际的当前身份。
+                AccessibilityNodeInfo avatar = avatars.get(0);
+                if (!avatar.isEnabled() || !avatar.isClickable()) {
+                    return;
+                }
+                feishuPhase = feishuPhase == FeishuPhase.OPEN_LIST ? FeishuPhase.SELECT : FeishuPhase.READ_BACK;
+                if (!avatar.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                    LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AVATAR_CLICK_REJECTED");
+                    cancelJob();
+                }
+            }
+            return;
+        }
+
+        if (feishuPhase == FeishuPhase.CLOSE_BEFORE_FIRST || feishuPhase == FeishuPhase.CLOSE_BEFORE_SECOND) {
+            return;
+        }
+        AccessibilityNodeInfo list = lists.get(0);
+        AccessibilityNodeInfo panel = panels.get(0);
+        Rect listBounds = new Rect();
+        Rect panelBounds = new Rect();
+        list.getBoundsInScreen(listBounds);
+        panel.getBoundsInScreen(panelBounds);
+        // 侧栏平移动画期间只会露出部分内容，等待完整的列表和个人资料区。
+        if (listBounds.isEmpty() || panelBounds.isEmpty() || listBounds.left != 0 || panelBounds.left < listBounds.right) {
+            return;
+        }
+        if (feishuPhase == FeishuPhase.READY && sSteps.length() == 0) {
+            // 已经在侧栏且没有点击动作，不必先收起再打开。
+            feishuPhase = FeishuPhase.OPEN_LIST;
+        }
+        if (feishuPhase != FeishuPhase.READY) {
+            // 只枚举账号列表的直接子项，排除聊天头像和列表下方的加入团队入口。
+            int count = list.getChildCount();
+            if (count == 0 || list.isScrollable()) {
+                return;
+            }
+            int current = -1;
+            int candidate = -1;
+            String currentName = "";
+            for (int i = 0; i < count; i++) {
+                AccessibilityNodeInfo row = list.getChild(i);
+                if (row == null || !row.isVisibleToUser()) {
+                    return;
+                }
+                List<AccessibilityNodeInfo> labels = row.findAccessibilityNodeInfosByViewId(prefix + "tv_tenant_name");
+                if (labels.size() != 1 || !labels.get(0).isVisibleToUser() || labels.get(0).getText() == null) {
+                    return;
+                }
+                String name = labels.get(0).getText().toString().trim();
+                if (name.isEmpty()) {
+                    return;
+                }
+                List<AccessibilityNodeInfo> markers = row.findAccessibilityNodeInfosByViewId(prefix + "indicator");
+                if (!markers.isEmpty() && markers.get(0).isVisibleToUser()) {
+                    if (current >= 0) {
+                        return;
+                    }
+                    current = i;
+                    currentName = name;
+                    continue;
+                }
+                // 同名时只记录从上到下第一个非当前项，不依赖账号名称唯一。
+                if (candidate < 0 && name.equals(targetAccount)) {
+                    candidate = i;
+                }
+            }
+            if (current < 0) {
+                return;
+            }
+            List<AccessibilityNodeInfo> profiles = panel.findAccessibilityNodeInfosByViewId(prefix + "name");
+            String profile = "";
+            if (profiles.size() == 1 && profiles.get(0).isVisibleToUser() && profiles.get(0).getText() != null) {
+                profile = profiles.get(0).getText().toString().trim();
+            }
+            if (feishuPhase == FeishuPhase.OPEN_LIST || feishuPhase == FeishuPhase.SELECT) {
+                if (targetAccount.isEmpty() && count > 1) {
+                    candidate = (current + 1) % count;
+                }
+                if (candidate < 0) {
+                    LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=NO_OTHER_MATCH");
+                    cancelJob();
+                    return;
+                }
+                AccessibilityNodeInfo row = list.getChild(candidate);
+                if (row == null || !row.isClickable() || !row.isEnabled() || !row.isVisibleToUser()) {
+                    return;
+                }
+                // 带异常标记的身份可能需要重新登录，不代替用户登录，也不改选下一条。
+                if (!row.findAccessibilityNodeInfosByViewId(prefix + "iv_unvalid_tip").isEmpty()) {
+                    LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=ACCOUNT_WARNING");
+                    cancelJob();
+                    return;
+                }
+                List<AccessibilityNodeInfo> labels = row.findAccessibilityNodeInfosByViewId(prefix + "tv_tenant_name");
+                if (labels.size() != 1 || labels.get(0).getText() == null) {
+                    return;
+                }
+                String selectedName = labels.get(0).getText().toString().trim();
+                if (selectedName.isEmpty() || (!targetAccount.isEmpty() && !targetAccount.equals(selectedName))) {
+                    return;
+                }
+                targetAccount = selectedName;
+                originalAccount = currentName;
+                originalProfile = profile;
+                originalPosition = current;
+                selectedPosition = candidate;
+                // 先切换阶段，防止点击引起的多次窗口事件再次选中其他身份。
+                feishuPhase = FeishuPhase.VERIFY;
+                if (!row.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                    LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=ACCOUNT_CLICK_REJECTED");
+                    cancelJob();
+                }
+                return;
+            }
+
+            // 飞书可能把选中身份移到首位。同名且位置不变时，必须看到资料区的个人显示名变化。
+            if (!currentName.equals(targetAccount)) {
+                return;
+            }
+            if (currentName.equals(originalAccount)) {
+                boolean markerMoved = current != originalPosition && current == selectedPosition;
+                boolean profileChanged = !originalProfile.isEmpty() && !profile.isEmpty() && !profile.equals(originalProfile);
+                if (!markerMoved && !profileChanged) {
+                    return;
+                }
+            }
+            LogBuffer.i("STAGE=FEISHU_SWITCH_CONFIRMED");
+        }
+
+        // 实测返回键会离开飞书。按当前窗口和侧栏边界计算外侧遮罩位置，不使用固定屏幕坐标。
+        Rect window = new Rect();
+        root.getBoundsInScreen(window);
+        if (panelBounds.right >= window.right || avatars.size() != 1) {
+            return;
+        }
+        Rect avatarBounds = new Rect();
+        avatars.get(0).getBoundsInScreen(avatarBounds);
+        int x = panelBounds.right + (window.right - panelBounds.right) / 2;
+        int y = avatarBounds.centerY();
+        if (avatarBounds.isEmpty() || !window.contains(x, y)) {
+            return;
+        }
+        feishuPhase = feishuPhase == FeishuPhase.READY ? FeishuPhase.CLOSE_BEFORE_FIRST : FeishuPhase.CLOSE_BEFORE_SECOND;
+        dispatchTap(-1, x, y);
     }
 
     private void executeStep(int index) {
@@ -167,9 +423,16 @@ public class ClickAccessibilityService extends AccessibilityService {
             return;
         }
         if (index >= steps.length()) {
+            if (feishuPhase == FeishuPhase.FIRST) {
+                // 原账号动作结束后才开始计算切换等待时间，空动作列表也可以只切换一次。
+                feishuPhase = FeishuPhase.OPEN_LIST;
+                h.postDelayed(deadline, 20000);
+                advanceFeishu();
+                return;
+            }
             LogBuffer.i("STAGE=CLICK_SEQUENCE_DONE total=" + steps.length());
-            sSteps = null;
             sFinished = true;
+            cancelJob();
             return;
         }
         JSONObject st = steps.optJSONObject(index);
@@ -187,7 +450,18 @@ public class ClickAccessibilityService extends AccessibilityService {
         int fallbackX = st.optInt("x", -1);
         int fallbackY = st.optInt("y", -1);
 
-        AccessibilityNodeInfo root = findTargetRoot();
+        AccessibilityNodeInfo root;
+        if (feishuPhase != FeishuPhase.OFF) {
+            // 两轮动作都必须在飞书前台执行，登录、授权等其他应用窗口不能接收坐标点击。
+            root = getRootInActiveWindow();
+            if (root == null || !sPkg.contentEquals(root.getPackageName())) {
+                LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=FOREGROUND_CHANGED");
+                cancelJob();
+                return;
+            }
+        } else {
+            root = findTargetRoot();
+        }
         AccessibilityNodeInfo node = null;
         String how = type;
 
@@ -268,6 +542,8 @@ public class ClickAccessibilityService extends AccessibilityService {
     }
 
     private void dispatchTap(int index, int x, int y) {
+        // 负索引只用于收起侧栏。旧任务的异步回调不得推进新任务。
+        JSONArray job = sSteps;
         Path path = new Path();
         path.moveTo(x, y);
         GestureDescription.Builder builder = new GestureDescription.Builder();
@@ -276,6 +552,13 @@ public class ClickAccessibilityService extends AccessibilityService {
             @Override
             public void onCompleted(GestureDescription gestureDescription) {
                 super.onCompleted(gestureDescription);
+                if (job != sSteps) {
+                    return;
+                }
+                if (index < 0) {
+                    advanceFeishu();
+                    return;
+                }
                 LogBuffer.i("STAGE=CLICK_OK idx=" + index + " at=(" + x + "," + y + ")");
                 executeStep(index + 1);
             }
@@ -283,12 +566,23 @@ public class ClickAccessibilityService extends AccessibilityService {
             @Override
             public void onCancelled(GestureDescription gestureDescription) {
                 super.onCancelled(gestureDescription);
+                if (job != sSteps) {
+                    return;
+                }
                 LogBuffer.i("STAGE=CLICK_CANCELLED idx=" + index);
+                if (index < 0) {
+                    cancelJob();
+                    return;
+                }
                 executeStep(index + 1);
             }
         }, h);
         if (!accepted) {
             LogBuffer.i("STAGE=CLICK_DISPATCH_REJECTED idx=" + index);
+            if (index < 0) {
+                cancelJob();
+                return;
+            }
             executeStep(index + 1);
         }
     }

@@ -127,6 +127,7 @@ public class WakeupService extends Service {
         // 连续多次触发时，上一轮留下的 autoExit / finishJob / 重试回调必须先清掉，
         // 否则旧定时器会把新的一轮提前退出，而旧的 wakeLock 对象也会因引用被覆盖而泄漏
         h.removeCallbacksAndMessages(null);
+        ClickAccessibilityService.cancelJob();
         if (wakeLock != null && wakeLock.isHeld()) {
             wakeLock.release();
             LogBuffer.i("STAGE=WAKE_WAKELOCK_PREV_RELEASED");
@@ -200,6 +201,8 @@ public class WakeupService extends Service {
 
     /** 停留时间到：用无障碍全局动作退出并熄屏（不用 force-stop，避免需要系统权限）。 */
     private void autoExit() {
+        // 两轮动作共用原停留时间，结束时先停止尚未完成的切换和点击，再退出熄屏。
+        ClickAccessibilityService.cancelJob();
         boolean ok = ClickAccessibilityService.performAutoExit();
         LogBuffer.i("STAGE=AUTO_EXIT_TRIGGER stayMin=" + stayMin + " ok=" + ok);
         // 已经把熄屏指令交给系统，此时必须立刻松开亮屏锁，
@@ -228,6 +231,7 @@ public class WakeupService extends Service {
     @Override
     public void onDestroy() {
         h.removeCallbacksAndMessages(null);
+        ClickAccessibilityService.cancelJob();
         RUNNING = false;
         RUNNING_TASK_ID = -1L;
         RUNNING_STAY_MIN = 0;

@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
     private EditText etX;
     private EditText etY;
     private EditText etWait;
+    private Switch swFeishuSwitch;
+    private EditText etFeishuAccount;
     private Spinner spStepType;
     private TextView tvSteps;
     private TextView tvPermissionSummary;
@@ -131,6 +133,8 @@ public class MainActivity extends Activity {
         etX = findViewById(R.id.et_x);
         etY = findViewById(R.id.et_y);
         etWait = findViewById(R.id.et_wait);
+        swFeishuSwitch = findViewById(R.id.sw_feishu_switch);
+        etFeishuAccount = findViewById(R.id.et_feishu_account);
         spStepType = findViewById(R.id.sp_step_type);
         tvSteps = findViewById(R.id.tv_steps);
         tvPermissionSummary = findViewById(R.id.tv_permission_summary);
@@ -154,6 +158,9 @@ public class MainActivity extends Activity {
     }
 
     private void loadConfig() {
+        swFeishuSwitch.setChecked(Config.feishuSwitchEnabled(this));
+        etFeishuAccount.setText(Config.feishuAccount(this));
+        findViewById(R.id.ll_feishu_account).setVisibility(swFeishuSwitch.isChecked() ? View.VISIBLE : View.GONE);
         renderSteps();
         refreshTargetApp();
         rebuildDaily();
@@ -167,6 +174,25 @@ public class MainActivity extends Activity {
             }
         });
         findViewById(R.id.btn_pick).setOnClickListener(v -> pickApp());
+        // 关闭立即生效并保留上次保存的名称，开启时等用户保存，防止输入过程中误用空名称。
+        swFeishuSwitch.setOnCheckedChangeListener((button, checked) -> {
+            findViewById(R.id.ll_feishu_account).setVisibility(checked ? View.VISIBLE : View.GONE);
+            if (!checked) {
+                Config.setFeishuSwitch(this, false, Config.feishuAccount(this));
+                etFeishuAccount.setText(Config.feishuAccount(this));
+            }
+        });
+        findViewById(R.id.btn_save_feishu_account).setOnClickListener(v -> {
+            String account = etFeishuAccount.getText().toString().trim();
+            Config.setFeishuSwitch(this, swFeishuSwitch.isChecked(), account);
+            etFeishuAccount.setText(account);
+            etFeishuAccount.clearFocus();
+            if (!"com.ss.android.lark".equals(Config.targetPackage(this))) {
+                toast("已保存，仅在目标应用为飞书时生效");
+            } else {
+                toast(account.isEmpty() ? "已保存，切换到下一个账号" : "已保存，按目标名称切换");
+            }
+        });
         findViewById(R.id.btn_add_step).setOnClickListener(v -> appendStep());
         findViewById(R.id.btn_clear_steps).setOnClickListener(v -> {
             Config.setStepsJson(this, "[]");
