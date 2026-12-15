@@ -22,9 +22,8 @@ public final class Config {
      */
     public static final String K_DAILY = "daily_list";
     public static final String K_DEFAULT_STAY = "default_stay";
-    /** 节假日数据同步：上次尝试时间 / 结果文案 / 是否成功。 */
+    /** 上次尝试同步节假日数据的时间，用于判断启动时是否需要补同步。 */
     public static final String K_HOLIDAY_SYNC_AT = "holiday_sync_at";
-    public static final String K_HOLIDAY_SYNC_RESULT = "holiday_sync_result";
 
     private Config() {
     }
@@ -101,14 +100,7 @@ public final class Config {
         return sp(c).getLong(K_HOLIDAY_SYNC_AT, 0L);
     }
 
-    public static String holidayLastSyncResult(Context c) {
-        return sp(c).getString(K_HOLIDAY_SYNC_RESULT, "");
-    }
-
-    public static void setHolidaySyncState(Context c, String result, long at) {
-        sp(c).edit()
-                .putLong(K_HOLIDAY_SYNC_AT, at)
-                .putString(K_HOLIDAY_SYNC_RESULT, result == null ? "" : result)
-                .apply();
+    public static void setHolidayLastSyncAt(Context c, long at) {
+        sp(c).edit().putLong(K_HOLIDAY_SYNC_AT, at).apply();
     }
 }

@@ -10,11 +10,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
@@ -87,7 +85,7 @@ public final class HolidayRepo {
         Map<String, Day> all = new HashMap<>();
         TreeSet<Integer> years = new TreeSet<>();
 
-        // 1) 内部存储：自动/手动同步写入的数据，优先
+        // 1) 优先读取自动同步保存的本地数据。
         File dir = new File(c.getFilesDir(), LOCAL_DIR);
         File[] files = dir.listFiles();
         if (files != null) {
@@ -147,24 +145,6 @@ public final class HolidayRepo {
 
     public static String yearsText(Context c) {
         return joinYears(ensure(c).years);
-    }
-
-    /**
-     * 未来 daysAhead 天内会用到、但本地没有数据的年份。
-     * 用于界面明确提示「该年按星期规则执行」，避免用户以为节假日规则还生效。
-     */
-    public static List<Integer> missingYears(Context c, int daysAhead) {
-        Snapshot s = ensure(c);
-        Calendar from = Calendar.getInstance();
-        Calendar to = Calendar.getInstance();
-        to.add(Calendar.DAY_OF_YEAR, Math.max(1, daysAhead));
-        List<Integer> out = new ArrayList<>();
-        for (int y = from.get(Calendar.YEAR); y <= to.get(Calendar.YEAR); y++) {
-            if (!s.years.contains(y)) {
-                out.add(y);
-            }
-        }
-        return out;
     }
 
     /**

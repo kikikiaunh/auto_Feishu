@@ -68,9 +68,6 @@ public class MainActivity extends Activity {
     private TextView tvStatusDetail;
     private TextView tvAppName;
     private ImageView ivAppIcon;
-    private TextView tvHolidayStatus;
-    private TextView tvHolidaySub;
-    private Button btnHolidaySync;
     private LinearLayout llDaily;
     private LinearLayout llPerms;
     private LinearLayout llAdvanced;
@@ -127,7 +124,6 @@ public class MainActivity extends Activity {
         // 有网时自动更新节假日数据：每天一次 + 开机一次 + 30 天兜底
         HolidaySync.ensurePeriodic(this);
         HolidaySync.maybeSyncIfStale(this);
-        refreshHolidayStatus();
     }
 
     private void bindViews() {
@@ -142,9 +138,6 @@ public class MainActivity extends Activity {
         tvStatusDetail = findViewById(R.id.tv_status_detail);
         tvAppName = findViewById(R.id.tv_app_name);
         ivAppIcon = findViewById(R.id.iv_app_icon);
-        tvHolidayStatus = findViewById(R.id.tv_holiday_status);
-        tvHolidaySub = findViewById(R.id.tv_holiday_sub);
-        btnHolidaySync = findViewById(R.id.btn_holiday_sync);
         llDaily = findViewById(R.id.ll_daily);
         llPerms = findViewById(R.id.ll_perms);
         llAdvanced = findViewById(R.id.ll_advanced);
@@ -192,8 +185,6 @@ public class MainActivity extends Activity {
             rebuildDaily();
             toast(n == 0 ? "没有启用中的任务" : "已重新安排 " + n + " 个任务");
         });
-
-        btnHolidaySync.setOnClickListener(v -> manualSyncHolidays());
 
         // 任务较多时，顶部入口直接定位到设置区，权限明细和高级设置可分别展开。
         ScrollView home = findViewById(R.id.scroll_home);
@@ -320,68 +311,7 @@ public class MainActivity extends Activity {
             return;
         }
         setHeadline("下次执行  " + whenLabel(best));
-        setDetail(missingHolidayTail());
-    }
-
-    /** 缺某年数据时在状态卡里明确说一句，避免用户误以为节假日规则仍然生效。 */
-    private String missingHolidayTail() {
-        List<Integer> missing = HolidayRepo.missingYears(this, 400);
-        if (missing.isEmpty()) {
-            return "";
-        }
-        StringBuilder sb = new StringBuilder("缺少 ");
-        boolean first = true;
-        for (Integer y : missing) {
-            if (!first) {
-                sb.append("、");
-            }
-            first = false;
-            sb.append(y);
-        }
-        sb.append(" 年节假日数据，该年按星期规则");
-        return sb.toString();
-    }
-
-    // ---------------- 节假日数据 ----------------
-
-    private void refreshHolidayStatus() {
-        if (tvHolidayStatus == null) {
-            return;
-        }
-        tvHolidayStatus.setText(HolidaySync.dataStatus(this));
-        long at = Config.holidayLastSyncAt(this);
-        if (at <= 0) {
-            tvHolidaySub.setText("上次同步：还没有 · 有网时自动更新，也可点右侧手动更新");
-        } else {
-            String when = new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(new Date(at));
-            tvHolidaySub.setText("上次同步 " + when + " · " + Config.holidayLastSyncResult(this)
-                    + "\n有网时每天自动更新，排程只读本地数据");
-        }
-    }
-
-    /** 手动兜底：立即跑一次同步，结果直接回显到卡片上。 */
-    private void manualSyncHolidays() {
-        btnHolidaySync.setEnabled(false);
-        btnHolidaySync.setText("更新中…");
-        toast("正在更新节假日数据…");
-        new Thread(() -> {
-            HolidaySync.Result r;
-            try {
-                r = HolidaySync.runSync(this, "MANUAL");
-            } catch (Throwable t) {
-                LogBuffer.e("STAGE=HOLIDAY_MANUAL_FAIL", t);
-                r = new HolidaySync.Result();
-                r.message = "失败 · 已保留本地数据";
-            }
-            final HolidaySync.Result fr = r;
-            runOnUiThread(() -> {
-                btnHolidaySync.setEnabled(true);
-                btnHolidaySync.setText("更新数据");
-                refreshHolidayStatus();
-                rebuildDaily();
-                toast(fr.message);
-            });
-        }, "holiday-manual-sync").start();
+        setDetail("");
     }
 
     private void setHeadline(String text) {
@@ -1455,7 +1385,6 @@ public class MainActivity extends Activity {
         refreshPerms();
         renderSteps();
         refreshTargetApp();
-        refreshHolidayStatus();
         rebuildDaily();
         ui.post(tick);
     }

@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 节假日数据通过周期任务、开机和数据过期检查自动同步，也可在高级设置手动更新。
+ * 节假日数据由系统联网任务自动更新，首次使用、开机、覆盖安装和长期未同步时补充调度。
  *
  * 原则：
  * - 只在「年份正确 + days 非空」时才写本地文件，写临时文件再 rename，失败/超时/空数据一律保留旧文件；
@@ -46,18 +46,12 @@ public final class HolidaySync {
     private static final int MAX_BODY_BYTES = 512 * 1024;
     private static final long STALE_MS = TimeUnit.DAYS.toMillis(30);
 
-    public static final class Result {
-        public boolean anySuccess;
-        public String message = "";
-        public int rescheduled;
-    }
-
     private HolidaySync() {
     }
 
     // ---------------- 任务调度 ----------------
 
-    /** 有网时每天一次；persisted 让任务在重启后仍然保留（JobScheduler 自己恢复）。 */
+    /** 注册需要联网的周期任务，实际运行时间由系统调度。 */
     public static void ensurePeriodic(Context c) {
         JobScheduler js = c.getSystemService(JobScheduler.class);
         if (js == null) {
@@ -77,7 +71,7 @@ public final class HolidaySync {
             return;
         }
         if (pending != null) {
-            // 旧版本注册过 24h+24h 弹性的任务：纠正成 24h+1h，保证真的每天跑一次
+            // 替换旧版弹性窗口过大的周期任务。
             js.cancel(JOB_PERIODIC);
             LogBuffer.i("STAGE=HOLIDAY_JOB_UPDATE reason=INTERVAL_CHANGED");
         }
@@ -86,7 +80,7 @@ public final class HolidaySync {
                     new ComponentName(c, HolidayJobService.class))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .setPersisted(true)
-                    // 周期 24h + 最多 1h 弹性，既保证每天一次，也给系统留调度余量
+                    // 请求 24 小时周期，具体弹性窗口由系统决定。
                     .setPeriodic(interval, flex)
                     .build();
             int r = js.schedule(job);
@@ -136,9 +130,8 @@ public final class HolidaySync {
 
     // ---------------- 同步主体 ----------------
 
-    /** 同步阻塞，必须在工作线程调用。永远不抛异常，失败只记录结果并保留本地数据。 */
-    public static Result runSync(Context c, String trigger) {
-        Result result = new Result();
+    /** 在后台工作线程更新当年和下一年的数据，按年份独立校验和替换。 */
+    public static void runSync(Context c, String trigger) {
         Calendar now = Calendar.getInstance();
         int y0 = now.get(Calendar.YEAR);
         LogBuffer.i("STAGE=HOLIDAY_SYNC_START trigger=" + trigger
@@ -146,62 +139,39 @@ public final class HolidaySync {
                 + " localYears=" + HolidayRepo.yearsText(c));
 
         List<long[]> before = snapshotNext(c);
-        StringBuilder okYears = new StringBuilder();
-        StringBuilder failYears = new StringBuilder();
         boolean wrote = false;
 
         for (int y = y0; y <= y0 + 1; y++) {
             Fetch fetch = fetch(c, y);
             if (fetch.body == null) {
-                append(failYears, y + "(" + fetch.failReason + ")");
                 LogBuffer.i("STAGE=HOLIDAY_SYNC_YEAR_FAIL year=" + y + " reason=" + fetch.failReason);
                 continue;
             }
             Map<String, HolidayRepo.Day> parsed = HolidayRepo.parse(fetch.body, y);
             if (parsed == null) {
-                append(failYears, y + "(数据不合法)");
                 LogBuffer.i("STAGE=HOLIDAY_SYNC_YEAR_INVALID year=" + y
                         + " bytes=" + fetch.body.length() + " action=keep_old");
                 continue;
             }
             if (!writeLocal(c, y, fetch.body)) {
-                append(failYears, y + "(写盘失败)");
                 LogBuffer.i("STAGE=HOLIDAY_SYNC_WRITE_FAIL year=" + y + " action=keep_old");
                 continue;
             }
             wrote = true;
-            append(okYears, y + "(" + parsed.size() + "天)");
             LogBuffer.i("STAGE=HOLIDAY_SYNC_YEAR_OK year=" + y + " days=" + parsed.size()
                     + " url=" + fetch.usedUrl + " action=write_local");
         }
 
-        int days = 0;
+        int rescheduled = 0;
         if (wrote) {
             HolidayRepo.reload(c);
-            days = rescheduleIfChanged(c, before);
+            rescheduled = rescheduleIfChanged(c, before);
         }
 
-        result.anySuccess = okYears.length() > 0;
-        result.rescheduled = days;
-        if (result.anySuccess) {
-            result.message = "成功 · " + okYears
-                    + (failYears.length() > 0 ? "；未更新 " + failYears : "");
-        } else {
-            result.message = "失败 · " + (failYears.length() > 0 ? failYears : "网络不可用")
-                    + "，已保留本地数据";
-        }
-        Config.setHolidaySyncState(c, result.message, System.currentTimeMillis());
+        // 保留原有的同步尝试时间，周期调度不依赖界面展示或手动触发。
+        Config.setHolidayLastSyncAt(c, System.currentTimeMillis());
         LogBuffer.i("STAGE=HOLIDAY_SYNC_DONE trigger=" + trigger
-                + " ok=" + result.anySuccess + " rescheduled=" + result.rescheduled
-                + " msg=" + result.message);
-        return result;
-    }
-
-    private static void append(StringBuilder sb, String s) {
-        if (sb.length() > 0) {
-            sb.append("、");
-        }
-        sb.append(s);
+                + " ok=" + wrote + " rescheduled=" + rescheduled);
     }
 
     /** 同步前记下每条启用任务的下次触发，用于判断是否需要重排。 */
@@ -351,43 +321,15 @@ public final class HolidaySync {
             if (tmp.renameTo(dst)) {
                 return true;
             }
-            // rename 偶发失败（目标已存在被占用）：退回覆盖写
-            try (FileOutputStream fos = new FileOutputStream(dst)) {
-                fos.write(body.getBytes("UTF-8"));
-                fos.getFD().sync();
-            }
+            // 替换失败时只清理临时文件，保留原文件供离线排程使用，等待下次自动更新。
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
-            return true;
+            return false;
         } catch (Exception e) {
             LogBuffer.e("STAGE=HOLIDAY_WRITE_FAIL year=" + year, e);
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
             return false;
         }
-    }
-
-    /** 界面展示用的一行数据状态。 */
-    public static String dataStatus(Context c) {
-        List<Integer> missing = HolidayRepo.missingYears(c, 400);
-        StringBuilder sb = new StringBuilder();
-        sb.append("本地数据：").append(HolidayRepo.yearsText(c)).append(" 已就绪")
-                .append("（排程只读本地，不依赖网络）");
-        if (!missing.isEmpty()) {
-            sb.append("\n缺 ").append(join(missing))
-                    .append(" 年数据：该年按星期规则执行，等数据发布后自动补上");
-        }
-        return sb.toString();
-    }
-
-    private static String join(List<Integer> list) {
-        StringBuilder sb = new StringBuilder();
-        for (Integer i : list) {
-            if (sb.length() > 0) {
-                sb.append("、");
-            }
-            sb.append(i);
-        }
-        return sb.toString();
     }
 }
