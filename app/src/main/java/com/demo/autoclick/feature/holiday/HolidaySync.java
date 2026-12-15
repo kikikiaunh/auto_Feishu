@@ -12,13 +12,13 @@ import com.demo.autoclick.data.config.Config;
 import com.demo.autoclick.data.holiday.HolidayRepo;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -55,7 +55,7 @@ public final class HolidaySync {
     public static void ensurePeriodic(Context c) {
         JobScheduler js = c.getSystemService(JobScheduler.class);
         if (js == null) {
-            LogBuffer.i("STAGE=HOLIDAY_JOB_SKIP reason=JobScheduler_null");
+            LogBuffer.i("STAGE=HOLIDAY_JOB_SKIP id=" + JOB_PERIODIC + " reason=NO_JOB_SCHEDULER");
             return;
         }
         long interval = TimeUnit.HOURS.toMillis(24);
@@ -66,14 +66,11 @@ public final class HolidaySync {
         if (pending != null && pending.getIntervalMillis() == interval
                 && pending.getFlexMillis() > 0
                 && pending.getFlexMillis() <= interval / 4) {
-            LogBuffer.i("STAGE=HOLIDAY_JOB_PRESENT id=" + JOB_PERIODIC
-                    + " period=24h flex=" + TimeUnit.MILLISECONDS.toMinutes(pending.getFlexMillis()) + "min");
             return;
         }
         if (pending != null) {
             // 替换旧版弹性窗口过大的周期任务。
             js.cancel(JOB_PERIODIC);
-            LogBuffer.i("STAGE=HOLIDAY_JOB_UPDATE reason=INTERVAL_CHANGED");
         }
         try {
             JobInfo job = new JobInfo.Builder(JOB_PERIODIC,
@@ -83,17 +80,17 @@ public final class HolidaySync {
                     // 请求 24 小时周期，具体弹性窗口由系统决定。
                     .setPeriodic(interval, flex)
                     .build();
-            int r = js.schedule(job);
-            LogBuffer.i("STAGE=HOLIDAY_JOB_REGISTER id=" + JOB_PERIODIC
-                    + " period=24h flex=1h network=ANY persisted=true result=" + r);
+            if (js.schedule(job) != JobScheduler.RESULT_SUCCESS) {
+                LogBuffer.i("STAGE=HOLIDAY_JOB_REGISTER_FAIL id=" + JOB_PERIODIC + " reason=REJECTED");
+            }
         } catch (Exception e) {
-            LogBuffer.e("STAGE=HOLIDAY_JOB_REGISTER_FAIL", e);
+            LogBuffer.e("STAGE=HOLIDAY_JOB_REGISTER_FAIL id=" + JOB_PERIODIC, e);
         }
     }
 
     /** 开机后立刻尝试一次，避免只在 24h 周期里等。 */
     public static void scheduleBootOnce(Context c) {
-        scheduleOnce(c, JOB_BOOT, "BOOT");
+        scheduleOnce(c, JOB_BOOT);
     }
 
     /** 兜底：距上次同步超过 30 天（例如周期任务被系统杀掉/被限流）就在有网时补一次。 */
@@ -103,14 +100,14 @@ public final class HolidaySync {
         if (last > 0L && age < STALE_MS) {
             return;
         }
-        long days = last == 0L ? -1 : TimeUnit.MILLISECONDS.toDays(age);
-        scheduleOnce(c, JOB_STALE, "STALE ageDays=" + days);
+        scheduleOnce(c, JOB_STALE);
     }
 
-    public static boolean scheduleOnce(Context c, int jobId, String tag) {
+    private static void scheduleOnce(Context c, int jobId) {
         JobScheduler js = c.getSystemService(JobScheduler.class);
         if (js == null) {
-            return false;
+            LogBuffer.i("STAGE=HOLIDAY_JOB_SKIP id=" + jobId + " reason=NO_JOB_SCHEDULER");
+            return;
         }
         try {
             // 同 id 只保留一个待执行任务，避免重启/多次进界面后堆积重复的一次性任务
@@ -118,111 +115,83 @@ public final class HolidaySync {
             JobInfo job = new JobInfo.Builder(jobId, new ComponentName(c, HolidayJobService.class))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .build();
-            int r = js.schedule(job);
-            LogBuffer.i("STAGE=HOLIDAY_JOB_ONCE tag=" + tag + " id=" + jobId
-                    + " network=ANY result=" + r);
-            return r == JobScheduler.RESULT_SUCCESS;
+            if (js.schedule(job) != JobScheduler.RESULT_SUCCESS) {
+                LogBuffer.i("STAGE=HOLIDAY_JOB_ONCE_FAIL id=" + jobId + " reason=REJECTED");
+            }
         } catch (Exception e) {
-            LogBuffer.e("STAGE=HOLIDAY_JOB_ONCE_FAIL tag=" + tag, e);
-            return false;
+            LogBuffer.e("STAGE=HOLIDAY_JOB_ONCE_FAIL id=" + jobId, e);
         }
     }
 
     // ---------------- 同步主体 ----------------
 
     /** 在后台工作线程更新当年和下一年的数据，按年份独立校验和替换。 */
-    public static void runSync(Context c, String trigger) {
-        Calendar now = Calendar.getInstance();
-        int y0 = now.get(Calendar.YEAR);
-        LogBuffer.i("STAGE=HOLIDAY_SYNC_START trigger=" + trigger
-                + " years=" + y0 + "," + (y0 + 1)
-                + " localYears=" + HolidayRepo.yearsText(c));
-
+    public static void runSync(Context c, int jobId) {
+        int y0 = Calendar.getInstance().get(Calendar.YEAR);
         List<long[]> before = ScheduleManager.snapshotNext(c);
-        boolean wrote = false;
+        int updatedYears = 0;
 
         for (int y = y0; y <= y0 + 1; y++) {
-            Fetch fetch = fetch(c, y);
-            if (fetch.body == null) {
-                LogBuffer.i("STAGE=HOLIDAY_SYNC_YEAR_FAIL year=" + y + " reason=" + fetch.failReason);
+            String body = fetch(y);
+            if (body == null) {
                 continue;
             }
-            Map<String, HolidayRepo.Day> parsed = HolidayRepo.parse(fetch.body, y);
-            if (parsed == null) {
-                LogBuffer.i("STAGE=HOLIDAY_SYNC_YEAR_INVALID year=" + y
-                        + " bytes=" + fetch.body.length() + " action=keep_old");
+            if (HolidayRepo.parse(body, y) == null) {
+                LogBuffer.i("STAGE=HOLIDAY_SYNC_YEAR_INVALID year=" + y + " action=keep_old");
                 continue;
             }
-            if (!HolidayRepo.writeLocal(c, y, fetch.body)) {
-                LogBuffer.i("STAGE=HOLIDAY_SYNC_WRITE_FAIL year=" + y + " action=keep_old");
-                continue;
+            if (HolidayRepo.writeLocal(c, y, body)) {
+                updatedYears++;
             }
-            wrote = true;
-            LogBuffer.i("STAGE=HOLIDAY_SYNC_YEAR_OK year=" + y + " days=" + parsed.size()
-                    + " url=" + fetch.usedUrl + " action=write_local");
         }
 
         int rescheduled = 0;
-        if (wrote) {
+        if (updatedYears > 0) {
             HolidayRepo.reload(c);
             rescheduled = ScheduleManager.rescheduleIfChanged(c, before);
         }
 
         // 保留原有的同步尝试时间，周期调度不依赖界面展示或手动触发。
         Config.setHolidayLastSyncAt(c, System.currentTimeMillis());
-        LogBuffer.i("STAGE=HOLIDAY_SYNC_DONE trigger=" + trigger
-                + " ok=" + wrote + " rescheduled=" + rescheduled);
+        LogBuffer.i("STAGE=HOLIDAY_SYNC_DONE id=" + jobId
+                + " updatedYears=" + updatedYears + " rescheduled=" + rescheduled);
     }
 
     // ---------------- 网络读取 ----------------
 
-    private static final class Fetch {
-        String body;
-        String failReason = "网络不可用";
-        String usedUrl = "";
-    }
-
-    private static Fetch fetch(Context c, int year) {
-        Fetch f = new Fetch();
+    private static String fetch(int year) {
         for (String tpl : URLS) {
-            String url = String.format(Locale.US, tpl, year);
+            URL url = null;
             HttpURLConnection conn = null;
             try {
-                conn = (HttpURLConnection) new URL(url).openConnection();
+                url = new URL(String.format(Locale.US, tpl, year));
+                conn = (HttpURLConnection) url.openConnection();
                 conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
                 conn.setReadTimeout(READ_TIMEOUT_MS);
                 conn.setInstanceFollowRedirects(true);
                 conn.setRequestProperty("User-Agent", "AlarmAutoClick/1.0 (Android)");
                 int code = conn.getResponseCode();
                 if (code < 200 || code >= 300) {
-                    f.failReason = "HTTP " + code;
                     LogBuffer.i("STAGE=HOLIDAY_HTTP_FAIL year=" + year + " code=" + code
-                            + " host=" + host(url));
+                            + " host=" + url.getHost());
                     continue;
                 }
-                String body = readBody(conn.getInputStream());
-                if (body == null) {
-                    f.failReason = "读取超时";
-                    continue;
-                }
-                f.body = body;
-                f.usedUrl = host(url);
-                return f;
+                return readBody(conn.getInputStream());
             } catch (Exception e) {
-                f.failReason = e.getClass().getSimpleName();
-                LogBuffer.e("STAGE=HOLIDAY_NET_FAIL year=" + year + " host=" + host(url), e);
+                // 保留原始异常类型，区分超时、响应过大与其他读取错误，随后尝试下一数据源。
+                LogBuffer.e("STAGE=HOLIDAY_NET_FAIL year=" + year + " host=" + (url == null ? "unknown" : url.getHost()), e);
             } finally {
                 if (conn != null) {
                     conn.disconnect();
                 }
             }
         }
-        return f;
+        return null;
     }
 
-    private static String readBody(InputStream in) {
+    private static String readBody(InputStream in) throws IOException {
         if (in == null) {
-            return null;
+            throw new IOException("Missing response stream");
         }
         try (InputStream src = in) {
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
@@ -232,21 +201,11 @@ public final class HolidaySync {
             while ((n = src.read(buf)) > 0) {
                 total += n;
                 if (total > MAX_BODY_BYTES) {
-                    return null;
+                    throw new IOException("Response exceeds " + MAX_BODY_BYTES + " bytes");
                 }
                 bos.write(buf, 0, n);
             }
             return new String(bos.toByteArray(), "UTF-8");
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private static String host(String url) {
-        try {
-            return new URL(url).getHost();
-        } catch (Exception e) {
-            return url;
         }
     }
 }

@@ -52,11 +52,11 @@ public class ClickAccessibilityService extends AccessibilityService {
      * 每日任务停留结束后的退出动作：优先 GLOBAL_ACTION_LOCK_SCREEN（退出并熄屏），
      * 低版本或失败时退化为 GLOBAL_ACTION_HOME。全程只用无障碍全局动作，不需要 force-stop 之类的系统权限。
      */
-    public static boolean performAutoExit() {
+    public static void performAutoExit() {
         ClickAccessibilityService svc = INSTANCE;
         if (svc == null) {
             LogBuffer.i("STAGE=AUTO_EXIT_FAIL reason=ACCESSIBILITY_NOT_ENABLED");
-            return false;
+            return;
         }
         boolean ok = false;
         try {
@@ -70,9 +70,7 @@ public class ClickAccessibilityService extends AccessibilityService {
             }
         } catch (Exception e) {
             LogBuffer.e("STAGE=AUTO_EXIT_FAIL reason=EXCEPTION", e);
-            return false;
         }
-        return ok;
     }
 
     public static boolean isEnabled(Context c) {

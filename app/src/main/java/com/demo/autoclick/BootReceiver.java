@@ -3,7 +3,6 @@ package com.demo.autoclick;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.util.Log;
 
 import com.demo.autoclick.application.schedule.ScheduleManager;
 import com.demo.autoclick.common.log.LogBuffer;
@@ -28,10 +27,7 @@ public class BootReceiver extends BroadcastReceiver {
             return;
         }
         int n = ScheduleManager.scheduleAll(context);
-        String msg = "STAGE=BOOT_RESCHEDULED action=" + action + " count=" + n
-                + " next=" + ScheduleManager.describeNext(context);
-        LogBuffer.i(msg);
-        Log.i("AlarmClickDemo", msg);
+        LogBuffer.i("STAGE=BOOT_RESCHEDULED action=" + action + " count=" + n);
 
         if (clockChanged) {
             return;

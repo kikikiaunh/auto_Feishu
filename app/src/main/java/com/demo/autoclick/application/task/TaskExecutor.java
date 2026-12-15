@@ -71,18 +71,12 @@ public final class TaskExecutor {
         return current == null || current.context.stayMinutes <= 0 ? null : current.context;
     }
 
-    public TaskContext.Status status() {
-        return context.status();
-    }
-
     public void scheduleWakeup(Runnable show, Runnable retry, Runnable exit, Runnable stop) {
         long stayMs = context.stayMinutes * 60000L;
         lifecycle.postDelayed(show, 400);
         lifecycle.postDelayed(() -> {
             if (!launchPageSeen) {
                 retry.run();
-            } else {
-                LogBuffer.i("STAGE=LAUNCH_ACTIVITY_CONFIRMED");
             }
         }, 2500);
         lifecycle.postDelayed(exit, stayMs);
@@ -95,7 +89,7 @@ public final class TaskExecutor {
 
     /** 在前台中介页调用，不持有 Activity。先准备窗口处理，再启动目标，防止漏掉首个事件。 */
     public boolean launch(Activity activity) {
-        if (current != this || status() != TaskContext.Status.PENDING) {
+        if (current != this || context.status() != TaskContext.Status.PENDING) {
             return false;
         }
         // 全屏通知和服务直启可能同时到达，同一轮只启动一次，继续保留原有的三秒去重窗口。
@@ -121,14 +115,12 @@ public final class TaskExecutor {
             work.postDelayed(() -> {
                 if (!windowSeen && windows.root(pkg) != null) {
                     windowSeen = true;
-                    LogBuffer.i("STAGE=TARGET_WINDOW_DETECTED_BY_POLL");
                 }
                 advance();
             }, 1800);
         }
         try {
             activity.startActivity(intent);
-            LogBuffer.i("STAGE=TARGET_LAUNCHED pkg=" + pkg + " act=" + act);
             if (windows == null) {
                 LogBuffer.i("STAGE=JOB_FAILED reason=ACCESSIBILITY_NOT_ENABLED");
                 finish(TaskContext.Status.FAILED);
@@ -210,14 +202,14 @@ public final class TaskExecutor {
     }
 
     public static void interrupt() {
-        if (current != null && current.status() == TaskContext.Status.RUNNING) {
+        if (current != null && current.context.status() == TaskContext.Status.RUNNING) {
             current.cancel();
         }
     }
 
     public static void onWindowChanged(CharSequence packageName) {
         TaskExecutor task = current;
-        if (task != null && task.status() == TaskContext.Status.RUNNING
+        if (task != null && task.context.status() == TaskContext.Status.RUNNING
                 && packageName != null && task.pkg.contentEquals(packageName)) {
             task.windowSeen = true;
             task.signal();
@@ -225,7 +217,7 @@ public final class TaskExecutor {
     }
 
     private void signal() {
-        if (current == this && status() == TaskContext.Status.RUNNING) {
+        if (current == this && context.status() == TaskContext.Status.RUNNING) {
             work.removeCallbacks(update);
             work.post(update);
         }
@@ -233,7 +225,7 @@ public final class TaskExecutor {
 
     /** 使用同一轮步骤和时限，重复窗口事件不会重新创建步骤或延长超时。 */
     private void advance() {
-        if (current != this || status() != TaskContext.Status.RUNNING || !windowSeen) {
+        if (current != this || context.status() != TaskContext.Status.RUNNING || !windowSeen) {
             return;
         }
         while (!steps.isEmpty()) {
@@ -246,7 +238,6 @@ public final class TaskExecutor {
                 finish(state);
                 return;
             }
-            LogBuffer.i("STAGE=TASK_STEP_DONE step=" + step.name + " status=" + state);
             steps.removeFirst();
             work.removeCallbacks(deadline);
             if (!steps.isEmpty()) {
@@ -257,12 +248,16 @@ public final class TaskExecutor {
     }
 
     private void finish(TaskContext.Status result) {
-        if (status() != TaskContext.Status.PENDING && status() != TaskContext.Status.RUNNING) {
+        if (context.status() != TaskContext.Status.PENDING && context.status() != TaskContext.Status.RUNNING) {
             return;
         }
         context.setStatus(result);
-        LogBuffer.i("STAGE=TASK_END id=" + context.taskId + " status=" + result
-                + " step=" + (steps.isEmpty() ? "TARGET" : steps.getFirst().name));
+        // 只有未完成的步骤才需要定位信息，成功时队列已清空。
+        String detail = "";
+        if (result != TaskContext.Status.SUCCESS) {
+            detail = " step=" + (!windowSeen || steps.isEmpty() ? "TARGET" : steps.getFirst().name);
+        }
+        LogBuffer.i("STAGE=TASK_END id=" + context.taskId + " status=" + result + detail);
         work.removeCallbacksAndMessages(null);
         steps.clear();
         if (accounts != null) {

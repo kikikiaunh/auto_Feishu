@@ -84,7 +84,6 @@ public final class FeishuAccountManager {
                     return AppNavigator.Result.WAITING;
                 }
                 phase = phase == Phase.OPEN_LIST ? Phase.SELECT : Phase.READ_BACK;
-                LogBuffer.i("STAGE=FEISHU_OPEN_DRAWER phase=" + phase);
                 if (!avatar.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
                     LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AVATAR_CLICK_REJECTED");
                     return AppNavigator.Result.REJECTED;
@@ -154,13 +153,11 @@ public final class FeishuAccountManager {
             }
             long tapCompletedMs = SystemClock.uptimeMillis();
             phase = Phase.WAIT_AFTER_TAP;
-            LogBuffer.i("STAGE=FEISHU_ACCOUNT_TAP_COMPLETED phase=" + phase);
             handler.postAtTime(() -> {
                 if (cancelled || phase != Phase.WAIT_AFTER_TAP) {
                     return;
                 }
                 phase = Phase.VERIFY;
-                LogBuffer.i("STAGE=FEISHU_VERIFY_START elapsedMs=" + (SystemClock.uptimeMillis() - tapCompletedMs));
                 signal.run();
             }, tapCompletedMs + 5000L);
         }, () -> {

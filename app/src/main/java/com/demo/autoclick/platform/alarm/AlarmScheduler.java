@@ -56,13 +56,14 @@ public final class AlarmScheduler {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** 只负责安装已经算好时间的系统闹钟，保持原 PendingIntent 身份。 */
-    public static String scheduleDaily(Context c, JSONObject item, long at, String rule, String next, String holiday) {
+    /** 系统登记闹钟成功返回 null，失败返回原因，保持原 PendingIntent 身份。 */
+    public static String scheduleDaily(Context c, JSONObject item, long at) {
+        long id = item.optLong("id");
         AlarmManager am = c.getSystemService(AlarmManager.class);
         if (am == null) {
+            LogBuffer.i("STAGE=DAILY_FAIL id=" + id + " reason=ALARM_MANAGER_UNAVAILABLE");
             return "AlarmManager 不可用";
         }
-        long id = item.optLong("id");
         Config.setLastTriggerAt(c, at);
         PendingIntent pi = dailyPi(c, item, at);
         try {
@@ -70,14 +71,10 @@ public final class AlarmScheduler {
             PendingIntent showPi = PendingIntent.getActivity(c, 3000 + (int) (id % 100000), show,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showPi), pi);
-            LogBuffer.i("STAGE=DAILY_SCHEDULED id=" + id + " at=" + String.format("%02d:%02d", item.optInt("h"), item.optInt("m"))
-                    + " stayMin=" + item.optInt("stay", Config.defaultStay(c))
-                    + " rule=" + rule
-                    + " next=" + next
-                    + " holidayData=" + holiday);
-            return "已排 " + next;
+            LogBuffer.i("STAGE=DAILY_SCHEDULED id=" + id + " plannedAt=" + at);
+            return null;
         } catch (SecurityException e) {
-            LogBuffer.e("STAGE=DAILY_FAIL reason=SecurityException", e);
+            LogBuffer.e("STAGE=DAILY_FAIL id=" + id, e);
             return "失败：" + e.getMessage();
         }
     }

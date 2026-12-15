@@ -15,7 +15,6 @@ final class FeishuAccountSwitch {
     private String originalProfile;
     private int originalPosition;
     private int selectedPosition;
-    private String lastVerification;
 
     FeishuAccountSwitch(String targetAccount) {
         this.targetAccount = targetAccount;
@@ -103,29 +102,17 @@ final class FeishuAccountSwitch {
             originalProfile = profile;
             originalPosition = current;
             selectedPosition = candidate;
-            // 日志行号从 1 开始，仅记录位置和是否同名，不记录账号及个人资料。
-            boolean sameName = currentName.equals(selectedName);
-            LogBuffer.i("STAGE=FEISHU_ACCOUNT_TAP fromRow=" + (current + 1) + " toRow=" + (candidate + 1)
-                    + " sameName=" + sameName + " bounds=" + rowBounds.toShortString());
             tapBounds.set(rowBounds);
             return AppNavigator.Result.COMPLETE;
         }
 
         // 飞书可能把选中身份移到首位。同名且位置不变时，必须看到资料区的个人显示名变化。
-        boolean targetMatches = currentName.equals(targetAccount);
-        boolean markerMoved = current != originalPosition && current == selectedPosition;
-        boolean profileAvailable = !originalProfile.isEmpty() && !profile.isEmpty();
-        boolean profileChanged = profileAvailable && !profile.equals(originalProfile);
-        String verification = "currentRow=" + (current + 1) + " targetMatches=" + targetMatches
-                + " markerMoved=" + markerMoved + " profileAvailable=" + profileAvailable + " profileChanged=" + profileChanged;
-        if (!verification.equals(lastVerification)) {
-            LogBuffer.i("STAGE=FEISHU_VERIFY " + verification);
-            lastVerification = verification;
-        }
-        if (!targetMatches) {
+        if (!currentName.equals(targetAccount)) {
             return AppNavigator.Result.WAITING;
         }
         if (currentName.equals(originalAccount)) {
+            boolean markerMoved = current != originalPosition && current == selectedPosition;
+            boolean profileChanged = !originalProfile.isEmpty() && !profile.isEmpty() && !profile.equals(originalProfile);
             if (!markerMoved && !profileChanged) {
                 return AppNavigator.Result.WAITING;
             }

@@ -53,7 +53,6 @@ public class WakeupService extends Service {
             } else {
                 c.startService(i);
             }
-            LogBuffer.i("STAGE=STOP_EARLY_REQUESTED");
         } catch (Exception e) {
             LogBuffer.e("STAGE=STOP_EARLY_FAIL", e);
         }
@@ -117,7 +116,6 @@ public class WakeupService extends Service {
         }
         // 新执行器接管定时回调，先结束上轮工作，再替换唤醒锁。
         execution = TaskExecutor.begin(dailyId, stayMin);
-        LogBuffer.i("STAGE=SERVICE_START stayMin=" + stayMin + " dailyId=" + dailyId);
         // 取得每日任务的停留时间后更新前台通知。
         startForegroundWithNotification();
 
@@ -134,7 +132,6 @@ public class WakeupService extends Service {
                         | Intent.FLAG_ACTIVITY_NO_HISTORY);
         try {
             startActivity(i);
-            LogBuffer.i("STAGE=LAUNCH_ACTIVITY_CALLED");
         } catch (Exception e) {
             // Android 14 后台启动限制被拦截时不一定抛异常，需结合 WindowManager 日志判断
             LogBuffer.e("STAGE=LAUNCH_ACTIVITY_THROW", e);
@@ -147,12 +144,11 @@ public class WakeupService extends Service {
         boolean locked = km != null && km.isKeyguardLocked();
         boolean secure = km != null && km.isKeyguardSecure();
         PowerManager pm = getSystemService(PowerManager.class);
-        LogBuffer.i("STAGE=LAUNCH_BLOCKED keyguardLocked=" + locked
+        LogBuffer.i("STAGE=RETRY_LAUNCH_ACTIVITY reason=LAUNCH_PAGE_NOT_SEEN keyguardLocked=" + locked
                 + " keyguardSecure=" + secure
                 + " fsiGranted=" + MiuiCompat.isFullScreenIntentAllowed(this)
                 + " " + MiuiCompat.state(this)
                 + " screenOn=" + (pm != null && pm.isInteractive()));
-        LogBuffer.i("STAGE=RETRY_LAUNCH_ACTIVITY");
         startLaunchActivity();
     }
 
@@ -162,8 +158,7 @@ public class WakeupService extends Service {
         if (execution != null) {
             execution.cancel();
         }
-        boolean ok = ClickAccessibilityService.performAutoExit();
-        LogBuffer.i("STAGE=AUTO_EXIT_TRIGGER stayMin=" + stayMin + " ok=" + ok);
+        ClickAccessibilityService.performAutoExit();
         // 已经把熄屏指令交给系统，此时必须立刻松开亮屏锁，
         // 否则自己持有的 SCREEN_BRIGHT_WAKE_LOCK 会把刚熄掉的屏幕顶回来，出现"到点了屏幕又亮"
         power.release("AFTER_AUTO_EXIT");
@@ -171,7 +166,6 @@ public class WakeupService extends Service {
 
     private void finishJob() {
         if (execution != null) {
-            LogBuffer.i("STAGE=SERVICE_FINISH status=" + execution.status());
             execution.close();
             execution = null;
         }

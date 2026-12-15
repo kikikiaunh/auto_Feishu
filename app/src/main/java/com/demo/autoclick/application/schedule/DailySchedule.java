@@ -6,9 +6,7 @@ import com.demo.autoclick.data.holiday.HolidayRepo;
 
 import org.json.JSONObject;
 
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.Locale;
 
 /**
@@ -107,9 +105,6 @@ public final class DailySchedule {
         }
         int h = item.optInt("h", -1);
         int m = item.optInt("m", -1);
-        if (h < 0 || h > 23 || m < 0 || m > 59) {
-            return -1L;
-        }
         return nextOccurrenceFrom(c, rep(item), skipHoliday(item), includeMakeup(item),
                 h, m, System.currentTimeMillis());
     }
@@ -155,12 +150,7 @@ public final class DailySchedule {
         return includeMakeup || base;
     }
 
-    public static String format(long millis) {
-        SimpleDateFormat f = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault());
-        return f.format(new Date(millis));
-    }
-
-    /** 卡片/日志用：带星期，一眼看出为什么是这天。 */
+    /** 编辑预览和保存提示共用带星期的日期格式。 */
     public static String formatDay(long millis) {
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(millis);
@@ -207,11 +197,8 @@ public final class DailySchedule {
         return sb.toString();
     }
 
-    /** 当前配置恰好等于哪个预设；不等则为自定义。 */
-    public static int presetOf(JSONObject item) {
-        int rep = rep(item);
-        boolean skip = skipHoliday(item);
-        boolean makeup = includeMakeup(item);
+    /** 列表和编辑页使用同一套星期、节假日与调休规则识别预设。 */
+    public static int presetOf(int rep, boolean skip, boolean makeup) {
         if (rep == REP_ALL && skip && makeup) {
             return PRESET_DAILY;
         }

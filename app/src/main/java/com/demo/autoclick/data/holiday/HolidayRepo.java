@@ -26,41 +26,23 @@ import java.util.TreeSet;
  * 数据来源：NateScarlet/holiday-cn（MIT 许可，内容取自国务院办公厅公告）。
  * 加载优先级：内部存储 files/holidays/{year}.json（同步写入） > assets/holidays/{year}.json（随包内置）。
  *
- * 合法性校验：year 字段与文件名年份一致、days 非空、每条 date 是合法日期且属于该年、
- * isOffDay 必须存在。任何一条不满足就整年视为「无数据」，绝不把坏数据当成有效数据。
+ * 年份必须与文件名一致。跳过缺少 isOffDay、日期非法或跨年的条目，至少有一条有效记录才使用该年数据。
  */
 public final class HolidayRepo {
 
     public static final String ASSET_DIR = "holidays";
     public static final String LOCAL_DIR = "holidays";
     private static final Object LOCK = new Object();
-    private static volatile Snapshot snapshot;
+    private static volatile Map<String, Day> snapshot;
 
     private HolidayRepo() {
     }
 
     public static final class Day {
         public final boolean offDay;
-        public final String name;
 
-        Day(boolean offDay, String name) {
+        Day(boolean offDay) {
             this.offDay = offDay;
-            this.name = name == null ? "" : name;
-        }
-
-        /** 日志用：节假日/调休名称，没有就留空。 */
-        public String label() {
-            return name.isEmpty() ? (offDay ? "法定假日" : "调休上班日") : name;
-        }
-    }
-
-    private static final class Snapshot {
-        final Map<String, Day> days;
-        final TreeSet<Integer> years;
-
-        Snapshot(Map<String, Day> days, TreeSet<Integer> years) {
-            this.days = days;
-            this.years = years;
         }
     }
 
@@ -71,8 +53,8 @@ public final class HolidayRepo {
         }
     }
 
-    private static Snapshot ensure(Context c) {
-        Snapshot s = snapshot;
+    private static Map<String, Day> ensure(Context c) {
+        Map<String, Day> s = snapshot;
         if (s != null) {
             return s;
         }
@@ -84,7 +66,7 @@ public final class HolidayRepo {
         }
     }
 
-    private static Snapshot build(Context c) {
+    private static Map<String, Day> build(Context c) {
         Map<String, Day> all = new HashMap<>();
         TreeSet<Integer> years = new TreeSet<>();
 
@@ -129,25 +111,13 @@ public final class HolidayRepo {
             LogBuffer.e("STAGE=HOLIDAY_ASSET_FAIL", e);
         }
 
-        Snapshot s = new Snapshot(all, years);
-        LogBuffer.i("STAGE=HOLIDAY_DATA_LOADED years=" + joinYears(years)
-                + " days=" + all.size() + " source=local>asset");
-        return s;
+        return all;
     }
 
     /** 日期归属查询；该年没有数据时返回 null（调用方据此降级为纯星期规则）。 */
     public static Day info(Context c, Calendar cal) {
-        Snapshot s = ensure(c);
-        return s.days.get(key(cal.get(Calendar.YEAR),
+        return ensure(c).get(key(cal.get(Calendar.YEAR),
                 cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH)));
-    }
-
-    public static boolean hasYear(Context c, int year) {
-        return ensure(c).years.contains(year);
-    }
-
-    public static String yearsText(Context c) {
-        return joinYears(ensure(c).years);
     }
 
     /**
@@ -190,7 +160,7 @@ public final class HolidayRepo {
                 if (cal.get(Calendar.YEAR) != expectYear) {
                     continue;
                 }
-                out.put(date, new Day(o.optBoolean("isOffDay"), o.optString("name", "")));
+                out.put(date, new Day(o.optBoolean("isOffDay")));
             }
             return out.isEmpty() ? null : out;
         } catch (Exception e) {
@@ -202,17 +172,6 @@ public final class HolidayRepo {
 
     private static String key(int year, int month1, int day) {
         return String.format(Locale.US, "%04d-%02d-%02d", year, month1, day);
-    }
-
-    private static String joinYears(TreeSet<Integer> years) {
-        StringBuilder sb = new StringBuilder();
-        for (Integer y : years) {
-            if (sb.length() > 0) {
-                sb.append("、");
-            }
-            sb.append(y);
-        }
-        return sb.length() == 0 ? "无" : sb.toString();
     }
 
     private static int yearOfFileName(String name) {
@@ -261,6 +220,7 @@ public final class HolidayRepo {
     public static boolean writeLocal(Context c, int year, String body) {
         File dir = new File(c.getFilesDir(), HolidayRepo.LOCAL_DIR);
         if (!dir.exists() && !dir.mkdirs()) {
+            LogBuffer.i("STAGE=HOLIDAY_WRITE_FAIL year=" + year + " reason=CREATE_DIRECTORY_FAILED");
             return false;
         }
         File tmp = new File(dir, year + ".json.tmp");
@@ -273,6 +233,7 @@ public final class HolidayRepo {
             if (tmp.renameTo(dst)) {
                 return true;
             }
+            LogBuffer.i("STAGE=HOLIDAY_WRITE_FAIL year=" + year + " reason=RENAME_FAILED");
             // 替换失败时只清理临时文件，保留原文件供离线排程使用，等待下次自动更新。
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();

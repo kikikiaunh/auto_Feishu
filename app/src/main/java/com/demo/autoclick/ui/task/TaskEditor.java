@@ -115,19 +115,17 @@ public final class TaskEditor {
             }
         });
 
-        final boolean[] updating = {false};
-        updating[0] = true;
         applyRep(dayBtns, initRep);
         swSkip.setChecked(initSkip);
         swMakeup.setChecked(initMakeup);
-        updating[0] = false;
 
+        final boolean[] updating = {false};
         Runnable refreshPreview = () -> {
             if (updating[0]) {
                 return;
             }
             int rep = readRep(dayBtns);
-            highlightPreset(presetChips, detectPreset(rep, swSkip.isChecked(), swMakeup.isChecked()));
+            highlightPreset(presetChips, DailySchedule.presetOf(rep, swSkip.isChecked(), swMakeup.isChecked()));
             updateDialogPreview(tvPreview, rep, swSkip.isChecked(), swMakeup.isChecked(),
                     npHour.getValue(), npMinute.getValue());
         };
@@ -161,9 +159,7 @@ public final class TaskEditor {
             });
         }
 
-        highlightPreset(presetChips, detectPreset(initRep, initSkip, initMakeup));
-        updateDialogPreview(tvPreview, initRep, initSkip, initMakeup,
-                npHour.getValue(), npMinute.getValue());
+        refreshPreview.run();
 
         // 在编辑页顶部完成保存和取消，删除入口仅对已有任务显示。
         AlertDialog dlg = new AlertDialog.Builder(activity).setView(content).create();
@@ -221,19 +217,6 @@ public final class TaskEditor {
         for (int i = 0; i < dayBtns.length; i++) {
             dayBtns[i].setChecked((rep & (1 << i)) != 0);
         }
-    }
-
-    private int detectPreset(int rep, boolean skip, boolean makeup) {
-        if (rep == DailySchedule.REP_ALL && skip && makeup) {
-            return DailySchedule.PRESET_DAILY;
-        }
-        if (rep == DailySchedule.REP_WEEKDAY && skip && makeup) {
-            return DailySchedule.PRESET_WEEKDAY;
-        }
-        if (rep == DailySchedule.REP_WEEKEND && skip && !makeup) {
-            return DailySchedule.PRESET_WEEKEND;
-        }
-        return DailySchedule.PRESET_CUSTOM;
     }
 
     private void highlightPreset(TextView[] chips, int preset) {

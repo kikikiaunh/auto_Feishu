@@ -11,11 +11,10 @@ public class HolidayJobService extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters params) {
-        LogBuffer.i("STAGE=HOLIDAY_JOB_START id=" + params.getJobId());
         final android.content.Context ctx = getApplicationContext();
         new Thread(() -> {
             try {
-                HolidaySync.runSync(ctx, "JOB id=" + params.getJobId());
+                HolidaySync.runSync(ctx, params.getJobId());
             } catch (Throwable t) {
                 LogBuffer.e("STAGE=HOLIDAY_JOB_FAIL id=" + params.getJobId(), t);
             } finally {

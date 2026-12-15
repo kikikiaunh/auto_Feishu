@@ -57,7 +57,6 @@ public class AlarmReceiver extends BroadcastReceiver {
             } else {
                 context.startService(svc);
             }
-            LogBuffer.i("STAGE=FGS_START_OK");
         } catch (Exception e) {
             LogBuffer.e("STAGE=FGS_START_FAIL", e);
             // 兜底：直接尝试拉起亮屏 Activity（是否成功取决于后台启动豁免）
