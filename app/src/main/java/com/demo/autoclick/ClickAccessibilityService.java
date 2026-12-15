@@ -193,7 +193,7 @@ public class ClickAccessibilityService extends AccessibilityService {
 
         if ("text".equals(type) && root != null) {
             // 注意：findAccessibilityNodeInfosByText 是"包含 + 忽略大小写"的模糊匹配，
-            // 直接用会把 "com.demo.autoclick.TargetActivity" 这类输入框文本也命中，
+            // 直接使用会误命中包含目标文字的其他控件，
             // 所以这里必须再做一次精确等值校验。
             List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(value);
             if (nodes != null) {

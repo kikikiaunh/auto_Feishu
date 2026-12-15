@@ -6,26 +6,20 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.PowerManager;
 
-/**
- * 闹钟到点后只做一件事：拉起前台服务（Doze 下也能跑），并记录触发时刻的设备状态，
- * 作为"闹钟是否真的在熄屏休眠中触发"的客观证据。
- */
+/** 接收每日闹钟，记录触发时刻并启动唤醒服务。 */
 public class AlarmReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        handle(context, intent);
-    }
-
-    /**
-     * 真正的处理逻辑。抽成静态方法，供测试接收器用「同一条代码链路」注入触发，
-     * 同时保持本 Receiver 不导出（adb/三方应用无法伪造闹钟广播）。
-     */
-    public static void handle(Context context, Intent intent) {
-        boolean daily = AlarmScheduler.ACTION_DAILY.equals(intent.getAction());
+        // 覆盖安装后，旧版本已提交的单次闹钟仍可能送达，只处理每日任务。
+        if (!AlarmScheduler.ACTION_DAILY.equals(intent.getAction())) {
+            return;
+        }
         long dailyId = intent.getLongExtra(AlarmScheduler.EXTRA_DAILY_ID, -1L);
+        if (dailyId <= 0) {
+            return;
+        }
         int stayMin = intent.getIntExtra(AlarmScheduler.EXTRA_STAY_MIN, 0);
-        int mode = intent.getIntExtra(AlarmScheduler.EXTRA_MODE, -1);
         PowerManager pm = context.getSystemService(PowerManager.class);
         boolean interactive = pm != null && pm.isInteractive();
         boolean deviceIdle = pm != null && pm.isDeviceIdleMode();
@@ -35,23 +29,23 @@ public class AlarmReceiver extends BroadcastReceiver {
             planned = Config.lastTriggerAt(context);
         }
         long lateMs = planned == 0L ? -1L : (System.currentTimeMillis() - planned);
-        if (daily) {
-            LogBuffer.i("STAGE=DAILY_ALARM_FIRED id=" + dailyId
-                    + " at=" + intent.getIntExtra(AlarmScheduler.EXTRA_HOUR, -1) + ":"
-                    + intent.getIntExtra(AlarmScheduler.EXTRA_MINUTE, -1)
-                    + " stayMin=" + stayMin
-                    + " screenOn=" + interactive + " deviceIdle=" + deviceIdle
-                    + " lateMs=" + lateMs);
-        } else {
-            LogBuffer.i("STAGE=ALARM_FIRED mode=" + (mode == Config.MODE_ALARM_CLOCK ? "setAlarmClock" : "setExactAndAllowWhileIdle")
-                    + " screenOn=" + interactive + " deviceIdle=" + deviceIdle
-                    + " lateMs=" + lateMs);
+        LogBuffer.i("STAGE=DAILY_ALARM_FIRED id=" + dailyId
+                + " at=" + intent.getIntExtra(AlarmScheduler.EXTRA_HOUR, -1) + ":"
+                + intent.getIntExtra(AlarmScheduler.EXTRA_MINUTE, -1)
+                + " stayMin=" + stayMin
+                + " screenOn=" + interactive + " deviceIdle=" + deviceIdle
+                + " lateMs=" + lateMs);
+
+        // 未选择外部目标时不亮屏、不提交点击动作，保留下一次排程。
+        if (Config.targetPackage(context).isEmpty()) {
+            LogBuffer.i("STAGE=DAILY_SKIP reason=NO_TARGET id=" + dailyId);
+            DailySchedule.rescheduleAfterFire(context, dailyId);
+            return;
         }
 
         Intent svc = new Intent(context, WakeupService.class)
-                .putExtra(AlarmScheduler.EXTRA_MODE, mode)
                 .putExtra(WakeupService.EXTRA_STAY_MIN, stayMin)
-                .putExtra(WakeupService.EXTRA_DAILY_ID, daily ? dailyId : -1L);
+                .putExtra(WakeupService.EXTRA_DAILY_ID, dailyId);
         try {
             if (Build.VERSION.SDK_INT >= 26) {
                 context.startForegroundService(svc);
@@ -71,9 +65,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             }
         }
 
-        // 每日任务：本次响了之后立刻把同一条配置排到明天，保证连续多天可用
-        if (daily && dailyId > 0) {
-            DailySchedule.rescheduleAfterFire(context, dailyId);
-        }
+        // 按原有星期及节假日规则安排下一次执行。
+        DailySchedule.rescheduleAfterFire(context, dailyId);
     }
 }

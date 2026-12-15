@@ -7,11 +7,8 @@
     <color name="text_hint">#9CA3AF</color>
     <color name="brand">#2563EB</color>
     <color name="brand_dark">#1E40AF</color>
-    <color name="brand_soft">#E8EFFF</color>
     <color name="ok">#059669</color>
     <color name="ok_soft">#E7F6F0</color>
-    <color name="warn">#D97706</color>
-    <color name="warn_soft">#FEF3E2</color>
     <color name="run">#DC2626</color>
     <color name="run_soft">#FDE8E8</color>
     <color name="muted_soft">#EDEFF3</color>

@@ -8,7 +8,6 @@ import org.json.JSONObject;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.List;
 import java.util.Locale;
 
 /**
@@ -114,7 +113,7 @@ public final class DailySchedule {
                 h, m, System.currentTimeMillis());
     }
 
-    /** 可指定「虚拟现在」的版本，供真机验证与同步后重排共用同一套算法。 */
+    /** 从指定时间开始计算，供编辑预览和每日任务排程共用。 */
     public static long nextOccurrenceFrom(Context c, int rep, boolean skipHoliday,
                                           boolean includeMakeup, int hour, int minute,
                                           long fromMillis) {
@@ -131,7 +130,7 @@ public final class DailySchedule {
             cal.add(Calendar.DAY_OF_YEAR, 1);
         }
         for (int i = 0; i < MAX_LOOKAHEAD_DAYS; i++) {
-            if (decide(c, cal, rep, skipHoliday, includeMakeup).run) {
+            if (decide(c, cal, rep, skipHoliday, includeMakeup)) {
                 return cal.getTimeInMillis();
             }
             cal.add(Calendar.DAY_OF_YEAR, 1);
@@ -139,101 +138,20 @@ public final class DailySchedule {
         return -1L;
     }
 
-    /** 给某一天做判定，返回是否执行 + 人话原因，供日志与真机验证使用。 */
-    public static final class Decision {
-        public final boolean run;
-        public final String reason;
-        public final String holidayName;
-        public final boolean hasData;
-
-        Decision(boolean run, String reason, String holidayName, boolean hasData) {
-            this.run = run;
-            this.reason = reason;
-            this.holidayName = holidayName == null ? "" : holidayName;
-            this.hasData = hasData;
-        }
-
-        public String describe() {
-            return "run=" + run + " reason=" + reason
-                    + (holidayName.isEmpty() ? "" : " name=" + holidayName)
-                    + " data=" + (hasData ? "yes" : "no");
-        }
-    }
-
-    private static Decision decide(Context c, Calendar cal, int rep,
+    /** 普通日期按星期执行，法定假日和调休上班日分别受对应开关控制。 */
+    private static boolean decide(Context c, Calendar cal, int rep,
                                    boolean skipHoliday, boolean includeMakeup) {
         int bit = bitOf(cal.get(Calendar.DAY_OF_WEEK));
         boolean base = (rep & bit) != 0;
         HolidayRepo.Day day = HolidayRepo.info(c, cal);
-        // day == null 有两种情况：该年数据缺失 / 该年数据已就绪但这一天是普通工作日
-        boolean hasData = day != null || HolidayRepo.hasYear(c, cal.get(Calendar.YEAR));
+        // 普通日期及缺少当年数据的日期，都沿用用户勾选的星期。
         if (day == null) {
-            if (!hasData) {
-                return new Decision(base,
-                        base ? "WEEKDAY_RUN_NO_DATA" : "WEEKDAY_SKIP_NO_DATA", "", false);
-            }
-            return new Decision(base,
-                    base ? "WORKDAY_RUN" : "WORKDAY_NOT_SELECTED", "", true);
+            return base;
         }
         if (day.offDay) {
-            if (skipHoliday) {
-                return new Decision(false, "HOLIDAY_SKIP", day.label(), true);
-            }
-            return new Decision(base, base ? "HOLIDAY_RUN_NOT_SKIPPED" : "HOLIDAY_WEEK_NOT_SELECTED",
-                    day.label(), true);
+            return !skipHoliday && base;
         }
-        if (includeMakeup) {
-            return new Decision(true, "MAKEUP_RUN", day.label(), true);
-        }
-        return new Decision(base, base ? "MAKEUP_WEEKDAY_RUN" : "MAKEUP_WEEK_NOT_SELECTED",
-                day.label(), true);
-    }
-
-    /** 真机验证用：从虚拟时间点连续输出多次触发及原因。 */
-    public static void logEvaluation(Context c, int rep, boolean skipHoliday, boolean includeMakeup,
-                                     int hour, int minute, long fromMillis, int count) {
-        LogBuffer.i("STAGE=RULE_EVAL_BEGIN rep=" + rep + "(" + repMaskText(rep) + ")"
-                + " skipHoliday=" + skipHoliday + " includeMakeup=" + includeMakeup
-                + " time=" + String.format(Locale.US, "%02d:%02d", hour, minute)
-                + " from=" + format(fromMillis));
-        long cursor = fromMillis;
-        for (int i = 1; i <= count; i++) {
-            long at = nextOccurrenceFrom(c, rep, skipHoliday, includeMakeup, hour, minute, cursor);
-            if (at <= 0) {
-                LogBuffer.i("STAGE=RULE_EVAL n=" + i + " result=NONE_WITHIN_400_DAYS");
-                return;
-            }
-            Calendar cal = Calendar.getInstance();
-            cal.setTimeInMillis(at);
-            Decision d = decide(c, cal, rep, skipHoliday, includeMakeup);
-            LogBuffer.i("STAGE=RULE_EVAL n=" + i + " at=" + formatDay(at)
-                    + " weekday=" + weekdayName(cal.get(Calendar.DAY_OF_WEEK))
-                    + " " + d.describe()
-                    + " holidayYear=" + cal.get(Calendar.YEAR));
-            cursor = at + 60_000L;
-        }
-    }
-
-    public static String repMaskText(int rep) {
-        if (rep == REP_ALL) {
-            return "每天";
-        }
-        if (rep == REP_WEEKDAY) {
-            return "工作日";
-        }
-        if (rep == REP_WEEKEND) {
-            return "周末";
-        }
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 7; i++) {
-            if ((rep & (1 << i)) != 0) {
-                if (sb.length() > 0) {
-                    sb.append(",");
-                }
-                sb.append(DAY_NAMES[i]);
-            }
-        }
-        return sb.length() == 0 ? "无" : sb.toString();
+        return includeMakeup || base;
     }
 
     public static String format(long millis) {

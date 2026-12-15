@@ -43,7 +43,6 @@
 
         <!-- 目标应用和最近执行时间共用一张卡，只有异常或执行中才显示额外操作。 -->
         <LinearLayout
-            android:id="@+id/card_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -386,6 +385,15 @@
                     android:hint="留空即可"
                     android:inputType="text"
                     android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btn_save_target"
+                    style="@style/SmallButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="8dp"
+                    android:text="保存目标" />
             </LinearLayout>
 
             <!-- 自动点击 -->
@@ -424,7 +432,7 @@
                     android:id="@+id/et_step_value"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="要点击的文字，如 TARGET"
+                    android:hint="输入要点击的文字"
                     android:inputType="text"
                     android:textSize="13sp" />
 
@@ -552,94 +560,6 @@
                         android:layout_height="wrap_content"
                         android:text="应用到全部"
                         android:textColor="@color/brand" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- 单次测试 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_card"
-                android:elevation="1dp"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="单次测试"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="不改每日任务，单独跑一次完整流程"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <EditText
-                        android:id="@+id/et_delay"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:hint="20"
-                        android:inputType="number"
-                        android:text="20"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="秒后触发"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <Spinner
-                    android:id="@+id/sp_mode"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/btn_schedule"
-                        style="@style/SmallButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="设定闹钟" />
-
-                    <Button
-                        android:id="@+id/btn_immediate"
-                        style="@style/SmallGhostButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="立即执行"
-                        android:textColor="@color/brand" />
-
-                    <Button
-                        android:id="@+id/btn_cancel"
-                        style="@style/SmallGhostButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="取消" />
                 </LinearLayout>
             </LinearLayout>
 

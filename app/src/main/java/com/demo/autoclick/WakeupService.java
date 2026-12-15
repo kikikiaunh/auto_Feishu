@@ -24,9 +24,9 @@ import android.os.PowerManager;
  */
 public class WakeupService extends Service {
 
-    /** 每日任务：本次唤醒后停留多少分钟再自动退出熄屏；0 表示纯演示、不自动退出。 */
+    /** 每日任务唤醒后停留的分钟数，到时退出并熄屏。 */
     public static final String EXTRA_STAY_MIN = "stay_min";
-    /** 每日任务 id；-1 表示手动/单次测试，用于界面对上"正在执行"的是哪一条。 */
+    /** 每日任务 id，供首页标识正在执行的任务。 */
     public static final String EXTRA_DAILY_ID = "daily_id";
     /** 主页"立即结束并熄屏"用。 */
     public static final String ACTION_STOP_EARLY = "com.demo.autoclick.STOP_EARLY";
@@ -119,6 +119,11 @@ public class WakeupService extends Service {
 
         stayMin = intent == null ? 0 : intent.getIntExtra(EXTRA_STAY_MIN, 0);
         long dailyId = intent == null ? -1L : intent.getLongExtra(EXTRA_DAILY_ID, -1L);
+        // 每日任务必须有有效的停留时间，缺失时结束服务，避免立即熄屏。
+        if (stayMin <= 0) {
+            finishJob();
+            return START_NOT_STICKY;
+        }
         // 连续多次触发时，上一轮留下的 autoExit / finishJob / 重试回调必须先清掉，
         // 否则旧定时器会把新的一轮提前退出，而旧的 wakeLock 对象也会因引用被覆盖而泄漏
         h.removeCallbacksAndMessages(null);
@@ -131,10 +136,8 @@ public class WakeupService extends Service {
         RUNNING_STAY_MIN = stayMin;
         RUNNING_SINCE = System.currentTimeMillis();
         LogBuffer.i("STAGE=SERVICE_START stayMin=" + stayMin + " dailyId=" + dailyId);
-        if (stayMin > 0) {
-            // 通知文案要带上停留时长，重新构建一次
-            startForegroundWithNotification();
-        }
+        // 取得每日任务的停留时间后更新前台通知。
+        startForegroundWithNotification();
         launchActivityCalled = false;
 
         long stayMs = stayMin * 60000L;
@@ -148,7 +151,7 @@ public class WakeupService extends Service {
             wakeLock.setReferenceCounted(false);
             try {
                 // 停留期间保持亮屏，否则屏幕超时会先熄灭，停留就没有意义了
-                wakeLock.acquire(stayMs > 0 ? stayMs + 60000L : 20000L);
+                wakeLock.acquire(stayMs + 60000L);
                 LogBuffer.i("STAGE=WAKE_WAKELOCK_ACQUIRED screenOnNow=" + pm.isInteractive());
             } catch (Exception e) {
                 LogBuffer.e("STAGE=WAKE_WAKELOCK_FAIL", e);
@@ -157,12 +160,8 @@ public class WakeupService extends Service {
 
         h.postDelayed(this::startLaunchActivity, 400);
         h.postDelayed(this::retryLaunchActivity, 2500);
-        if (stayMs > 0) {
-            h.postDelayed(this::autoExit, stayMs);
-            h.postDelayed(this::finishJob, stayMs + 5000L);
-        } else {
-            h.postDelayed(this::finishJob, 30000);
-        }
+        h.postDelayed(this::autoExit, stayMs);
+        h.postDelayed(this::finishJob, stayMs + 5000L);
         return START_NOT_STICKY;
     }
 

@@ -18,7 +18,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.text.InputType;
 import android.text.method.ScrollingMovementMethod;
 import android.view.Gravity;
 import android.view.View;
@@ -59,7 +58,6 @@ public class MainActivity extends Activity {
     private static final int ACT_STOP = 4;
     private static final int ACT_MIUI = 5;
 
-    private EditText etDelay;
     private EditText etPkg;
     private EditText etAct;
     private EditText etStepValue;
@@ -67,7 +65,6 @@ public class MainActivity extends Activity {
     private EditText etY;
     private EditText etWait;
     private EditText etDefaultStay;
-    private Spinner spMode;
     private Spinner spStepType;
     private TextView tvSteps;
     private TextView tvLog;
@@ -125,7 +122,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         bindViews();
-        setupSpinners();
+        setupStepTypeSpinner();
         buildPermRows();
         // 离开首页操作系统开关时，Activity 可能被回收。只恢复本轮进度，权限状态始终重新读取。
         if (savedInstanceState != null) {
@@ -142,7 +139,6 @@ public class MainActivity extends Activity {
     }
 
     private void bindViews() {
-        etDelay = findViewById(R.id.et_delay);
         etPkg = findViewById(R.id.et_pkg);
         etAct = findViewById(R.id.et_act);
         etStepValue = findViewById(R.id.et_step_value);
@@ -150,7 +146,6 @@ public class MainActivity extends Activity {
         etY = findViewById(R.id.et_y);
         etWait = findViewById(R.id.et_wait);
         etDefaultStay = findViewById(R.id.et_default_stay);
-        spMode = findViewById(R.id.sp_mode);
         spStepType = findViewById(R.id.sp_step_type);
         tvSteps = findViewById(R.id.tv_steps);
         tvLog = findViewById(R.id.tv_log);
@@ -170,13 +165,7 @@ public class MainActivity extends Activity {
         tvLog.setMovementMethod(new ScrollingMovementMethod());
     }
 
-    private void setupSpinners() {
-        ArrayAdapter<String> modeAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item,
-                new String[]{"闹钟方式（推荐）", "精确唤醒方式（对照）"});
-        modeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spMode.setAdapter(modeAdapter);
-
+    private void setupStepTypeSpinner() {
         ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item,
                 new String[]{"按文字找", "按控件 id 找", "按坐标点（兜底）"});
@@ -185,8 +174,6 @@ public class MainActivity extends Activity {
     }
 
     private void loadConfig() {
-        etDelay.setText(String.valueOf(Config.delaySeconds(this)));
-        spMode.setSelection(Config.alarmMode(this));
         etPkg.setText(Config.targetPackage(this));
         etAct.setText(Config.targetActivity(this));
         etDefaultStay.setText(String.valueOf(Config.defaultStay(this)));
@@ -209,11 +196,16 @@ public class MainActivity extends Activity {
             renderSteps();
             LogBuffer.i("STAGE=STEPS_CLEARED");
         });
-        findViewById(R.id.btn_schedule).setOnClickListener(v -> doSchedule());
-        findViewById(R.id.btn_immediate).setOnClickListener(v -> runNow());
-        findViewById(R.id.btn_cancel).setOnClickListener(v -> {
-            AlarmScheduler.cancel(this);
-            toast("已取消单次闹钟");
+        // 手动输入的目标独立保存，不启动应用，也不改变已安排的每日任务。
+        findViewById(R.id.btn_save_target).setOnClickListener(v -> {
+            String pkg = etPkg.getText().toString().trim();
+            if (pkg.isEmpty() || getPackageName().equals(pkg)) {
+                toast("请输入其他应用的包名");
+                return;
+            }
+            Config.setTarget(this, pkg, etAct.getText().toString().trim());
+            refreshTargetApp();
+            toast("已保存目标应用");
         });
 
         findViewById(R.id.btn_add_daily).setOnClickListener(v -> showTaskDialog(null));
@@ -295,15 +287,10 @@ public class MainActivity extends Activity {
             String time = item == null ? ""
                     : String.format(Locale.CHINA, "%02d:%02d", item.optInt("h"), item.optInt("m"));
             setHeadline("正在执行");
-            if (WakeupService.RUNNING_STAY_MIN <= 0) {
-                setDetail("手动测试将在约 20 秒后结束");
-                setAction("结束本次执行", ACT_STOP);
-            } else {
-                long left = WakeupService.RUNNING_STAY_MIN * 60000L
-                        - (now - WakeupService.RUNNING_SINCE);
-                setDetail((time.isEmpty() ? "自动任务" : time + " 的任务") + " · " + human(left) + "后熄屏");
-                setAction("立即结束并熄屏", ACT_STOP);
-            }
+            long left = WakeupService.RUNNING_STAY_MIN * 60000L
+                    - (now - WakeupService.RUNNING_SINCE);
+            setDetail((time.isEmpty() ? "自动任务" : time + " 的任务") + " · " + human(left) + "后熄屏");
+            setAction("立即结束并熄屏", ACT_STOP);
             return;
         }
 
@@ -939,6 +926,11 @@ public class MainActivity extends Activity {
             return;
         }
         String pkg = Config.targetPackage(this);
+        if (pkg.isEmpty()) {
+            tvAppName.setText("请选择应用");
+            ivAppIcon.setImageDrawable(getPackageManager().getDefaultActivityIcon());
+            return;
+        }
         try {
             ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
             tvAppName.setText(getPackageManager().getApplicationLabel(ai));
@@ -962,7 +954,7 @@ public class MainActivity extends Activity {
                     continue;
                 }
                 String p = ri.activityInfo.packageName;
-                if (pkgs.contains(p)) {
+                if (getPackageName().equals(p) || pkgs.contains(p)) {
                     continue;
                 }
                 pkgs.add(p);
@@ -981,10 +973,9 @@ public class MainActivity extends Activity {
                 .setTitle("选择要打开的应用")
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     String pkg = pkgs.get(which);
-                    String act = pkg.equals(getPackageName()) ? Config.DEFAULT_ACT : "";
                     etPkg.setText(pkg);
-                    etAct.setText(act);
-                    Config.setTarget(this, pkg, act);
+                    etAct.setText("");
+                    Config.setTarget(this, pkg, "");
                     refreshTargetApp();
                     LogBuffer.i("STAGE=TARGET_SELECTED pkg=" + pkg);
                 })
@@ -1045,60 +1036,6 @@ public class MainActivity extends Activity {
         } catch (NumberFormatException e) {
             return def;
         }
-    }
-
-    // ---------------- 单次测试 ----------------
-
-    private void doSchedule() {
-        if (!AlarmScheduler.canScheduleExact(this)) {
-            LogBuffer.i("STAGE=BLOCKED reason=NO_EXACT_ALARM_PERMISSION");
-            toast("还没开「闹钟和提醒」权限，先开启");
-            openExactAlarmSettings();
-            return;
-        }
-        int delay = parseDelay();
-        if (delay <= 0) {
-            toast("秒数要大于 0");
-            return;
-        }
-        saveConfig();
-        int mode = spMode.getSelectedItemPosition() == 0
-                ? Config.MODE_ALARM_CLOCK : Config.MODE_EXACT_IDLE;
-        String result = AlarmScheduler.schedule(this, mode, delay);
-        toast(result.startsWith("失败") ? result : delay + " 秒后会自动执行一次");
-        refreshPerms();
-    }
-
-    private void runNow() {
-        saveConfig();
-        LogBuffer.i("STAGE=MANUAL_TRIGGER");
-        try {
-            Intent svc = new Intent(this, WakeupService.class);
-            if (Build.VERSION.SDK_INT >= 26) {
-                startForegroundService(svc);
-            } else {
-                startService(svc);
-            }
-            toast("已开始执行");
-        } catch (Exception e) {
-            LogBuffer.e("STAGE=MANUAL_TRIGGER_FAIL", e);
-            toast("启动失败：" + e.getMessage());
-        }
-    }
-
-    private int parseDelay() {
-        try {
-            return Integer.parseInt(etDelay.getText().toString().trim());
-        } catch (NumberFormatException e) {
-            return -1;
-        }
-    }
-
-    private void saveConfig() {
-        Config.setDelaySeconds(this, Math.max(1, parseDelay()));
-        Config.setAlarmMode(this, spMode.getSelectedItemPosition());
-        Config.setTarget(this, etPkg.getText().toString().trim(), etAct.getText().toString().trim());
-        refreshTargetApp();
     }
 
     // ---------------- 权限 ----------------
@@ -1358,7 +1295,7 @@ public class MainActivity extends Activity {
                 pendingPreviewKey = previewKey;
                 previewMessage = "如果「" + tvAppName.getText() + "」已直接打开或你已选「始终允许打开」，点「确定」记住此目标。"
                         + "如果取消了跳转或只选了「打开」，请点「暂不记住」。";
-            } else if (pkg.isEmpty() || getPackageName().equals(pkg)) {
+            } else if (pkg.isEmpty()) {
                 previewMessage = "请先在首页点「更换」选择外部应用，再点「一键申请全部权限」。";
             } else if (nextPermission < 8 && getSharedPreferences(Config.PREFS, MODE_PRIVATE).getBoolean(previewKey, false)) {
                 previewMessage = "已跳过你确认过的「" + tvAppName.getText() + "」。如需重试，请点「目标应用跳转」。";

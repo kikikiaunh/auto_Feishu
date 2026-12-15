@@ -22,9 +22,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 节假日数据同步。两条触发路径：
- * 1) JobScheduler 周期任务：约束 NETWORK_TYPE_ANY，周期 24h，persisted=true（重启后仍在）；
- * 2) 手动「更新节假日数据」按钮 / adb 验证广播：立即跑一次。
+ * 节假日数据通过周期任务、开机和数据过期检查自动同步，也可在高级设置手动更新。
  *
  * 原则：
  * - 只在「年份正确 + days 非空」时才写本地文件，写临时文件再 rename，失败/超时/空数据一律保留旧文件；
@@ -34,7 +32,6 @@ import java.util.concurrent.TimeUnit;
 public final class HolidaySync {
 
     public static final int JOB_PERIODIC = 4201;
-    public static final int JOB_NOW = 4202;
     public static final int JOB_BOOT = 4203;
     public static final int JOB_STALE = 4204;
 
@@ -193,7 +190,7 @@ public final class HolidaySync {
             result.message = "失败 · " + (failYears.length() > 0 ? failYears : "网络不可用")
                     + "，已保留本地数据";
         }
-        Config.setHolidaySyncState(c, result.anySuccess, result.message, System.currentTimeMillis());
+        Config.setHolidaySyncState(c, result.message, System.currentTimeMillis());
         LogBuffer.i("STAGE=HOLIDAY_SYNC_DONE trigger=" + trigger
                 + " ok=" + result.anySuccess + " rescheduled=" + result.rescheduled
                 + " msg=" + result.message);

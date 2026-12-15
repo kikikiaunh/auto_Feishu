@@ -8,19 +8,10 @@ import android.os.Build;
 
 import org.json.JSONObject;
 
-/**
- * 定时触发两条路径：
- * 1) setAlarmClock()：系统闹钟语义，Doze/待机下最稳，息屏后仍按精确时刻唤醒；
- * 2) setExactAndAllowWhileIdle()：对照实现，同样可穿透 Doze，但语义是"允许在 idle 下精确触发"，
- *    在部分厂商 ROM 上优先级低于真正的闹钟。
- * 两者在 Android 12+ 都受 SCHEDULE_EXACT_ALARM 权限约束（本 Demo 故意不申请 USE_EXACT_ALARM，
- * 以便演示"未授权 → 失败"的真实路径）。
- */
+/** 使用系统精确闹钟为每条启用的每日任务安排下一次执行。 */
 public final class AlarmScheduler {
 
-    public static final String ACTION_ALARM = "com.demo.autoclick.ALARM_FIRE";
     public static final String ACTION_DAILY = "com.demo.autoclick.DAILY_ALARM";
-    public static final String EXTRA_MODE = "mode";
     public static final String EXTRA_DAILY_ID = "daily_id";
     public static final String EXTRA_STAY_MIN = "stay_min";
     public static final String EXTRA_HOUR = "hour";
@@ -32,9 +23,6 @@ public final class AlarmScheduler {
      */
     public static final String EXTRA_PLANNED_AT = "planned_at";
 
-    private static final int REQ_CLOCK = 1001;
-    private static final int REQ_IDLE = 1002;
-
     private AlarmScheduler() {
     }
 
@@ -45,64 +33,6 @@ public final class AlarmScheduler {
         }
         return true;
     }
-
-    private static PendingIntent pendingIntent(Context c, int mode, long plannedAt) {
-        Intent i = new Intent(c, AlarmReceiver.class)
-                .setAction(ACTION_ALARM)
-                .putExtra(EXTRA_MODE, mode)
-                .putExtra(EXTRA_PLANNED_AT, plannedAt);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        return PendingIntent.getBroadcast(c,
-                mode == Config.MODE_ALARM_CLOCK ? REQ_CLOCK : REQ_IDLE, i, flags);
-    }
-
-    public static String schedule(Context c, int mode, int delaySec) {
-        AlarmManager am = c.getSystemService(AlarmManager.class);
-        if (am == null) {
-            return "AlarmManager 不可用";
-        }
-        if (!canScheduleExact(c)) {
-            LogBuffer.i("STAGE=SCHEDULE_BLOCKED reason=SCHEDULE_EXACT_ALARM_NOT_GRANTED sdk=" + Build.VERSION.SDK_INT);
-            return "失败：未授予「闹钟和提醒」权限（Android 12+ 精确闹钟限制）";
-        }
-
-        long triggerAt = System.currentTimeMillis() + delaySec * 1000L;
-        Config.setLastTriggerAt(c, triggerAt);
-        PendingIntent pi = pendingIntent(c, mode, triggerAt);
-        try {
-            if (mode == Config.MODE_ALARM_CLOCK) {
-                Intent show = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                PendingIntent showPi = PendingIntent.getActivity(c, REQ_CLOCK, show,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                AlarmManager.AlarmClockInfo info = new AlarmManager.AlarmClockInfo(triggerAt, showPi);
-                am.setAlarmClock(info, pi);
-                LogBuffer.i("STAGE=SCHEDULE_OK mode=setAlarmClock delaySec=" + delaySec + " triggerAt=" + triggerAt);
-            } else {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
-                LogBuffer.i("STAGE=SCHEDULE_OK mode=setExactAndAllowWhileIdle delaySec=" + delaySec + " triggerAt=" + triggerAt);
-            }
-            return "已设定 " + delaySec + " 秒后触发（"
-                    + (mode == Config.MODE_ALARM_CLOCK ? "setAlarmClock" : "setExactAndAllowWhileIdle") + "）";
-        } catch (SecurityException e) {
-            LogBuffer.e("STAGE=SCHEDULE_FAIL reason=SecurityException", e);
-            return "失败：" + e.getMessage();
-        } catch (Exception e) {
-            LogBuffer.e("STAGE=SCHEDULE_FAIL", e);
-            return "失败：" + e.getMessage();
-        }
-    }
-
-    public static void cancel(Context c) {
-        AlarmManager am = c.getSystemService(AlarmManager.class);
-        if (am == null) {
-            return;
-        }
-        am.cancel(pendingIntent(c, Config.MODE_ALARM_CLOCK, -1L));
-        am.cancel(pendingIntent(c, Config.MODE_EXACT_IDLE, -1L));
-        LogBuffer.i("STAGE=ALARM_CANCELLED");
-    }
-
-    // ---------------- 每日定时 ----------------
 
     private static int reqDaily(long id) {
         return 2000 + (int) (id % 100000);
@@ -124,7 +54,6 @@ public final class AlarmScheduler {
     /**
      * 给单个每日时间点排下一次闹钟：按星期 + 节假日规则逐天向后找，
      * 找到的第一个匹配日才排；天然支持跨周、跨月、跨年。
-     * 使用 setAlarmClock，与单次触发同一条最稳路径。
      */
     public static String scheduleDaily(Context c, JSONObject item) {
         AlarmManager am = c.getSystemService(AlarmManager.class);

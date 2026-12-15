@@ -17,7 +17,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
@@ -42,12 +41,10 @@ public final class HolidayRepo {
     public static final class Day {
         public final boolean offDay;
         public final String name;
-        public final String year;
 
-        Day(boolean offDay, String name, String year) {
+        Day(boolean offDay, String name) {
             this.offDay = offDay;
             this.name = name == null ? "" : name;
-            this.year = year;
         }
 
         /** 日志用：节假日/调休名称，没有就留空。 */
@@ -58,12 +55,10 @@ public final class HolidayRepo {
 
     private static final class Snapshot {
         final Map<String, Day> days;
-        final TreeMap<Integer, Integer> counts;
         final TreeSet<Integer> years;
 
-        Snapshot(Map<String, Day> days, TreeMap<Integer, Integer> counts, TreeSet<Integer> years) {
+        Snapshot(Map<String, Day> days, TreeSet<Integer> years) {
             this.days = days;
-            this.counts = counts;
             this.years = years;
         }
     }
@@ -90,7 +85,6 @@ public final class HolidayRepo {
 
     private static Snapshot build(Context c) {
         Map<String, Day> all = new HashMap<>();
-        TreeMap<Integer, Integer> counts = new TreeMap<>();
         TreeSet<Integer> years = new TreeSet<>();
 
         // 1) 内部存储：自动/手动同步写入的数据，优先
@@ -108,7 +102,6 @@ public final class HolidayRepo {
                     continue;
                 }
                 all.putAll(parsed);
-                counts.put(y, parsed.size());
                 years.add(y);
             }
         }
@@ -128,7 +121,6 @@ public final class HolidayRepo {
                         continue;
                     }
                     all.putAll(parsed);
-                    counts.put(y, parsed.size());
                     years.add(y);
                 }
             }
@@ -136,7 +128,7 @@ public final class HolidayRepo {
             LogBuffer.e("STAGE=HOLIDAY_ASSET_FAIL", e);
         }
 
-        Snapshot s = new Snapshot(all, counts, years);
+        Snapshot s = new Snapshot(all, years);
         LogBuffer.i("STAGE=HOLIDAY_DATA_LOADED years=" + joinYears(years)
                 + " days=" + all.size() + " source=local>asset");
         return s;
@@ -149,25 +141,12 @@ public final class HolidayRepo {
                 cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH)));
     }
 
-    public static Day info(Context c, int year, int month1, int day) {
-        return ensure(c).days.get(key(year, month1, day));
-    }
-
     public static boolean hasYear(Context c, int year) {
         return ensure(c).years.contains(year);
     }
 
-    public static int count(Context c, int year) {
-        Integer n = ensure(c).counts.get(year);
-        return n == null ? 0 : n;
-    }
-
     public static String yearsText(Context c) {
         return joinYears(ensure(c).years);
-    }
-
-    public static int totalDays(Context c) {
-        return ensure(c).days.size();
     }
 
     /**
@@ -228,8 +207,7 @@ public final class HolidayRepo {
                 if (cal.get(Calendar.YEAR) != expectYear) {
                     continue;
                 }
-                out.put(date, new Day(o.optBoolean("isOffDay"),
-                        o.optString("name", ""), String.valueOf(expectYear)));
+                out.put(date, new Day(o.optBoolean("isOffDay"), o.optString("name", "")));
             }
             return out.isEmpty() ? null : out;
         } catch (Exception e) {
