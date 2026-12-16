@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
         ScheduleManager.migrateIfNeeded(this);
         permissions = new PermissionPanel(this, savedInstanceState);
         AdvancedSettings.bind(this);
-        home = new HomeScreen(this, permissions);
+        home = new HomeScreen(this);
         // 有网时自动更新节假日数据：每天一次 + 开机一次 + 30 天兜底
         HolidaySync.ensurePeriodic(this);
         HolidaySync.maybeSyncIfStale(this);

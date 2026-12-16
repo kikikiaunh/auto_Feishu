@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -34,7 +35,6 @@ import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRepository;
 import com.aunh.timedwake.platform.alarm.AlarmScheduler;
 import com.aunh.timedwake.platform.compat.MiuiCompat;
-import com.aunh.timedwake.ui.permission.PermissionPanel;
 import com.aunh.timedwake.ui.task.TaskEditor;
 
 import org.json.JSONArray;
@@ -54,13 +54,6 @@ public final class HomeScreen {
     private final Activity activity;
     private final TaskManager tasks;
     private final TaskEditor editor;
-    private final PermissionPanel permissions;
-    private static final int ACT_NONE = 0;
-    private static final int ACT_EXACT = 1;
-    private static final int ACT_OVERLAY = 2;
-    private static final int ACT_A11Y = 3;
-    private static final int ACT_STOP = 4;
-    private static final int ACT_MIUI = 5;
 
     private TextView tvStatusHeadline;
     private TextView tvStatusDetail;
@@ -70,8 +63,6 @@ public final class HomeScreen {
     private LinearLayout llAdvanced;
     private Button btnStatusAction;
     private View btnToggleAdvanced;
-
-    private int currentAction = ACT_NONE;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<TaskRow> rows = new ArrayList<>();
@@ -94,9 +85,8 @@ public final class HomeScreen {
         }
     };
 
-    public HomeScreen(Activity activity, PermissionPanel permissions) {
+    public HomeScreen(Activity activity) {
         this.activity = activity;
-        this.permissions = permissions;
         tasks = new TaskManager(activity);
         editor = new TaskEditor(activity, tasks, this::rebuildDaily);
         tvStatusHeadline = activity.findViewById(R.id.tv_status_headline);
@@ -164,26 +154,8 @@ public final class HomeScreen {
         });
 
         btnStatusAction.setOnClickListener(v -> {
-            switch (currentAction) {
-                case ACT_EXACT:
-                    permissions.openExactAlarmSettings();
-                    break;
-                case ACT_OVERLAY:
-                    permissions.openOverlaySettings();
-                    break;
-                case ACT_A11Y:
-                    permissions.openAccessibilitySettings();
-                    break;
-                case ACT_STOP:
-                    WakeupService.requestStopEarly();
-                    ui.postDelayed(this::refreshStatusCard, 600);
-                    break;
-                case ACT_MIUI:
-                    MiuiCompat.openPermissionEditor(activity);
-                    break;
-                default:
-                    break;
-            }
+            WakeupService.requestStopEarly();
+            ui.postDelayed(this::refreshStatusCard, 600);
         });
     }
 
@@ -194,6 +166,8 @@ public final class HomeScreen {
             return;
         }
         TaskContext running = TaskExecutor.runningTask();
+        // 首页只在任务运行时提供结束按钮，权限申请统一放在权限管理中。
+        btnStatusAction.setVisibility(running == null ? View.GONE : View.VISIBLE);
         if (running != null) {
             long id = running.taskId;
             JSONObject item = id > 0 ? TaskRepository.find(activity, id) : null;
@@ -204,34 +178,34 @@ public final class HomeScreen {
             boolean queued = TaskScheduler.hasPending();
             String suffix = queued ? "后结束本轮" : "后熄屏";
             setDetail((time.isEmpty() ? "自动任务" : time + " 的任务") + " · " + human(left) + suffix);
-            setAction(queued ? "结束当前任务" : "立即结束并熄屏", ACT_STOP);
+            String stopText = queued ? "结束当前任务" : "立即结束并熄屏";
+            if (!stopText.contentEquals(btnStatusAction.getText())) {
+                btnStatusAction.setText(stopText);
+            }
             return;
         }
 
         if (!AlarmScheduler.canScheduleExact(activity)) {
-            setHeadline("需要开启精确闹钟");
+            setHeadline("需要开启闹钟和提醒");
             setDetail("请允许「闹钟和提醒」，以便准时执行。");
-            setAction("去开启", ACT_EXACT);
             return;
         }
         if (!Settings.canDrawOverlays(activity)) {
             setHeadline("需要开启悬浮窗");
             setDetail("用于熄屏时从后台打开应用。");
-            setAction("去开启", ACT_OVERLAY);
             return;
         }
-        // MIUI 额外的两道闸：实测这两项为 ignore 时，解锁且亮屏也起不来中介页，
-        // 现象就是"只亮屏、停在锁屏、没有后续"。系统会定期把这两项重置。
-        if (MiuiCompat.isBgPopupBlocked(activity) || MiuiCompat.isShowOnLockBlocked(activity)) {
+        // 与一键申请的设备范围一致，避免在其他品牌手机上提示小米专属权限。
+        boolean xiaomi = "Xiaomi".equalsIgnoreCase(Build.MANUFACTURER)
+                || "Redmi".equalsIgnoreCase(Build.BRAND) || "POCO".equalsIgnoreCase(Build.BRAND);
+        if (xiaomi && (MiuiCompat.isBgPopupBlocked(activity) || MiuiCompat.isShowOnLockBlocked(activity))) {
             setHeadline("需要允许后台启动");
             setDetail("请允许后台弹出界面和锁屏显示。");
-            setAction("去开启", ACT_MIUI);
             return;
         }
         if (!ClickAccessibilityService.isEnabled(activity)) {
             setHeadline("需要开启无障碍服务");
             setDetail("用于飞书假勤打卡、账号切换和定时熄屏。");
-            setAction("去开启", ACT_A11Y);
             return;
         }
 
@@ -249,8 +223,6 @@ public final class HomeScreen {
                 best = next;
             }
         }
-        // 添加只保留在任务列表标题旁，正常状态下不显示第二个操作按钮。
-        setAction("", ACT_NONE);
         if (enabled == 0) {
             setHeadline(arr.length() == 0 ? "尚未设置执行时间" : "全部任务已停用");
             setDetail("");
@@ -276,14 +248,6 @@ public final class HomeScreen {
             tvStatusDetail.setText(text);
             tvStatusDetail.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
         }
-    }
-
-    private void setAction(String text, int action) {
-        currentAction = action;
-        if (!text.contentEquals(btnStatusAction.getText())) {
-            btnStatusAction.setText(text);
-        }
-        btnStatusAction.setVisibility(action == ACT_NONE ? View.GONE : View.VISIBLE);
     }
 
     /** 把绝对时刻说成人话：今天/明天/具体日期。 */
@@ -451,17 +415,12 @@ public final class HomeScreen {
             return;
         }
         String pkg = Config.targetPackage(activity);
-        if (pkg.isEmpty()) {
-            tvAppName.setText("请选择应用");
-            ivAppIcon.setImageDrawable(activity.getPackageManager().getDefaultActivityIcon());
-            return;
-        }
         try {
             ApplicationInfo ai = activity.getPackageManager().getApplicationInfo(pkg, 0);
             tvAppName.setText(activity.getPackageManager().getApplicationLabel(ai));
             ivAppIcon.setImageDrawable(activity.getPackageManager().getApplicationIcon(ai));
         } catch (Exception e) {
-            tvAppName.setText("请重新选择应用");
+            tvAppName.setText(Config.DEFAULT_TARGET_PKG.equals(pkg) ? "飞书未安装或不可用" : "请重新选择应用");
             ivAppIcon.setImageDrawable(activity.getPackageManager().getDefaultActivityIcon());
         }
     }

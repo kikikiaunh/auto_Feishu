@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 public final class Config {
 
     public static final String PREFS = "demo_cfg";
+    public static final String DEFAULT_TARGET_PKG = "com.ss.android.lark";
     public static final String K_TARGET_PKG = "target_pkg";
     public static final String K_TARGET_ACT = "target_act";
     // 旧版 feishu_attendance 只允许打开页面，不能作为自动打卡授权。
@@ -25,13 +26,18 @@ public final class Config {
     }
 
     public static String targetPackage(Context c) {
-        // 旧版曾把本应用设为默认目标。覆盖安装时将其视为未选择，保留已保存的外部目标。
+        // 首次使用和旧版误选自身时默认打开飞书，保留用户手动选择的其他应用。
         String pkg = sp(c).getString(K_TARGET_PKG, "");
-        return c.getPackageName().equals(pkg) ? "" : pkg;
+        if (pkg.isEmpty() || c.getPackageName().equals(pkg)) {
+            return DEFAULT_TARGET_PKG;
+        }
+        return pkg;
     }
 
     public static String targetActivity(Context c) {
-        if (targetPackage(c).isEmpty()) {
+        // 默认目标走飞书的桌面入口，不能带入旧配置中其他包的 Activity。
+        String pkg = sp(c).getString(K_TARGET_PKG, "");
+        if (pkg.isEmpty() || c.getPackageName().equals(pkg)) {
             return "";
         }
         return sp(c).getString(K_TARGET_ACT, "");

@@ -91,9 +91,9 @@ public final class PermissionPanel {
         if (permRows.size() > 0) {
             return;
         }
-        addPermRow("定时触发", v -> openExactAlarmSettings());
-        addPermRow("后台打开应用", v -> openOverlaySettings());
-        addPermRow("无障碍与熄屏", v -> openAccessibilitySettings());
+        addPermRow("闹钟和提醒", v -> openExactAlarmSettings());
+        addPermRow("悬浮窗（后台打开应用）", v -> openOverlaySettings());
+        addPermRow("无障碍服务与熄屏", v -> openAccessibilitySettings());
         addPermRow("忽略电池优化", v -> openBatterySettings());
         addPermRow("执行通知", v -> requestNotificationPermission());
         addPermRow("锁屏", v -> toast("请到 设置 → 锁屏，把锁屏方式改成「无」"));
@@ -265,15 +265,15 @@ public final class PermissionPanel {
             return;
         }
 
-        // 跳转前记录下一项。返回后即使拒绝或取消，也不会再次弹出同一项。
-        if (nextPermission == 0 && !notif) {
+        // 优先申请首页提示的“闹钟和提醒”。跳转前先记下进度，返回后复核状态并继续下一项。
+        if (nextPermission == 0 && !exact) {
             nextPermission = 1;
-            requestNotificationPermission();
+            openExactAlarmSettings();
             return;
         }
-        if (nextPermission <= 1 && !exact) {
+        if (nextPermission <= 1 && !notif) {
             nextPermission = 2;
-            openExactAlarmSettings();
+            requestNotificationPermission();
             return;
         }
         if (nextPermission <= 2 && !overlay) {
@@ -327,8 +327,6 @@ public final class PermissionPanel {
                 pendingPreviewKey = previewKey;
                 previewMessage = "如果「" + tvAppName.getText() + "」已直接打开或你已选「始终允许打开」，点「确定」记住此目标。"
                         + "如果取消了跳转或只选了「打开」，请点「暂不记住」。";
-            } else if (pkg.isEmpty()) {
-                previewMessage = "请先在首页点「更换」选择外部应用，再点「一键申请全部权限」。";
             } else if (nextPermission < 8 && activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE).getBoolean(previewKey, false)) {
                 previewMessage = "已跳过你确认过的「" + tvAppName.getText() + "」。如需重试，请点「目标应用跳转」。";
             } else if (TaskExecutor.runningTask() != null) {
@@ -340,7 +338,9 @@ public final class PermissionPanel {
                     Intent intent = AppLauncher.intentFor(activity, pkg, act);
                     if (intent == null) {
                         missing.add("目标应用跳转");
-                        previewMessage = "找不到目标应用的桌面入口，请确认应用已安装并重新选择。";
+                        previewMessage = Config.DEFAULT_TARGET_PKG.equals(pkg)
+                                ? "飞书未安装或不可用，请安装或启用飞书后重试。"
+                                : "找不到目标应用的桌面入口，请确认应用已安装并重新选择。";
                     } else {
                         // 离开首页前推进进度，复用已有的状态保存机制，防止返回或重建时重复打开。
                         nextPermission = 9;
@@ -359,11 +359,11 @@ public final class PermissionPanel {
 
         // 完成本轮后先退出引导，后续单独点权限行或切回首页只更新显示。
         nextPermission = -1;
+        if (!exact) {
+            missing.add("闹钟和提醒");
+        }
         if (!notif) {
             missing.add("执行通知");
-        }
-        if (!exact) {
-            missing.add("精确闹钟");
         }
         if (!overlay) {
             missing.add("悬浮窗");
@@ -427,7 +427,7 @@ public final class PermissionPanel {
         row.state.setTextColor(ok ? 0xFF059669 : 0xFFD97706);
     }
 
-    public void openExactAlarmSettings() {
+    private void openExactAlarmSettings() {
         Intent i;
         if (Build.VERSION.SDK_INT >= 31) {
             i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
@@ -436,16 +436,16 @@ public final class PermissionPanel {
             i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:" + activity.getPackageName()));
         }
-        safeStart(i, "无法打开精确闹钟设置");
+        safeStart(i, "无法打开「闹钟和提醒」设置");
     }
 
-    public void openOverlaySettings() {
+    private void openOverlaySettings() {
         Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:" + activity.getPackageName()));
         safeStart(i, "无法打开悬浮窗设置");
     }
 
-    public void openAccessibilitySettings() {
+    private void openAccessibilitySettings() {
         safeStart(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), "无法打开无障碍设置");
     }
 
