@@ -311,7 +311,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="在任务中选择上班或下班打卡。仅对当前账号生效，切换后不再打卡。"
+                    android:text="在每日任务中选择上班或下班打卡。只有勾选的账号参与考勤。"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
@@ -332,6 +332,13 @@
                     android:orientation="vertical"
                     android:visibility="gone">
 
+                    <TextView
+                        android:id="@+id/tv_account_hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
                     <EditText
                         android:id="@+id/et_feishu_account"
                         android:layout_width="match_parent"
@@ -342,13 +349,41 @@
                         android:minHeight="48dp"
                         android:textSize="14sp" />
 
-                    <TextView
+                    <LinearLayout
+                        android:id="@+id/ll_account_order"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:lineSpacingExtra="2dp"
-                        android:text="排除当前账号，选择第一个同名账号。留空切到下一个，末尾回到第一个。"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
+                        android:orientation="vertical" />
+
+                    <Button
+                        android:id="@+id/btn_add_account"
+                        style="@style/GhostButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="＋ 添加账号" />
+
+                    <LinearLayout
+                        android:id="@+id/ll_punch_accounts"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="打卡账号"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/ll_punch_choices"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+                    </LinearLayout>
 
                     <Button
                         android:id="@+id/btn_save_feishu_account"
@@ -360,6 +395,15 @@
                         android:minHeight="48dp"
                         android:text="保存设置" />
                 </LinearLayout>
+
+                <Switch
+                    android:id="@+id/sw_punch_current"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="当前账号参与打卡"
+                    android:textColor="@color/text_primary"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

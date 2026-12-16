@@ -173,13 +173,14 @@ final class FeishuPunch {
             }
             LogBuffer.i("STAGE=PUNCH_REQUESTED method=ACTION_CLICK");
         } else {
-            // 手势回调只触发读回，不能充当打卡成功的依据。取消时同样禁止补点。
+            // 同一轮可有多个账号，迟到的手势回调只允许触发原账号的读回，不能干扰下一项。
+            int accountIndex = run.accountIndex();
             windows.tap(bounds.centerX(), bounds.centerY(), handler, () -> {
-                if (run.phase() == TaskRun.Phase.PUNCH_SENT) {
+                if (run.accountIndex() == accountIndex && run.phase() == TaskRun.Phase.PUNCH_SENT) {
                     signal.run();
                 }
             }, () -> {
-                if (run.phase() == TaskRun.Phase.PUNCH_SENT) {
+                if (run.accountIndex() == accountIndex && run.phase() == TaskRun.Phase.PUNCH_SENT) {
                     LogBuffer.i("STAGE=PUNCH_STOP reason=GESTURE_CANCELLED");
                     signal.run();
                 }

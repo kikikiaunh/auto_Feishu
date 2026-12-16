@@ -6,6 +6,7 @@ import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.aunh.timedwake.common.log.LogBuffer;
+import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.accessibility.AppNavigator;
 import com.aunh.timedwake.platform.accessibility.WindowAccess;
@@ -29,12 +30,12 @@ public final class FeishuAccountManager {
     private boolean failed;
     private boolean cancelled;
 
-    public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, String target, TaskRun run) {
+    public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, String target, TaskRun run, Config.FeishuIdentity expected) {
         this.run = run;
         this.windows = windows;
         this.handler = handler;
         this.signal = signal;
-        this.account = target == null ? null : new FeishuAccountSwitch(target, run);
+        this.account = target == null && expected == null ? null : new FeishuAccountSwitch(target, run, expected);
     }
 
     public void cancel() {
@@ -49,7 +50,8 @@ public final class FeishuAccountManager {
     public AppNavigator.Result advance(AccessibilityNodeInfo root) {
         if (phase == Phase.READY || phase == Phase.CLOSE_BEFORE_FIRST) {
             // 恢复时若曾经发送手势，只能打开侧栏核对，不能再次选择身份。
-            phase = run.phase() == TaskRun.Phase.SWITCH_SENT ? Phase.VERIFY : Phase.OPEN_LIST;
+            boolean verifyOnly = run.phase() == TaskRun.Phase.SWITCH_SENT || run.verifiedAccount();
+            phase = verifyOnly ? Phase.VERIFY : Phase.OPEN_LIST;
         }
         return inspect(root, false, false);
     }
@@ -119,7 +121,8 @@ public final class FeishuAccountManager {
             if (result != AppNavigator.Result.COMPLETE) {
                 return result;
             }
-            if (selecting) {
+            // 完整匹配当前身份时没有待触摸的行，直接收起侧栏。
+            if (selecting && !tapBounds.isEmpty()) {
                 if (!account.saveSelection()) {
                     return AppNavigator.Result.REJECTED;
                 }

@@ -7,7 +7,7 @@ import com.aunh.timedwake.platform.accessibility.AppNavigator;
 import static com.aunh.timedwake.platform.accessibility.AppNavigator.unique;
 
 /** 只在飞书工作台查找假勤，按小程序的页面特征确认进入和退出。 */
-final class FeishuAttendance {
+public final class FeishuAttendance {
 
     static final String PACKAGE = "com.ss.android.lark";
     private static final String ID = PACKAGE + ":id/";
@@ -59,7 +59,7 @@ final class FeishuAttendance {
                 }));
     }
 
-    static AppNavigator close() {
+    public static AppNavigator close() {
         return new AppNavigator(PACKAGE,
                 new AppNavigator.Step(root -> workplace(root) != null && unique(root, ID + "avatar_click_wrapper", null) != null,
                         root -> isOpen(root) ? unique(root, ID + "microapp_m_titlebar_capsule_back", null) : null));
@@ -75,7 +75,7 @@ final class FeishuAttendance {
         return app;
     }
 
-    private static boolean isOpen(AccessibilityNodeInfo root) {
+    public static boolean isOpen(AccessibilityNodeInfo root) {
         // 实测小程序标题没有暴露“假勤”文本。联合识别两个底部标签，不点击标签。
         AccessibilityNodeInfo app = unique(root, ID + "tma_root_layout", null);
         return app != null && unique(app, ID + "microapp_m_tab_tv", "打卡") != null

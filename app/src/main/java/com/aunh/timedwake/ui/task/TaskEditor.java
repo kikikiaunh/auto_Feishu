@@ -16,6 +16,7 @@ import com.aunh.timedwake.application.schedule.DailySchedule;
 import com.aunh.timedwake.application.task.TaskManager;
 import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRepository;
+import com.aunh.timedwake.feature.feishu.account.FeishuAccountManager;
 
 import org.json.JSONObject;
 
@@ -207,6 +208,14 @@ public final class TaskEditor {
             String message = tasks.saveDaily(existing, npHour.getValue(), npMinute.getValue(),
                     npStay.getValue(), delay.getValue(), swEnabled.isChecked(), rep,
                     swSkip.isChecked(), swMakeup.isChecked(), punch);
+            // 按首项也需要切换计算，仅提示等待时间，不修改停留设置。
+            if (swEnabled.isChecked() && Config.feishuSwitchEnabled(activity)
+                    && FeishuAccountManager.PACKAGE.equals(Config.targetPackage(activity))) {
+                int count = Config.identities(activity).size();
+                if (count > 0 && npStay.getValue() * 60 <= count * 10) {
+                    message += "\n若需切换 " + count + " 次，仅等待就要 " + count * 10 + " 秒，停留可能不足。";
+                }
+            }
             toast(message);
             changed.run();
             dlg.dismiss();

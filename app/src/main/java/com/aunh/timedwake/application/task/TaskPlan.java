@@ -13,11 +13,16 @@ import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.feature.feishu.FeishuStatus;
 import com.aunh.timedwake.feature.feishu.account.FeishuAccountManager;
 import com.aunh.timedwake.feature.feishu.attendance.AttendanceTaskManager;
+import com.aunh.timedwake.feature.feishu.attendance.FeishuAttendance;
 import com.aunh.timedwake.feature.launcher.AppLauncher;
 import com.aunh.timedwake.platform.accessibility.AppNavigator;
 import com.aunh.timedwake.platform.accessibility.WindowAccess;
+import com.aunh.timedwake.platform.notification.TaskAlerts;
 
 import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 /** 组装本轮功能和顺序，具体页面操作仍由各业务模块负责。 */
@@ -26,42 +31,50 @@ final class TaskPlan {
     private final WindowAccess windows;
     private final Handler handler;
     private final String pkg;
-    private final FeishuAccountManager accounts;
-    private final AttendanceTaskManager attendance;
+    private final Context app;
+    private final boolean ordered;
+    private final List<Config.FeishuIdentity> identities;
+    private final Set<String> punchIds;
+    private FeishuAccountManager accounts;
+    private AttendanceTaskManager attendance;
+    private String stopReason;
     private WindowStep listening;
     private final TaskRun run;
     private String problem;
     private boolean seenWindow;
 
     TaskPlan(Context app, Activity activity, TaskRequest request, WindowAccess windows, Handler handler) {
+        this.app = app;
         run = request.run;
         this.windows = windows;
         this.handler = handler;
         pkg = request.targetPackage;
-        attendance = AttendanceTaskManager.forTask(app, run);
         boolean switchAccount = FeishuAccountManager.PACKAGE.equals(pkg) && Config.feishuSwitchEnabled(app);
+        ordered = switchAccount && !Config.legacySwitch(app);
+        identities = ordered ? Config.identities(app) : Collections.emptyList();
+        punchIds = ordered && Config.feishuPunchEnabled(app) ? Config.punchIds(app) : Collections.emptySet();
+        if (ordered) {
+            // 恢复时最后一项可能已落盘，但整轮终态还未写入，此时不再重新打开飞书。
+            if (run.accountIndex() < identities.size()) {
+                steps.add(new LaunchStep(activity));
+            }
+            return;
+        }
+        // 原单目标、留空切到下一个及仅开启考勤均沿用当前身份流程。
+        steps.add(new LaunchStep(activity));
+        if (run.phase() != TaskRun.Phase.SWITCH_SENT && Config.punchCurrent(app)) {
+            attendance = AttendanceTaskManager.forTask(app, run);
+        }
         if (windows != null && (attendance != null || switchAccount)) {
             String target = switchAccount ? Config.feishuAccount(app) : null;
-            accounts = new FeishuAccountManager(windows, handler, this::signal, target, run);
-        } else {
-            accounts = null;
+            accounts = new FeishuAccountManager(windows, handler, this::signal, target, run, null);
         }
 
-        steps.add(new LaunchStep(activity));
         if (accounts == null) {
             return;
         }
         if (attendance != null && run.phase() != TaskRun.Phase.PUNCH_DONE) {
-            steps.add(new WindowStep("ATTENDANCE", root -> {
-                if (run.phase() == TaskRun.Phase.LAUNCHING && !run.mark(TaskRun.Phase.ATTENDANCE)) {
-                    return AppNavigator.Result.REJECTED;
-                }
-                attendance.open();
-                // 记录最近一次未通过的打卡条件，超时和明确拒绝均显示该条件。
-                AppNavigator.Result result = attendance.advance(root, windows, handler, this::signal);
-                problem = attendance.punchProblem();
-                return result;
-            }));
+            steps.add(new WindowStep("ATTENDANCE", this::punch));
         }
         if (switchAccount) {
             steps.add(new BeforeSwitch(handler));
@@ -75,6 +88,19 @@ final class TaskPlan {
         }
     }
 
+    private AppNavigator.Result punch(AccessibilityNodeInfo root) {
+        if (run.phase() == TaskRun.Phase.LAUNCHING || run.phase() == TaskRun.Phase.ACCOUNT_CONFIRMED) {
+            if (!run.mark(TaskRun.Phase.ATTENDANCE)) {
+                problem = "STORAGE";
+                return AppNavigator.Result.REJECTED;
+            }
+        }
+        attendance.open();
+        AppNavigator.Result result = attendance.advance(root, windows, handler, this::signal);
+        problem = attendance.punchProblem();
+        return result;
+    }
+
     String timeoutReason() {
         if (problem != null) {
             return problem;
@@ -86,7 +112,96 @@ final class TaskPlan {
     }
 
     TaskStep next() {
+        if (ordered && steps.isEmpty()) {
+            int index = run.accountIndex();
+            if (identities.isEmpty() || index > identities.size()) {
+                stopReason = "IDENTITY";
+                return null;
+            }
+            if (index == identities.size()) {
+                // 已完成最后一项，不排入回切或退出假勤动作。
+                return null;
+            }
+            Config.FeishuIdentity expected = identities.get(index);
+            if (!run.beginAccount(expected.id)) {
+                stopReason = "STORAGE";
+                return null;
+            }
+            if (accounts != null) {
+                accounts.cancel();
+            }
+            accounts = new FeishuAccountManager(windows, handler, this::signal, null, run, expected);
+            attendance = null;
+            // 首次启动、上一项考勤结束及中断恢复都可能停在假勤。只关闭确认为假勤的页面。
+            AppNavigator back = FeishuAttendance.close();
+            steps.add(new WindowStep("ACCOUNT_HOME", root -> {
+                if (FeishuAttendance.isOpen(root)) {
+                    return back.advance(root);
+                }
+                return accounts.prepare(root, false, false);
+            }));
+            steps.add(new BeforeSwitch(handler));
+            steps.add(new WindowStep("VERIFY_ACCOUNT", accounts::advance));
+        }
         return steps.poll();
+    }
+
+    /** 只有当前步骤的回调通过执行器归属校验后，才允许记录结果和推进账号。 */
+    TaskResult afterStep(TaskStep owner, TaskResult result) {
+        if (!ordered || result.status == TaskContext.Status.CANCELLED) {
+            return result;
+        }
+        if (!run.matches()) {
+            return TaskResult.CANCELLED;
+        }
+        boolean verifying = "VERIFY_ACCOUNT".equals(owner.name());
+        boolean punching = "ATTENDANCE".equals(owner.name());
+        boolean success = result.status == TaskContext.Status.SUCCESS;
+        if (!verifying && !punching) {
+            if (!success && "ACCOUNT_HOME".equals(owner.name())) {
+                return TaskResult.failed("IDENTITY");
+            }
+            return result;
+        }
+        if (!run.verifiedAccount() || (verifying && !success)) {
+            return TaskResult.failed("IDENTITY");
+        }
+        int index = run.accountIndex();
+        Config.FeishuIdentity expected = identities.get(index);
+        if (verifying && punchIds.contains(expected.id) && run.phase() != TaskRun.Phase.PUNCH_DONE) {
+            // 直到身份验证成功才创建该身份的考勤实例。任务没有选择班次时只记录跳过。
+            attendance = AttendanceTaskManager.forTask(app, run);
+            if (attendance != null) {
+                steps.add(new WindowStep("ATTENDANCE", this::punch));
+                return TaskResult.SUCCESS;
+            }
+        }
+        // 账号或登录失效时已不具备可靠身份，存储失败也不能继续执行后续动作。
+        if ("LOGIN".equals(result.reason) || "ACCOUNT".equals(result.reason) || "UPDATE".equals(result.reason)
+                || "STORAGE".equals(result.reason)) {
+            return result;
+        }
+        String outcome = run.phase() == TaskRun.Phase.PUNCH_DONE ? "SUCCESS" : "SKIPPED";
+        String reason = result.reason;
+        if (!success) {
+            outcome = "FAILED";
+            reason = run.failure(reason);
+        }
+        if (!run.finishAccount(expected.id, outcome, reason)) {
+            return TaskResult.failed("STORAGE");
+        }
+        LogBuffer.i("STAGE=ACCOUNT_END index=" + index + " outcome=" + outcome + " reason=" + reason);
+        if (!success) {
+            TaskAlerts.show(app, run.id, run.at, reason, index + 1);
+        }
+        return TaskResult.SUCCESS;
+    }
+
+    TaskResult result() {
+        if (stopReason != null) {
+            return TaskResult.failed(stopReason);
+        }
+        return run.accountFailed() ? TaskResult.failed("ACCOUNT_PARTIAL") : TaskResult.SUCCESS;
     }
 
     void close() {
@@ -94,6 +209,8 @@ final class TaskPlan {
         listening = null;
         if (accounts != null) {
             accounts.cancel();
+        }
+        if (windows != null && (ordered || accounts != null)) {
             windows.includeDecorations(false);
         }
     }
@@ -162,6 +279,10 @@ final class TaskPlan {
                 if (FeishuAccountManager.PACKAGE.equals(pkg)) {
                     problem = FeishuStatus.problem(root);
                     // 等待新的窗口事件并沿用当前步骤的截止时间，不反复点击重试。
+                    if ("NETWORK".equals(problem) && "ACCOUNT_HOME".equals(name) && FeishuAttendance.isOpen(root)) {
+                        // 前一账号因网络异常失败时，仍可通过已验证的假勤关闭入口退回侧栏。
+                        problem = null;
+                    }
                     if ("NETWORK".equals(problem)) {
                         return;
                     }
@@ -217,7 +338,7 @@ final class TaskPlan {
             activity = null;
             if (page == null) {
                 // 服务重连时原 Activity 已销毁，核对当前窗口并从保存的阶段继续。
-                if (accounts != null) {
+                if (ordered || accounts != null) {
                     windows.includeDecorations(true);
                 }
                 super.start(context, callback);
@@ -237,7 +358,7 @@ final class TaskPlan {
                 callback.complete(TaskResult.failed("NO_LAUNCH_INTENT"));
                 return;
             }
-            if (accounts != null) {
+            if (windows != null && (ordered || accounts != null)) {
                 windows.includeDecorations(true);
             }
             if (windows != null) {

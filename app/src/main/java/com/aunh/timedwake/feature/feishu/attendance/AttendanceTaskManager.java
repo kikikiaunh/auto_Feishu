@@ -13,7 +13,7 @@ import com.aunh.timedwake.platform.accessibility.WindowAccess;
 
 import org.json.JSONObject;
 
-/** 一次定时任务只为原账号创建一个考勤流程，窗口事件和取消时机由无障碍服务提供。 */
+/** 每个实例只处理一个身份的考勤，不选择账号，不持有其他身份的打卡状态。 */
 public final class AttendanceTaskManager {
 
     public static final String PACKAGE = FeishuAttendance.PACKAGE;
@@ -35,7 +35,7 @@ public final class AttendanceTaskManager {
 
     /** 只按本次闹钟 ID 读取任务，开关与类型均明确启用时才创建考勤流程。 */
     public static AttendanceTaskManager forTask(Context context, TaskRun run) {
-        if (!PACKAGE.equals(run.pkg) || run.phase() == TaskRun.Phase.SWITCH_SENT || !Config.feishuPunchEnabled(context)) {
+        if (!PACKAGE.equals(run.pkg) || !Config.feishuPunchEnabled(context)) {
             return null;
         }
         JSONObject item = TaskRepository.find(context, run.id);
@@ -46,7 +46,7 @@ public final class AttendanceTaskManager {
         if (type == TaskRepository.PunchType.NONE) {
             return null;
         }
-        LogBuffer.i("STAGE=ATTENDANCE_START type=" + type);
+        LogBuffer.i("STAGE=ATTENDANCE_START type=" + type + " index=" + run.accountIndex());
         return new AttendanceTaskManager(type, run);
     }
 
@@ -61,7 +61,7 @@ public final class AttendanceTaskManager {
         }
     }
 
-    /** 只有需要切换账号才退出假勤，结束后不再为第二个账号开启打卡流程。 */
+    /** 由任务计划决定是否退出假勤。 */
     public void close() {
         if (phase == Phase.FINISHED) {
             navigation = FeishuAttendance.close();

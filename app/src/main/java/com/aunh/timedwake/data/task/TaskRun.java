@@ -7,13 +7,14 @@ import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.platform.notification.TaskAlerts;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /** 每个任务保留最近一次执行。主线程串行写，敏感动作只有在核验标志落盘后才能发出。 */
 public final class TaskRun {
     public enum Phase {
-        WAITING, LAUNCHING, ATTENDANCE, PUNCH_SENT, PUNCH_DONE, SWITCH_SENT, SUCCESS, FAILED, CANCELLED, EXPIRED
+        WAITING, LAUNCHING, ACCOUNT_CONFIRMED, ATTENDANCE, PUNCH_SENT, PUNCH_DONE, SWITCH_SENT, SUCCESS, FAILED, CANCELLED, EXPIRED
     }
 
     public final long id;
@@ -117,6 +118,91 @@ public final class TaskRun {
         return false;
     }
 
+    /** 已完成记录按顺序追加。结果数就是下一个配置下标，恢复时不再单独猜测队列位置。 */
+    public int accountIndex() {
+        JSONArray results = record.optJSONArray("accountResults");
+        return results == null ? 0 : results.length();
+    }
+
+    public boolean accountFailed() {
+        return record.optBoolean("accountFailed", false);
+    }
+
+    public boolean visited(String identity) {
+        JSONArray results = record.optJSONArray("accountResults");
+        if (results != null) {
+            for (int i = 0; i < results.length(); i++) {
+                JSONObject result = results.optJSONObject(i);
+                if (result != null && identity.equals(result.optString("identity"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public boolean verifiedAccount() {
+        return record.has("verifiedIdentity");
+    }
+
+    /** 在换号前落盘本项 ID。中断时保留 SWITCH_SENT 或 PUNCH_SENT，恢复只能验证已有动作。 */
+    public boolean beginAccount(String accountId) {
+        if (record.has("accountId")) {
+            return accountId.equals(record.optString("accountId")) && matches();
+        }
+        if (phase != Phase.LAUNCHING) {
+            return false;
+        }
+        try {
+            record.put("accountId", accountId);
+            return mark(Phase.LAUNCHING);
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
+    public boolean confirmAccount(String accountId, String identity) {
+        if (!accountId.equals(record.optString("accountId")) || visited(identity)) {
+            return false;
+        }
+        if (verifiedAccount()) {
+            return identity.equals(record.optString("verifiedIdentity")) && matches();
+        }
+        if (phase != Phase.LAUNCHING && phase != Phase.SWITCH_SENT) {
+            return false;
+        }
+        try {
+            record.put("verifiedIdentity", identity);
+            return mark(Phase.ACCOUNT_CONFIRMED);
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
+    /** 结果和游标一次提交。失败账号也算已访问，后续账号绝不能复用本项打卡阶段。 */
+    public boolean finishAccount(String accountId, String outcome, String reason) {
+        if (!verifiedAccount() || !accountId.equals(record.optString("accountId"))) {
+            return false;
+        }
+        try {
+            JSONArray results = record.optJSONArray("accountResults");
+            if (results == null) {
+                results = new JSONArray();
+            }
+            results.put(new JSONObject().put("id", accountId).put("identity", record.getString("verifiedIdentity"))
+                    .put("outcome", outcome).put("reason", reason));
+            record.put("accountResults", results);
+            if ("FAILED".equals(outcome)) {
+                record.put("accountFailed", true);
+            }
+            record.remove("accountId");
+            record.remove("verifiedIdentity");
+            return mark(Phase.LAUNCHING);
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
     /** 只保留目标名称的摘要及位置证据，恢复验证无法消除同名歧义时必须停止。 */
     public boolean beforeSwitch(String digest, boolean sameName, int from, int to) {
         try {
@@ -135,6 +221,9 @@ public final class TaskRun {
     }
 
     public String failure(String reason) {
+        if ("IDENTITY".equals(reason) || "STORAGE".equals(reason)) {
+            return reason;
+        }
         return phase == Phase.PUNCH_SENT || phase == Phase.SWITCH_SENT ? phase.name() : reason;
     }
 

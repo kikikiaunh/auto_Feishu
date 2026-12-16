@@ -138,14 +138,21 @@ public final class TaskExecutor {
             finish(TaskResult.failed("LAUNCH_PAGE_FAILED"));
         } else {
             String reason = plan.timeoutReason();
-            finish("TIMEOUT".equals(reason) ? TaskResult.TIMEOUT : TaskResult.failed(reason));
+            TaskResult result = "TIMEOUT".equals(reason) ? TaskResult.TIMEOUT : TaskResult.failed(reason);
+            // 步骤超时允许计划处理已验证身份的考勤失败。整轮到期绝不推进下一个身份。
+            if (step != null && SystemClock.uptimeMillis() < context.expiresAtUptimeMs) {
+                step.cancel();
+                complete(step, result);
+            } else {
+                finish(result);
+            }
         }
     }
 
     private void advance() {
         step = plan.next();
         if (step == null) {
-            finish(TaskResult.SUCCESS);
+            finish(plan.result());
             return;
         }
         TaskStep owner = step;
@@ -163,6 +170,7 @@ public final class TaskExecutor {
         if (current != this || step != owner || context.status() != TaskContext.Status.RUNNING) {
             return;
         }
+        result = plan.afterStep(owner, result);
         if (result.status != TaskContext.Status.SUCCESS && result.status != TaskContext.Status.SKIPPED) {
             finish(result);
             return;
@@ -222,7 +230,8 @@ public final class TaskExecutor {
         } else {
             String reason = request.run.failure(result.reason);
             request.run.mark(TaskRun.Phase.FAILED);
-            TaskAlerts.show(app, context.taskId, context.scheduledAt, reason);
+            int accountNumber = "IDENTITY".equals(reason) ? request.run.accountIndex() + 1 : 0;
+            TaskAlerts.show(app, context.taskId, context.scheduledAt, reason, accountNumber);
         }
         String stage = step == null ? "" : " step=" + step.name();
         LogBuffer.i("STAGE=TASK_END id=" + context.taskId + " status=" + result.status + " reason=" + result.reason + stage);

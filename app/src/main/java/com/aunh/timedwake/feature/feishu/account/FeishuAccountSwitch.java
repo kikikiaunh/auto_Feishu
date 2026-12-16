@@ -4,6 +4,7 @@ import android.graphics.Rect;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.aunh.timedwake.common.log.LogBuffer;
+import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.accessibility.AppNavigator;
 
@@ -12,7 +13,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.List;
 
-/** 只有本次选择和回读验证共享身份信息，账号名称、个人资料不写入日志或长期存储。 */
+/** 只在内存中读取侧栏资料，执行记录用本轮摘要，日志不打印姓名。 */
 final class FeishuAccountSwitch {
     private String targetAccount;
     private String originalAccount;
@@ -21,9 +22,11 @@ final class FeishuAccountSwitch {
     private int selectedPosition;
 
     private final TaskRun run;
+    private final Config.FeishuIdentity expected;
 
-    FeishuAccountSwitch(String targetAccount, TaskRun run) {
-        this.targetAccount = targetAccount;
+    FeishuAccountSwitch(String targetAccount, TaskRun run, Config.FeishuIdentity expected) {
+        this.expected = expected;
+        this.targetAccount = expected == null ? targetAccount : expected.name;
         this.run = run;
     }
 
@@ -39,6 +42,10 @@ final class FeishuAccountSwitch {
     }
 
     boolean saveSelection() {
+        if (expected != null) {
+            // 顺序任务已记录配置 ID，恢复时重新读回身份，无需保存易变的列表位置。
+            return !run.verifiedAccount() && run.phase() == TaskRun.Phase.LAUNCHING && run.mark(TaskRun.Phase.SWITCH_SENT);
+        }
         return run.phase() != TaskRun.Phase.SWITCH_SENT
                 && run.beforeSwitch(digest(targetAccount), targetAccount.equals(originalAccount), originalPosition, selectedPosition);
     }
@@ -53,6 +60,9 @@ final class FeishuAccountSwitch {
         }
         int current = -1;
         int candidate = -1;
+        int matchingRows = 0;
+        int candidates = 0;
+        boolean currentWarning = false;
         String currentName = "";
         for (int i = 0; i < count; i++) {
             AccessibilityNodeInfo row = list.getChild(i);
@@ -68,17 +78,28 @@ final class FeishuAccountSwitch {
                 return AppNavigator.Result.WAITING;
             }
             List<AccessibilityNodeInfo> markers = row.findAccessibilityNodeInfosByViewId(prefix + "indicator");
+            boolean match = name.equals(targetAccount);
+            if (match) {
+                matchingRows++;
+            }
+            if (markers.size() > 1) {
+                return AppNavigator.Result.WAITING;
+            }
             if (!markers.isEmpty() && markers.get(0).isVisibleToUser()) {
                 if (current >= 0) {
                     return AppNavigator.Result.WAITING;
                 }
                 current = i;
                 currentName = name;
+                currentWarning = !row.findAccessibilityNodeInfosByViewId(prefix + "iv_unvalid_tip").isEmpty();
                 continue;
             }
-            // 同名时只记录从上到下第一个非当前项，不依赖账号名称唯一。
-            if (candidate < 0 && name.equals(targetAccount)) {
-                candidate = i;
+            // 旧配置仍取首个其他匹配项，顺序列表必须检查全部同名候选。
+            if (match) {
+                candidates++;
+                if (candidate < 0) {
+                    candidate = i;
+                }
             }
         }
         if (current < 0) {
@@ -88,6 +109,39 @@ final class FeishuAccountSwitch {
         String profile = "";
         if (profiles.size() == 1 && profiles.get(0).isVisibleToUser() && profiles.get(0).getText() != null) {
             profile = profiles.get(0).getText().toString().trim();
+        }
+        if (expected != null) {
+            // 每次读回重新枚举。位置只用于眼前这次点击，不作为目标身份或访问记录。
+            if (currentWarning || matchingRows == 0 || (matchingRows > 1 && expected.profile.isEmpty())) {
+                LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=IDENTITY_NOT_UNIQUE");
+                return AppNavigator.Result.REJECTED;
+            }
+            boolean sameName = currentName.equals(expected.name);
+            if (sameName && !expected.profile.isEmpty() && profile.isEmpty()) {
+                return AppNavigator.Result.WAITING;
+            }
+            if (sameName && (expected.profile.isEmpty() || expected.profile.equals(profile))) {
+                // 当前已是目标时只收起侧栏。恢复打卡阶段时核实身份但保留已发送标志。
+                String verifiedProfile = expected.profile.isEmpty() ? "" : profile;
+                String identity = digest(currentName.length() + ":" + currentName + verifiedProfile);
+                if (!run.confirmAccount(expected.id, identity)) {
+                    return AppNavigator.Result.REJECTED;
+                }
+                LogBuffer.i("STAGE=FEISHU_IDENTITY_CONFIRMED index=" + run.accountIndex());
+                return AppNavigator.Result.COMPLETE;
+            }
+            if (!selecting || run.verifiedAccount() || run.phase() == TaskRun.Phase.SWITCH_SENT) {
+                // 资料区可能稍晚于选中标记刷新。仅等待读回，绝不重发手势。
+                return AppNavigator.Result.WAITING;
+            }
+            if (candidates != 1) {
+                LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AMBIGUOUS_CANDIDATE");
+                return AppNavigator.Result.REJECTED;
+            }
+            if (run.visited(digest(expected.name.length() + ":" + expected.name + expected.profile))) {
+                LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=ALREADY_VISITED");
+                return AppNavigator.Result.REJECTED;
+            }
         }
         if (selecting) {
             if (targetAccount.isEmpty() && count > 1) {

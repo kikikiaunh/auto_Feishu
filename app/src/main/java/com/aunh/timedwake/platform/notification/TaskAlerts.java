@@ -23,6 +23,11 @@ public final class TaskAlerts {
     }
 
     public static void show(Context c, long id, long at, String reason) {
+        show(c, id, at, reason, 0);
+    }
+
+    /** 顺序任务按序号保留各账号的异常，后续告警不能覆盖前一项，也不展示身份资料。 */
+    public static void show(Context c, long id, long at, String reason, int accountNumber) {
         String message;
         switch (reason) {
             case "EXPIRED": message = "已超过允许延迟，本次已跳过。"; break;
@@ -34,6 +39,8 @@ public final class TaskAlerts {
             case "UPDATE": message = "飞书要求更新，请手动处理。"; break;
             case "NETWORK": message = "飞书提示网络异常，请检查连接。"; break;
             case "ACCOUNT": message = "飞书身份异常或找不到目标账号，请核对。"; break;
+            case "IDENTITY": message = "无法唯一确认飞书身份，已停止本轮。请核对侧栏名称、个人显示名及当前身份。"; break;
+            case "ACCOUNT_PARTIAL": message = "账号列表已处理完，部分账号考勤未完成，请核对对应通知。"; break;
             case "PAGE": message = "未识别预期的飞书页面，请核对页面和版本。"; break;
             case "PUNCH_SHIFT": message = "已打开假勤，无法唯一识别任务对应的上下班班次。"; break;
             case "PUNCH_BUTTON": message = "已找到对应班次，未找到唯一可用的打卡按钮。"; break;
@@ -46,7 +53,7 @@ public final class TaskAlerts {
             case "TIMEOUT": message = "任务执行超时，请检查目标应用。"; break;
             default: message = "任务未完成，请检查权限和目标应用。";
         }
-        LogBuffer.i("STAGE=TASK_ALERT id=" + id + " reason=" + reason);
+        LogBuffer.i("STAGE=TASK_ALERT id=" + id + " reason=" + reason + " accountNumber=" + accountNumber);
         NotificationManager manager = c.getSystemService(NotificationManager.class);
         if (manager == null || !manager.areNotificationsEnabled()) {
             return;
@@ -57,11 +64,15 @@ public final class TaskAlerts {
             }
             PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
             String title = at > 0 ? new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(new Date(at)) + " 任务异常" : "任务运行条件异常";
+            if (accountNumber > 0) {
+                title += " · 第 " + accountNumber + " 个账号";
+            }
             Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
             Notification notification = builder.setSmallIcon(android.R.drawable.stat_notify_error)
                     .setContentTitle(title).setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
                     .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true).build();
-            manager.notify("task:" + id + ":" + at, 102, notification);
+            String tag = "task:" + id + ":" + at;
+            manager.notify(accountNumber > 0 ? tag + ":" + accountNumber : tag, 102, notification);
         } catch (RuntimeException e) {
             LogBuffer.e("STAGE=TASK_ALERT_FAILED id=" + id, e);
         }
