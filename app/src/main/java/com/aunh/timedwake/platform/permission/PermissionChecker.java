@@ -9,8 +9,8 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.os.Build;
 import android.os.PowerManager;
 import android.os.Process;
@@ -34,8 +34,12 @@ public final class PermissionChecker {
     private PermissionChecker() {
     }
 
-    /** 在工作线程执行与应用选择器相同的桌面查询，只保留本次能力判断，不保存应用清单。 */
+    /** 在工作线程按当前用户查询安装包，与选择器使用同一范围，不保存或上报应用清单。 */
     private static Status checkApps(Context c) {
+        if (Build.VERSION.SDK_INT >= 30 && c.checkSelfPermission(Manifest.permission.QUERY_ALL_PACKAGES)
+                != PackageManager.PERMISSION_GRANTED) {
+            return Status.OFF;
+        }
         AppOpsManager ops = c.getSystemService(AppOpsManager.class);
         int mode = AppOpsManager.MODE_DEFAULT;
         boolean unsupported = false;
@@ -48,7 +52,7 @@ public final class PermissionChecker {
                     mode = ops.checkOpNoThrow(op, Process.myUid(), c.getPackageName());
                 }
             } catch (IllegalArgumentException e) {
-                // 原生 Android 及部分系统不定义此厂商操作，只能核实可启动应用的读取能力。
+                // 部分系统没有这项独立的厂商开关，此时只报告实测读取能力。
                 unsupported = true;
             } catch (RuntimeException e) {
                 return Status.UNKNOWN;
@@ -57,10 +61,9 @@ public final class PermissionChecker {
         if (mode == AppOpsManager.MODE_IGNORED || mode == AppOpsManager.MODE_ERRORED) {
             return Status.OFF;
         }
-        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         try {
-            for (ResolveInfo info : c.getPackageManager().queryIntentActivities(launcher, 0)) {
-                if (info.activityInfo == null || c.getPackageName().equals(info.activityInfo.packageName)) {
+            for (ApplicationInfo info : c.getPackageManager().getInstalledApplications(0)) {
+                if (c.getPackageName().equals(info.packageName)) {
                     continue;
                 }
                 if (mode == AppOpsManager.MODE_ALLOWED) {
@@ -80,7 +83,7 @@ public final class PermissionChecker {
         return Status.UNAVAILABLE;
     }
 
-    /** 桌面查询完成后在主线程采集其余实时状态，尤其是无障碍服务的实际连接。 */
+    /** 安装包查询完成后在主线程采集其余实时状态，尤其是无障碍服务的实际连接。 */
     static PermissionState check(Context c, Status apps) {
         EnumMap<Item, Status> result = new EnumMap<>(Item.class);
         for (Item item : Item.values()) {
@@ -89,7 +92,7 @@ public final class PermissionChecker {
                 result.put(item, status);
             }
         }
-        return new PermissionState(result);
+        return new PermissionState(c, result);
     }
 
     /** 不适用的项目不进入表格。系统拒绝查询时只将该项标为未知，不影响其余项目。 */

@@ -20,13 +20,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- targetSdk 30+ 需要声明才能枚举已安装的桌面应用（用于"选择目标应用"） -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-    </queries>
+    <!-- “全部应用”包含当前用户没有桌面入口的已安装包，不能仅按桌面 Intent 限定可见范围。 -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application
         android:allowBackup="false"

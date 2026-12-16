@@ -1,14 +1,22 @@
 package com.aunh.timedwake.platform.permission;
 
+import android.content.Context;
+import android.content.pm.PackageManager;
+
+import com.aunh.timedwake.data.config.Config;
+import com.aunh.timedwake.platform.compat.DeviceCompat;
+
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /** 一次真实检测的结果。同一份结果用于表格、申请决策和完成提示，行号与文本均不参与判断。 */
 public final class PermissionState {
     public enum Item {
         ALARM("闹钟和提醒"),
-        APPS("读取应用列表"),
+        APPS("读取全部已安装应用"),
         NOTIFICATIONS("执行通知"),
         OVERLAY("悬浮窗（后台打开应用）"),
         BATTERY("忽略电池优化"),
@@ -34,14 +42,14 @@ public final class PermissionState {
     public final Map<Item, Status> items;
     public final int required;
     public final int verified;
-    public final int confirmed;
+    public final List<String> confirmedItems;
     public final boolean denied;
 
-    PermissionState(EnumMap<Item, Status> results) {
+    PermissionState(Context context, EnumMap<Item, Status> results) {
         items = Collections.unmodifiableMap(new EnumMap<>(results));
         int total = 0;
         int passed = 0;
-        int manual = 0;
+        List<String> manual = new ArrayList<>();
         boolean blocked = false;
         for (Map.Entry<Item, Status> entry : items.entrySet()) {
             // 密码锁属于设备状态，单独提示，不引导用户移除安全锁。
@@ -53,19 +61,33 @@ public final class PermissionState {
             if (status == Status.ON || status == Status.READABLE) {
                 passed++;
             } else if (status == Status.CONFIRMED) {
-                manual++;
+                // 只列本次仍适用的手动确认项。厂商标题和目标名称均来自当前设备及配置。
+                Item item = entry.getKey();
+                String name = item.title;
+                if (item == Item.BACKGROUND) {
+                    name = DeviceCompat.current().title;
+                } else if (item == Item.PREVIEW) {
+                    String pkg = Config.targetPackage(context);
+                    PackageManager pm = context.getPackageManager();
+                    try {
+                        name += "（" + pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)) + "）";
+                    } catch (PackageManager.NameNotFoundException | SecurityException e) {
+                        name += "（" + pkg + "）";
+                    }
+                }
+                manual.add(name);
             } else if (status == Status.OFF || status == Status.UNAVAILABLE) {
                 blocked = true;
             }
         }
         required = total;
         verified = passed;
-        confirmed = manual;
+        confirmedItems = Collections.unmodifiableList(manual);
         denied = blocked;
     }
 
     /** 手动核对项单独计数，不能把它们显示为系统已授权。 */
     public boolean complete() {
-        return required > 0 && verified + confirmed == required;
+        return required > 0 && verified + confirmedItems.size() == required;
     }
 }

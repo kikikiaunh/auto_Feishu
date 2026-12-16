@@ -33,6 +33,7 @@ final class PermissionRequester {
     private final Runnable refresh;
     private final EnumSet<Item> attempted = EnumSet.noneOf(Item.class);
     private boolean batch;
+    private boolean manualOnly;
     private boolean waitingNotification;
     private boolean openingSettings;
     private boolean notificationAsked;
@@ -47,6 +48,7 @@ final class PermissionRequester {
             return;
         }
         batch = saved.getBoolean("permissionBatch");
+        manualOnly = saved.getBoolean("permissionManualOnly");
         waitingNotification = saved.getBoolean("permissionWaitingNotification");
         notificationAsked = saved.getBoolean("permissionNotificationAsked");
         previewKey = saved.getString("permissionPreview");
@@ -64,6 +66,7 @@ final class PermissionRequester {
 
     void saveState(Bundle out) {
         out.putBoolean("permissionBatch", batch);
+        out.putBoolean("permissionManualOnly", manualOnly);
         out.putBoolean("permissionWaitingNotification", waitingNotification);
         out.putBoolean("permissionNotificationAsked", notificationAsked);
         out.putString("permissionPreview", previewKey);
@@ -79,12 +82,13 @@ final class PermissionRequester {
         openingSettings = false;
     }
 
-    void start(Item single) {
+    void start(Item single, boolean manualOnly) {
         if (batch || pending != null || waitingNotification || openingSettings) {
             return;
         }
         attempted.clear();
         batch = single == null;
+        this.manualOnly = manualOnly;
         if (batch) {
             refresh.run();
         } else {
@@ -117,7 +121,12 @@ final class PermissionRequester {
             if (attempted.contains(item) || item == Item.LOCK) {
                 continue;
             }
-            if (status == Status.ON || status == Status.READABLE || status == Status.CONFIRMED || status == Status.WAITING) {
+            if (manualOnly) {
+                // 重新核对只处理最新检测仍标为手动确认的项目。小米两项私有开关与后台设置共用一次人工核对。
+                if (status != Status.CONFIRMED || item == Item.POPUP || item == Item.LOCK_DISPLAY) {
+                    continue;
+                }
+            } else if (status == Status.ON || status == Status.READABLE || status == Status.CONFIRMED || status == Status.WAITING) {
                 continue;
             }
             // 小米两个开关共用权限编辑页。无法查询的开关交由后台设置核对，避免连续打开同一页。
@@ -133,6 +142,7 @@ final class PermissionRequester {
             return false;
         }
         batch = false;
+        manualOnly = false;
         return true;
     }
 

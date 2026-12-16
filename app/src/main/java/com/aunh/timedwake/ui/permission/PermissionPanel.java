@@ -1,6 +1,7 @@
 package com.aunh.timedwake.ui.permission;
 
 import android.app.Activity;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,6 +22,7 @@ import java.util.function.Consumer;
 public final class PermissionPanel {
     private final Activity activity;
     private final TextView summary;
+    private final TextView hint;
     private final LinearLayout llPerms;
     private final Consumer<Item> request;
     private final DeviceCompat device = DeviceCompat.current();
@@ -30,6 +32,7 @@ public final class PermissionPanel {
         this.activity = activity;
         this.request = request;
         summary = activity.findViewById(R.id.tv_permission_summary);
+        hint = activity.findViewById(R.id.tv_permission_hint);
         llPerms = activity.findViewById(R.id.ll_perms);
         activity.findViewById(R.id.tv_miui_hint).setVisibility(device == DeviceCompat.XIAOMI ? View.VISIBLE : View.GONE);
         activity.findViewById(R.id.btn_request_all_permissions).setOnClickListener(v -> request.accept(null));
@@ -63,8 +66,7 @@ public final class PermissionPanel {
                     color = activity.getColor(R.color.ok);
                     break;
                 case CONFIRMED:
-                    label = "已确认";
-                    color = activity.getColor(R.color.ok);
+                    label = "手动确认";
                     break;
                 case WAITING:
                     label = "等待连接";
@@ -92,15 +94,20 @@ public final class PermissionPanel {
             row.state.setTextColor(color);
         }
 
-        // 只有可检测的授权均为肯定结果时才写“全部已开启”，人工核对和能力测试单独说明。
+        // 有其他缺项时不弹完成框，表格上方也能直接看到哪些项目沿用了手动确认。
+        if (state.confirmedItems.isEmpty()) {
+            hint.setText("返回后自动复查。红色项未通过，橙色项需核对。");
+        } else {
+            hint.setText("手动确认的项目（系统无法完整校验）\n" + TextUtils.join("、", state.confirmedItems));
+        }
         if (!state.complete()) {
-            summary.setText("待处理 " + (state.required - state.verified - state.confirmed) + " 项");
+            summary.setText("待处理 " + (state.required - state.verified - state.confirmedItems.size()) + " 项");
             summary.setTextColor(state.denied ? activity.getColor(R.color.run) : 0xFFB45309);
         } else if (state.items.get(Item.LOCK) == Status.SECURE) {
             summary.setText("有安全锁");
             summary.setTextColor(0xFFB45309);
         } else {
-            boolean separate = state.confirmed > 0 || state.items.get(Item.APPS) == Status.READABLE;
+            boolean separate = !state.confirmedItems.isEmpty() || state.items.get(Item.APPS) == Status.READABLE;
             summary.setText(separate ? "已核对" : "全部已开启");
             summary.setTextColor(activity.getColor(R.color.ok));
         }

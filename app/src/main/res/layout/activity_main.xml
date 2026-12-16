@@ -215,12 +215,13 @@
                     android:text="一键申请全部权限" />
 
                 <TextView
+                    android:id="@+id/tv_permission_hint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="16dp"
                     android:layout_marginRight="16dp"
                     android:layout_marginBottom="6dp"
-                    android:text="返回后自动复查。红色项未通过，橙色项待核对。「已确认」仅代表手动核对。"
+                    android:text="返回后自动复查。红色项未通过，橙色项需核对。"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 

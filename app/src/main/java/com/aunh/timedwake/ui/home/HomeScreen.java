@@ -13,9 +13,11 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -32,6 +34,7 @@ import com.aunh.timedwake.application.task.TaskScheduler;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRepository;
+import com.aunh.timedwake.feature.launcher.AppLauncher;
 import com.aunh.timedwake.platform.alarm.AlarmScheduler;
 import com.aunh.timedwake.platform.compat.DeviceCompat;
 import com.aunh.timedwake.platform.compat.MiuiCompat;
@@ -40,14 +43,19 @@ import com.aunh.timedwake.ui.task.TaskEditor;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.text.Collator;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /** 渲染首页和倒计时，所有修改任务的操作使用同一个任务管理器。 */
 public final class HomeScreen {
@@ -461,43 +469,202 @@ public final class HomeScreen {
     }
 
     private void pickApp() {
+        View button = activity.findViewById(R.id.btn_pick);
+        button.setEnabled(false);
         toast("读取应用列表…");
         new Thread(() -> {
             PackageManager pm = activity.getPackageManager();
-            Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-            List<ResolveInfo> list = pm.queryIntentActivities(launcher, 0);
-            final List<String> labels = new ArrayList<>();
-            final List<String> pkgs = new ArrayList<>();
-            for (ResolveInfo ri : list) {
-                if (ri.activityInfo == null) {
-                    continue;
+            Map<String, String> labels = new HashMap<>();
+            List<String> installed = new ArrayList<>();
+            Set<String> selectable = new HashSet<>();
+            try {
+                // 批量查找两类前台入口，避免对数百个只有后台服务的包逐一发起启动查询。
+                Set<String> entries = new HashSet<>();
+                for (String category : new String[]{Intent.CATEGORY_INFO, Intent.CATEGORY_LAUNCHER}) {
+                    Intent main = new Intent(Intent.ACTION_MAIN).addCategory(category);
+                    for (ResolveInfo match : pm.queryIntentActivities(main, 0)) {
+                        if (match.activityInfo != null && match.activityInfo.exported) {
+                            entries.add(match.activityInfo.packageName);
+                        }
+                    }
                 }
-                String p = ri.activityInfo.packageName;
-                if (activity.getPackageName().equals(p) || pkgs.contains(p)) {
-                    continue;
+                // 全部应用按当前用户的安装包枚举，保留系统应用、无启动入口的组件和准点自身。
+                for (ApplicationInfo info : pm.getInstalledApplications(0)) {
+                    String pkg = info.packageName;
+                    installed.add(pkg);
+                    labels.put(pkg, pkg);
+                    try {
+                        labels.put(pkg, pm.getApplicationLabel(info).toString());
+                        if (activity.getPackageName().equals(pkg) || !entries.contains(pkg)) {
+                            continue;
+                        }
+                        if (!info.enabled || (info.flags & ApplicationInfo.FLAG_SUSPENDED) != 0) {
+                            continue;
+                        }
+                        // 和正式任务使用相同的启动入口，确保默认入口可由准点访问。
+                        Intent launch = AppLauncher.intentFor(activity, pkg, "");
+                        ResolveInfo entry = launch == null ? null : pm.resolveActivity(launch, 0);
+                        if (entry == null || entry.activityInfo == null || !entry.activityInfo.exported) {
+                            continue;
+                        }
+                        String permission = entry.activityInfo.permission;
+                        if (permission == null || activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+                            selectable.add(pkg);
+                        }
+                    } catch (SecurityException e) {
+                        // 单个包的详情被系统限制时保留包名，禁止选择该项。
+                        continue;
+                    }
                 }
-                pkgs.add(p);
-                labels.add(pm.getApplicationLabel(ri.activityInfo.applicationInfo) + "\n" + p);
+                Collator collator = Collator.getInstance(Locale.getDefault());
+                installed.sort((a, b) -> {
+                    int order = collator.compare(labels.get(a), labels.get(b));
+                    return order == 0 ? a.compareTo(b) : order;
+                });
+            } catch (RuntimeException e) {
+                // 查询被限制时不把读取到一半的清单展示为完整结果。
+                installed.clear();
+                LogBuffer.i("STAGE=APP_LIST_FAILED reason=" + e.getClass().getSimpleName());
             }
-            activity.runOnUiThread(() -> showAppDialog(labels, pkgs));
+            activity.runOnUiThread(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    return;
+                }
+                button.setEnabled(true);
+                showAppDialog(installed, labels, selectable);
+            });
         }).start();
     }
 
-    private void showAppDialog(List<String> labels, List<String> pkgs) {
-        if (labels.isEmpty()) {
-            toast("未读到可启动应用");
+    private void showAppDialog(List<String> installed, Map<String, String> labels, Set<String> selectable) {
+        if (installed.isEmpty() || (installed.size() == 1 && installed.contains(activity.getPackageName()))) {
+            toast("未读到其他应用，请在权限管理中核对读取应用列表权限");
             return;
         }
-        new AlertDialog.Builder(activity)
-                .setTitle("选择要打开的应用")
-                .setItems(labels.toArray(new String[0]), (d, which) -> {
-                    String pkg = pkgs.get(which);
-                    Config.setTarget(activity, pkg, "");
-                    refreshTargetApp();
-                    refreshPermissions.run();
-                    LogBuffer.i("STAGE=TARGET_SELECTED pkg=" + pkg);
-                })
-                .show();
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout tabs = new LinearLayout(activity);
+        tabs.setPadding(dp(16), dp(12), dp(16), dp(8));
+        TextView available = new TextView(activity);
+        TextView all = new TextView(activity);
+        available.setText("可启动应用 " + selectable.size());
+        all.setText("全部应用 " + installed.size());
+        for (TextView tab : new TextView[]{available, all}) {
+            tab.setGravity(Gravity.CENTER);
+            tab.setTextSize(14);
+            tab.setTextColor(activity.getColorStateList(R.color.preset_chip_text));
+            tab.setBackgroundResource(R.drawable.bg_preset_chip);
+            tab.setFocusable(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+            lp.setMargins(dp(4), 0, dp(4), 0);
+            tabs.addView(tab, lp);
+        }
+        content.addView(tabs);
+        TextView empty = new TextView(activity);
+        empty.setGravity(Gravity.CENTER);
+        empty.setPadding(dp(16), dp(24), dp(16), dp(24));
+        empty.setText("没有可启动的其他应用");
+        content.addView(empty);
+        ListView list = new ListView(activity);
+        content.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        list.setEmptyView(empty);
+
+        // 两页共用一份内存快照，包名是唯一选择依据，应用同名或切换标签都不会选错。
+        List<String> visible = new ArrayList<>();
+        BaseAdapter adapter = new BaseAdapter() {
+            @Override
+            public int getCount() {
+                return visible.size();
+            }
+
+            @Override
+            public String getItem(int position) {
+                return visible.get(position);
+            }
+
+            @Override
+            public long getItemId(int position) {
+                return position;
+            }
+
+            @Override
+            public boolean areAllItemsEnabled() {
+                return false;
+            }
+
+            @Override
+            public boolean isEnabled(int position) {
+                return selectable.contains(getItem(position));
+            }
+
+            @Override
+            public View getView(int position, View row, ViewGroup parent) {
+                if (row == null) {
+                    row = activity.getLayoutInflater().inflate(android.R.layout.simple_list_item_2, parent, false);
+                }
+                String pkg = getItem(position);
+                boolean enabled = isEnabled(position);
+                TextView name = row.findViewById(android.R.id.text1);
+                TextView detail = row.findViewById(android.R.id.text2);
+                name.setText(labels.get(pkg));
+                detail.setText(pkg);
+                row.setEnabled(enabled);
+                row.setAlpha(enabled ? 1f : 0.45f);
+                return row;
+            }
+        };
+        list.setAdapter(adapter);
+        View.OnClickListener changeTab = tab -> {
+            available.setSelected(tab == available);
+            all.setSelected(tab == all);
+            visible.clear();
+            for (String pkg : installed) {
+                if (tab == all || selectable.contains(pkg)) {
+                    visible.add(pkg);
+                }
+            }
+            adapter.notifyDataSetChanged();
+            list.setSelection(0);
+        };
+        available.setOnClickListener(changeTab);
+        all.setOnClickListener(changeTab);
+        changeTab.onClick(available);
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle("选择目标应用")
+                .setView(content)
+                .setNegativeButton("取消", null)
+                .create();
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            String pkg = visible.get(position);
+            if (!selectable.contains(pkg)) {
+                return;
+            }
+            // 列表显示期间应用可能被停用或卸载，保存前重新确认启动入口。
+            try {
+                Intent launch = AppLauncher.intentFor(activity, pkg, "");
+                ResolveInfo entry = launch == null ? null : activity.getPackageManager().resolveActivity(launch, 0);
+                if (entry == null || entry.activityInfo == null || !entry.activityInfo.exported) {
+                    toast("应用已不可用，请重新读取列表");
+                    return;
+                }
+                ApplicationInfo app = entry.activityInfo.applicationInfo;
+                String permission = entry.activityInfo.permission;
+                if (!app.enabled || (app.flags & ApplicationInfo.FLAG_SUSPENDED) != 0
+                        || (permission != null && activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED)) {
+                    toast("该应用当前不可启动");
+                    return;
+                }
+            } catch (SecurityException e) {
+                toast("无法访问该应用，请核对应用列表权限");
+                return;
+            }
+            Config.setTarget(activity, pkg, "");
+            refreshTargetApp();
+            refreshPermissions.run();
+            dialog.dismiss();
+            LogBuffer.i("STAGE=TARGET_SELECTED pkg=" + pkg);
+        });
+        dialog.show();
     }
 
     private void toast(String msg) {

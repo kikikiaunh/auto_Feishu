@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Bundle;
+import android.text.TextUtils;
 
 import com.aunh.timedwake.ClickAccessibilityService;
 import com.aunh.timedwake.platform.permission.PermissionState.Item;
@@ -66,7 +67,7 @@ public final class PermissionManager {
     public void request(Item item) {
         if (resumed && !verifying) {
             awaitingConnection = false;
-            requester.start(item);
+            requester.start(item, false);
         }
     }
 
@@ -95,7 +96,7 @@ public final class PermissionManager {
                     verifying = false;
                     // 系统可能在返回设置页后才绑定无障碍服务。只等待该项，不阻止用户开始下一轮。
                     awaitingConnection = state.items.get(Item.ACCESSIBILITY) == Status.WAITING
-                            && state.verified + state.confirmed + 1 == state.required;
+                            && state.verified + state.confirmedItems.size() + 1 == state.required;
                     if (state.complete()) {
                         showCompletion(state);
                     }
@@ -109,21 +110,28 @@ public final class PermissionManager {
     }
 
     private void showCompletion(PermissionState state) {
-        String message = "可检测的权限和功能均已通过校验。";
-        if (state.confirmed > 0) {
-            message += "\n另有 " + state.confirmed + " 项由你手动确认，系统未提供完整的查询结果。";
+        String message = "系统检测通过 " + state.verified + " 项";
+        boolean manual = !state.confirmedItems.isEmpty();
+        if (manual) {
+            message += "\n手动确认 " + state.confirmedItems.size() + " 项\n\n• " + TextUtils.join("\n• ", state.confirmedItems);
+            message += "\n\n以上手动确认项无法由系统完整校验。如已变更，请重新核对。";
+            if (state.items.get(Item.PREVIEW) == Status.CONFIRMED) {
+                message += "\n重新核对会试打开目标应用。";
+            }
         }
         if (state.items.get(Item.APPS) == Status.READABLE) {
-            message += "\n已实测可读取桌面应用，无法确认是否能读取全部已安装应用。";
+            message += "\n已实测可读取当前用户的安装包列表，系统未提供独立的授权查询。";
         }
         if (state.items.get(Item.LOCK) == Status.SECURE) {
             message += "\n设备有安全锁，熄屏时可能需要手动解锁。";
         }
-        completed = new AlertDialog.Builder(activity)
-                .setTitle("授权完成")
+        AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
+                .setTitle(manual ? "授权校验完成" : "授权完成")
                 .setMessage(message)
-                .setPositiveButton("确定", null)
-                .setOnDismissListener(dialog -> completed = null)
-                .show();
+                .setPositiveButton("确定", null);
+        if (manual) {
+            dialog.setNegativeButton("重新核对", (d, which) -> requester.start(null, true));
+        }
+        completed = dialog.setOnDismissListener(d -> completed = null).show();
     }
 }
