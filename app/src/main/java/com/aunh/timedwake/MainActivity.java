@@ -43,8 +43,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        permissions.resume();
+        // 恢复试打开确认框前，先让首页加载当前目标名称。
         home.resume();
+        permissions.resume();
     }
 
     @Override

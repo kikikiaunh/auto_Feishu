@@ -36,11 +36,11 @@ final class TaskQueue {
         pending.removeIf(request -> request.taskId == id);
     }
 
-    /** 首页查询只读取队列，清理工作统一由出队操作完成。 */
-    boolean hasReady() {
+    /** 停用、删除和编辑会直接移除等待项。查询时还需与出队一样核对当前目标和等待时限。 */
+    boolean hasReady(String targetPackage) {
         long now = System.currentTimeMillis();
         for (TaskRequest request : pending) {
-            if (request.canStart(now)) {
+            if (request.targetPackage.equals(targetPackage) && request.canStart(now)) {
                 return true;
             }
         }

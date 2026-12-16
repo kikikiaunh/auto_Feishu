@@ -35,7 +35,7 @@ public final class TaskScheduler {
             return;
         }
 
-        // 即使本次已过期或没有目标应用，仍需恢复下一次排程。
+        // 即使本次已过期或停留时间无效，仍需恢复下一次排程。
         boolean first = TaskRepository.consumePlan(context, id, plannedAt);
         ScheduleManager.rescheduleAfterFire(context, id);
         if (!first) {
@@ -44,7 +44,7 @@ public final class TaskScheduler {
         }
         String pkg = Config.targetPackage(context);
         int stay = task.optInt("stay", Config.defaultStay(context));
-        if (pkg.isEmpty() || stay <= 0) {
+        if (stay <= 0) {
             LogBuffer.i("STAGE=TASK_SKIPPED reason=INVALID_CONFIG id=" + id);
             return;
         }
@@ -81,8 +81,8 @@ public final class TaskScheduler {
         }
     }
 
-    public static boolean hasPending() {
-        return queue.hasReady();
+    public static boolean hasPending(Context c) {
+        return queue.hasReady(Config.targetPackage(c));
     }
 
     public static void clearPending() {
@@ -111,9 +111,10 @@ public final class TaskScheduler {
         }
         TaskExecutor execution = TaskExecutor.begin(request);
         execution.scheduleExpiry(() -> {
-            if (queue.hasReady()) {
+            if (hasPending(app)) {
                 startService(app);
             } else {
+                queue.clear();
                 ClickAccessibilityService.performAutoExit();
             }
         });

@@ -8,6 +8,7 @@ import android.widget.Toast;
 
 import com.aunh.timedwake.R;
 import com.aunh.timedwake.data.config.Config;
+import com.aunh.timedwake.feature.feishu.account.FeishuAccountManager;
 
 /** 飞书打卡与身份切换分开保存，不在开关变更时提交尚未编辑完成的名称。 */
 public final class AdvancedSettings {
@@ -36,7 +37,7 @@ public final class AdvancedSettings {
             Config.setFeishuSwitch(activity, swFeishuSwitch.isChecked(), account);
             etFeishuAccount.setText(account);
             etFeishuAccount.clearFocus();
-            if (!"com.ss.android.lark".equals(Config.targetPackage(activity))) {
+            if (!FeishuAccountManager.PACKAGE.equals(Config.targetPackage(activity))) {
                 Toast.makeText(activity, "已保存，仅在目标应用为飞书时生效", Toast.LENGTH_SHORT).show();
             } else {
                 Toast.makeText(activity, account.isEmpty() ? "已保存，切换到下一个账号" : "已保存，按目标名称切换", Toast.LENGTH_SHORT).show();

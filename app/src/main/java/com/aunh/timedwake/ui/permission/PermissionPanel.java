@@ -42,6 +42,7 @@ public final class PermissionPanel {
     private PermRow fullBackgroundRow;
     private boolean waitingForBackgroundCheck;
     private AlertDialog backgroundCheckDialog;
+    private AlertDialog previewCheckDialog;
     private boolean activityResumed;
 
     public PermissionPanel(Activity activity, Bundle savedInstanceState) {
@@ -88,9 +89,6 @@ public final class PermissionPanel {
     private final List<PermRow> permRows = new ArrayList<>();
 
     private void buildPermRows() {
-        if (permRows.size() > 0) {
-            return;
-        }
         addPermRow("闹钟和提醒", v -> openExactAlarmSettings());
         addPermRow("悬浮窗（后台打开应用）", v -> openOverlaySettings());
         addPermRow("无障碍服务与熄屏", v -> openAccessibilitySettings());
@@ -184,9 +182,6 @@ public final class PermissionPanel {
     }
 
     private void refreshPerms() {
-        if (permRows.isEmpty()) {
-            return;
-        }
         PermissionState state = new PermissionState(activity);
         boolean exact = state.exact;
         boolean overlay = state.overlay;
@@ -228,14 +223,14 @@ public final class PermissionPanel {
         if (!exact || !overlay || !a11y || !battery || !notif || !fullScreen || popupBlocked || lockBlocked) {
             tvPermissionSummary.setText("待授权");
             tvPermissionSummary.setTextColor(0xFFB45309);
-        } else if (fullBackgroundRow != null && !backgroundConfirmed) {
+        } else if (fullBackgroundRow != null && (!backgroundConfirmed || nextPermission == 9)) {
             tvPermissionSummary.setText("待确认");
             tvPermissionSummary.setTextColor(0xFFB45309);
         } else if (secure) {
             tvPermissionSummary.setText("有安全锁");
             tvPermissionSummary.setTextColor(0xFFB45309);
         } else {
-            tvPermissionSummary.setText(fullBackgroundRow == null ? "已开启" : "已确认");
+            tvPermissionSummary.setText(fullBackgroundRow == null ? "已开启" : "后台已确认");
             tvPermissionSummary.setTextColor(activity.getColor(R.color.ok));
         }
 
@@ -316,17 +311,38 @@ public final class PermissionPanel {
         // 一加和 OPPO 的跨应用确认由系统在实际跳转时决定，不能从普通权限列表判断。
         List<String> missing = new ArrayList<>();
         String previewMessage = "";
-        String pendingPreviewKey = null;
-        if ("OnePlus".equalsIgnoreCase(Build.MANUFACTURER) || "OPPO".equalsIgnoreCase(Build.MANUFACTURER)) {
+        if (fullBackgroundRow != null) {
             String pkg = Config.targetPackage(activity);
             String act = Config.targetActivity(activity);
             // 只记住用户确认过的包名和启动入口。第 8 步由手动重试进入，直接重新试打开。
             String previewKey = "confirmed_preview:" + pkg + "/" + act;
             if (nextPermission == 9) {
-                // 取消、单次打开和始终允许都会返回首页，只有用户明确确认后才能跳过以后的试打开。
-                pendingPreviewKey = previewKey;
-                previewMessage = "如果「" + tvAppName.getText() + "」已直接打开或你已选「始终允许打开」，点「确定」记住此目标。"
-                        + "如果取消了跳转或只选了「打开」，请点「暂不记住」。";
+                // 返回首页无法区分取消、单次打开和始终允许。先确认跳转，再复核本轮授权结果。
+                if (previewCheckDialog == null) {
+                    previewCheckDialog = new AlertDialog.Builder(activity)
+                            .setTitle("确认目标应用跳转")
+                            .setMessage("如果「" + tvAppName.getText() + "」已直接打开或你已选「始终允许打开」，点「确定」记住此目标。"
+                                    + "如果取消了跳转或只选了「打开」，请点「暂不记住」。")
+                            .setPositiveButton("确定", (dialog, which) -> activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE)
+                                    .edit().putBoolean(previewKey, true).apply())
+                            .setNegativeButton("暂不记住", (dialog, which) -> activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE)
+                                    .edit().remove(previewKey).apply())
+                            .setOnCancelListener(dialog -> nextPermission = -1)
+                            .setOnDismissListener(dialog -> {
+                                previewCheckDialog = null;
+                                if (nextPermission == 9) {
+                                    nextPermission = 10;
+                                }
+                                refreshPerms();
+                            })
+                            .show();
+                }
+                return;
+            } else if (nextPermission == 10) {
+                // 本轮已试打开，未确认时只列出缺项，不重复跳转。
+                if (!activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE).getBoolean(previewKey, false)) {
+                    missing.add("目标应用跳转");
+                }
             } else if (nextPermission < 8 && activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE).getBoolean(previewKey, false)) {
                 previewMessage = "已跳过你确认过的「" + tvAppName.getText() + "」。如需重试，请点「目标应用跳转」。";
             } else if (TaskExecutor.runningTask() != null) {
@@ -397,19 +413,11 @@ public final class PermissionPanel {
         if (!previewMessage.isEmpty()) {
             message += "\n\n" + previewMessage;
         }
-        // 本轮只显示一次结果，试打开的确认也在这个对话框中完成。
+        // 所有可检测项和本轮需要的手动确认都完成后，才显示授权完成。
         AlertDialog.Builder result = new AlertDialog.Builder(activity)
                 .setTitle(missing.isEmpty() ? "授权完成" : "仍有未完成的授权")
-                .setMessage(message);
-        if (pendingPreviewKey != null) {
-            String key = pendingPreviewKey;
-            result.setPositiveButton("确定", (dialog, which) ->
-                    activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE).edit().putBoolean(key, true).apply());
-            result.setNegativeButton("暂不记住", (dialog, which) ->
-                    activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE).edit().remove(key).apply());
-        } else {
-            result.setPositiveButton("确定", null);
-        }
+                .setMessage(message)
+                .setPositiveButton("确定", null);
         if (xiaomi) {
             result.setNegativeButton("小米权限", (dialog, which) -> MiuiCompat.openPermissionEditor(activity));
         }
@@ -450,17 +458,15 @@ public final class PermissionPanel {
     }
 
     private void openBatterySettings() {
-        if (Build.VERSION.SDK_INT >= 23) {
-            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                    Uri.parse("package:" + activity.getPackageName()));
-            try {
-                activity.startActivity(i);
-                return;
-            } catch (ActivityNotFoundException | SecurityException ignored) {
-            }
-            safeStart(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
-                    "无法打开电池优化设置");
+        Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.parse("package:" + activity.getPackageName()));
+        try {
+            activity.startActivity(i);
+            return;
+        } catch (ActivityNotFoundException | SecurityException ignored) {
         }
+        safeStart(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                "无法打开电池优化设置");
     }
 
     private void requestNotificationPermission() {

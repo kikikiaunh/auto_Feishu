@@ -142,14 +142,13 @@ public final class HolidaySync {
                 continue;
             }
             if (HolidayRepo.writeLocal(c, y, body, signal)) {
+                // 各年份独立提交。在下一次可取消操作前刷新缓存，避免后续年份取消后仍沿用旧日历。
+                HolidayRepo.reload(c);
                 updatedYears++;
             }
         }
 
         signal.throwIfCanceled();
-        if (updatedYears > 0) {
-            HolidayRepo.reload(c);
-        }
         return updatedYears;
     }
 

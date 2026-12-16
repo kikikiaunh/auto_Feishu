@@ -27,7 +27,7 @@ import java.util.TreeSet;
  * 数据来源：NateScarlet/holiday-cn（MIT 许可，内容取自国务院办公厅公告）。
  * 加载优先级：内部存储 files/holidays/{year}.json（同步写入） > assets/holidays/{year}.json（随包内置）。
  *
- * 年份必须与文件名一致。跳过缺少 isOffDay、日期非法或跨年的条目，至少有一条有效记录才使用该年数据。
+ * 年份必须与文件名一致。跳过 isOffDay 无效、日期非法或跨年的条目，至少有一条有效记录才使用该年数据。
  */
 public final class HolidayRepo {
 
@@ -143,7 +143,12 @@ public final class HolidayRepo {
             Map<String, Day> out = new HashMap<>();
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.optJSONObject(i);
-                if (o == null || !o.has("isOffDay")) {
+                if (o == null) {
+                    continue;
+                }
+                // 保留布尔值及其文本写法。缺失、空值或其他内容不能默认当成调休上班日。
+                String offDay = o.optString("isOffDay", "");
+                if (!"true".equalsIgnoreCase(offDay) && !"false".equalsIgnoreCase(offDay)) {
                     continue;
                 }
                 String date = o.optString("date", "");
@@ -158,10 +163,10 @@ public final class HolidayRepo {
                 }
                 Calendar cal = Calendar.getInstance();
                 cal.setTime(d);
-                if (cal.get(Calendar.YEAR) != expectYear) {
+                if (cal.get(Calendar.YEAR) != expectYear || !date.equals(f.format(d))) {
                     continue;
                 }
-                out.put(date, new Day(o.optBoolean("isOffDay")));
+                out.put(date, new Day(Boolean.parseBoolean(offDay)));
             }
             return out.isEmpty() ? null : out;
         } catch (Exception e) {

@@ -79,7 +79,8 @@ public final class TaskExecutor {
     }
 
     public boolean launch(Activity activity) {
-        if (!accepts(request.executionId)) {
+        // 中介页绑定时已校验外部 ID，延迟启动时只需确认实例仍持有前台且尚未启动。
+        if (current != this || context.status() != TaskContext.Status.PENDING) {
             return false;
         }
         work.removeCallbacks(deadline);

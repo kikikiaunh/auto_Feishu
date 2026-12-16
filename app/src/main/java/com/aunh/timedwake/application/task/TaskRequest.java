@@ -4,7 +4,8 @@ import java.util.UUID;
 
 /** 一次计划触发的不可变请求。计划时间用于判断是否过期，运行标识用于隔离异步回调。 */
 public final class TaskRequest implements Comparable<TaskRequest> {
-    private static final long MAX_DELAY_MS = 5 * 60 * 1000L;
+    // 排队、节假日重排和首页共同使用同一个等待上限，包含第五分钟的边界。
+    public static final long MAX_DELAY_MS = 5 * 60 * 1000L;
     private static long sequence;
 
     public final long taskId;

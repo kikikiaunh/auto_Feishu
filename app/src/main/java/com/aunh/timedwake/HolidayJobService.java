@@ -14,7 +14,6 @@ import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.feature.holiday.HolidaySync;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -50,30 +49,28 @@ public class HolidayJobService extends JobService {
         Context app = getApplicationContext();
         run.future = WORKER.submit(() -> {
             try {
-                run.signal.throwIfCanceled();
-                List<long[]> before = ScheduleManager.snapshotNext(app);
                 int updated = HolidaySync.runSync(app, run.signal);
-                main.post(() -> complete(params, run, before, updated));
+                main.post(() -> complete(params, run, updated));
             } catch (OperationCanceledException ignored) {
                 // 系统已停止此实例，不再向 JobScheduler 提交完成回调。
             } catch (RuntimeException e) {
                 LogBuffer.e("STAGE=HOLIDAY_JOB_FAIL id=" + id, e);
-                main.post(() -> complete(params, run, null, 0));
+                main.post(() -> complete(params, run, -1));
             }
         });
         return true;
     }
 
-    private void complete(JobParameters params, Run run, List<long[]> before, int updated) {
+    private void complete(JobParameters params, Run run, int updated) {
         int id = params.getJobId();
         if (runs.get(id) != run) {
             return;
         }
         runs.remove(id);
         try {
-            if (before != null) {
-                // 重新读取最新启用状态，避免旧快照把用户刚刚删除或关闭的任务重新排入系统。
-                int count = updated > 0 ? ScheduleManager.rescheduleIfChanged(this, before) : 0;
+            // 异常退出不更新同步时间，正常完成但没有写入年份时无需重排。
+            if (updated >= 0) {
+                int count = updated > 0 ? ScheduleManager.rescheduleIfChanged(this) : 0;
                 Config.setHolidayLastSyncAt(this, System.currentTimeMillis());
                 LogBuffer.i("STAGE=HOLIDAY_SYNC_DONE id=" + id + " updatedYears=" + updated + " rescheduled=" + count);
             }

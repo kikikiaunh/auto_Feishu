@@ -88,13 +88,9 @@ public final class TaskEditor {
         boolean on = existing == null || existing.optBoolean("on", true);
 
         // 新任务默认「每天」预设（含跳过节假日 + 含调休）；老任务没有规则字段时保持原有每天行为
-        int initRep = existing != null ? DailySchedule.rep(existing) : DailySchedule.REP_ALL;
-        boolean initSkip = existing != null && DailySchedule.skipHoliday(existing);
-        boolean initMakeup = existing != null && DailySchedule.includeMakeup(existing);
-        if (existing == null) {
-            initSkip = true;
-            initMakeup = true;
-        }
+        int initRep = DailySchedule.rep(existing);
+        boolean initSkip = existing == null || DailySchedule.skipHoliday(existing);
+        boolean initMakeup = existing == null || DailySchedule.includeMakeup(existing);
 
         npHour.setValue(clamp(h, 0, 23));
         npMinute.setValue(clamp(m, 0, 59));
@@ -139,10 +135,7 @@ public final class TaskEditor {
         swMakeup.setOnCheckedChangeListener((button, checked) -> refreshPreview.run());
 
         // 预设 = 一次性套用一组常用配置，之后的微调会显示为「自定义」
-        final int[] presetReps = {DailySchedule.REP_ALL, DailySchedule.REP_WEEKDAY,
-                DailySchedule.REP_WEEKEND, initRep};
-        final boolean[] presetSkip = {true, true, true, initSkip};
-        final boolean[] presetMakeup = {true, true, false, initMakeup};
+        final int[] presetReps = {DailySchedule.REP_ALL, DailySchedule.REP_WEEKDAY, DailySchedule.REP_WEEKEND};
         for (int i = 0; i < presetChips.length; i++) {
             final int idx = i;
             presetChips[i].setOnClickListener(v -> {
@@ -152,8 +145,8 @@ public final class TaskEditor {
                 }
                 updating[0] = true;
                 applyRep(dayBtns, presetReps[idx]);
-                swSkip.setChecked(presetSkip[idx]);
-                swMakeup.setChecked(presetMakeup[idx]);
+                swSkip.setChecked(true);
+                swMakeup.setChecked(idx != DailySchedule.PRESET_WEEKEND);
                 updating[0] = false;
                 refreshPreview.run();
             });

@@ -29,6 +29,7 @@ import com.aunh.timedwake.application.schedule.DailySchedule;
 import com.aunh.timedwake.application.task.TaskContext;
 import com.aunh.timedwake.application.task.TaskExecutor;
 import com.aunh.timedwake.application.task.TaskManager;
+import com.aunh.timedwake.application.task.TaskRequest;
 import com.aunh.timedwake.application.task.TaskScheduler;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.config.Config;
@@ -69,6 +70,8 @@ public final class HomeScreen {
 
     private static class TaskRow {
         JSONObject item;
+        long plannedAt;
+        boolean noMatch;
         LinearLayout card;
         TextView time;
         TextView chip;
@@ -97,15 +100,13 @@ public final class HomeScreen {
         llAdvanced = activity.findViewById(R.id.ll_advanced);
         btnStatusAction = activity.findViewById(R.id.btn_status_action);
         btnToggleAdvanced = activity.findViewById(R.id.btn_toggle_advanced);
-        refreshTargetApp();
-        rebuildDaily();
         bindActions();
     }
 
     public void resume() {
         refreshTargetApp();
         rebuildDaily();
-        ui.post(tick);
+        ui.postDelayed(tick, 1000);
     }
 
     public void pause() {
@@ -155,7 +156,8 @@ public final class HomeScreen {
 
         btnStatusAction.setOnClickListener(v -> {
             WakeupService.requestStopEarly();
-            ui.postDelayed(this::refreshStatusCard, 600);
+            refreshTaskStates();
+            refreshStatusCard();
         });
     }
 
@@ -175,7 +177,7 @@ public final class HomeScreen {
                     : String.format(Locale.CHINA, "%02d:%02d", item.optInt("h"), item.optInt("m"));
             setHeadline("正在执行");
             long left = running.expiresAtUptimeMs - SystemClock.uptimeMillis();
-            boolean queued = TaskScheduler.hasPending();
+            boolean queued = TaskScheduler.hasPending(activity);
             String suffix = queued ? "后结束本轮" : "后熄屏";
             setDetail((time.isEmpty() ? "自动任务" : time + " 的任务") + " · " + human(left) + suffix);
             String stopText = queued ? "结束当前任务" : "立即结束并熄屏";
@@ -210,31 +212,46 @@ public final class HomeScreen {
         }
 
         int enabled = 0;
+        int unplanned = 0;
+        boolean due = false;
+        long now = System.currentTimeMillis();
         long best = Long.MAX_VALUE;
-        JSONArray arr = TaskRepository.dailyList(activity);
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o == null || !o.optBoolean("on", true)) {
+        // 只展示登记成功的未来计划。任务开关保留用户意图，不能证明闹钟已登记。
+        for (TaskRow row : rows) {
+            if (!row.item.optBoolean("on", true)) {
                 continue;
             }
             enabled++;
-            long next = DailySchedule.nextOccurrence(activity, o);
-            if (next > 0 && next < best) {
-                best = next;
+            if (row.noMatch) {
+                continue;
+            }
+            if (row.plannedAt <= 0) {
+                unplanned++;
+            } else if (row.plannedAt <= now) {
+                due = true;
+            } else {
+                best = Math.min(best, row.plannedAt);
             }
         }
         if (enabled == 0) {
-            setHeadline(arr.length() == 0 ? "尚未设置执行时间" : "全部任务已停用");
+            setHeadline(rows.isEmpty() ? "尚未设置执行时间" : "全部任务已停用");
             setDetail("");
             return;
         }
-        if (best == Long.MAX_VALUE) {
+        if (due) {
+            setHeadline("已到计划时间");
+        } else if (best != Long.MAX_VALUE) {
+            setHeadline("下次执行  " + whenLabel(best));
+        } else if (unplanned > 0) {
+            setHeadline("任务尚未排程");
+            setDetail("请检查权限并重新保存任务。");
+            return;
+        } else {
             setHeadline("没有匹配的执行日期");
             setDetail("请点任务修改重复规则。");
             return;
         }
-        setHeadline("下次执行  " + whenLabel(best));
-        setDetail("");
+        setDetail(unplanned > 0 ? "另有 " + unplanned + " 个任务未排程" : "");
     }
 
     private void setHeadline(String text) {
@@ -360,7 +377,6 @@ public final class HomeScreen {
             r.rule.setText(rule + " · 停留 " + stay + " 分钟");
             r.rule.setContentDescription(DailySchedule.ruleSummary(item) + " · 停留 " + stay + " 分钟");
             r.sw.setContentDescription(r.time.getText() + " 任务");
-            r.sw.setOnCheckedChangeListener(null);
             r.sw.setChecked(item.optBoolean("on", true));
             r.sw.setOnCheckedChangeListener((button, checked) -> setTaskEnabled(r, checked));
             r.card.setOnClickListener(v -> editor.show(r.item));
@@ -377,14 +393,26 @@ public final class HomeScreen {
     /** 普通任务只显示时间、规则和开关。剩余时间统一在顶部显示。 */
     private void refreshTaskStates() {
         TaskContext running = TaskExecutor.runningTask();
+        long now = System.currentTimeMillis();
         for (TaskRow r : rows) {
             boolean on = r.item.optBoolean("on", true);
-            boolean executing = running != null && running.taskId == r.item.optLong("id");
+            long id = r.item.optLong("id");
+            boolean executing = running != null && running.taskId == id;
+            long planned = on ? TaskRepository.plannedAt(activity, id) : 0;
+            // 只更新显示。过期记录仍留给广播消费或同步重排，首页不修改排程。
+            if (planned > 0 && now - planned > TaskRequest.MAX_DELAY_MS) {
+                planned = -1L;
+            }
+            // 新建行或登记状态改变时才区分无匹配日期和登记失败，倒计时刷新无需逐秒推算日期。
+            if (r.plannedAt != planned) {
+                r.plannedAt = planned;
+                r.noMatch = on && planned <= 0 && DailySchedule.nextOccurrence(activity, r.item) <= 0;
+            }
             r.card.setAlpha(on || executing ? 1f : 0.62f);
             if (executing) {
                 chip(r, "正在执行", R.drawable.bg_chip_run, 0xFFB91C1C);
-            } else if (on && DailySchedule.nextOccurrence(activity, r.item) <= 0) {
-                chip(r, "无匹配日期", R.drawable.bg_chip_off, 0xFFB45309);
+            } else if (on && planned <= 0) {
+                chip(r, r.noMatch ? "无匹配日期" : "未排程", R.drawable.bg_chip_off, 0xFFB45309);
             } else {
                 r.chip.setVisibility(View.GONE);
             }

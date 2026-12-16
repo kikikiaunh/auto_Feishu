@@ -2,6 +2,7 @@ package com.aunh.timedwake.application.schedule;
 
 import android.content.Context;
 
+import com.aunh.timedwake.application.task.TaskRequest;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRepository;
@@ -9,9 +10,6 @@ import com.aunh.timedwake.platform.alarm.AlarmScheduler;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /** 决定下一次执行时间和是否重排，Android 闹钟注册由平台层负责。 */
 public final class ScheduleManager {
@@ -88,24 +86,8 @@ public final class ScheduleManager {
         scheduleDaily(c, o, DailySchedule.nextOccurrence(c, o));
     }
 
-    /** 同步前记下每条启用任务的下次触发，用于判断是否需要重排。 */
-    public static List<long[]> snapshotNext(Context c) {
-        List<long[]> out = new ArrayList<>();
-        JSONArray arr = TaskRepository.dailyList(c);
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o == null || !o.optBoolean("on", true)) {
-                continue;
-            }
-            out.add(new long[]{o.optLong("id"), DailySchedule.nextOccurrence(c, o)});
-        }
-        return out;
-    }
-
-    /**
-     * 只对下次触发时间发生变化的条目重排，取消和登记失败均不计入成功数。
-     */
-    public static int rescheduleIfChanged(Context c, List<long[]> before) {
+    /** 同步完成时按最新配置和已登记时间比较，包含下载期间新增、编辑或重新启用的任务。 */
+    public static int rescheduleIfChanged(Context c) {
         int n = 0;
         JSONArray arr = TaskRepository.dailyList(c);
         for (int i = 0; i < arr.length(); i++) {
@@ -115,14 +97,13 @@ public final class ScheduleManager {
             }
             long id = o.optLong("id");
             long nowNext = DailySchedule.nextOccurrence(c, o);
-            long oldNext = -2L;
-            for (long[] pair : before) {
-                if (pair[0] == id) {
-                    oldNext = pair[1];
-                    break;
-                }
+            long planned = TaskRepository.plannedAt(c, id);
+            if (planned == nowNext) {
+                continue;
             }
-            if (oldNext == -2L || oldNext == nowNext) {
+            // 等待时限内由闹钟广播消费并续排。超过时限的旧计划不能一直阻止后续排程。
+            long delay = System.currentTimeMillis() - planned;
+            if (planned > 0 && delay >= 0 && delay <= TaskRequest.MAX_DELAY_MS) {
                 continue;
             }
             if (nowNext <= 0) {
