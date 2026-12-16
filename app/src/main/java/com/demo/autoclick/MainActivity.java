@@ -3,6 +3,7 @@ package com.demo.autoclick;
 import android.app.Activity;
 import android.os.Bundle;
 
+import com.demo.autoclick.application.schedule.ScheduleManager;
 import com.demo.autoclick.feature.holiday.HolidaySync;
 import com.demo.autoclick.ui.home.HomeScreen;
 import com.demo.autoclick.ui.permission.PermissionPanel;
@@ -18,6 +19,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        ScheduleManager.migrateIfNeeded(this);
         permissions = new PermissionPanel(this, savedInstanceState);
         AdvancedSettings.bind(this);
         home = new HomeScreen(this, permissions);

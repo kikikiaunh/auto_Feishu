@@ -1,6 +1,7 @@
 package com.demo.autoclick.data.holiday;
 
 import android.content.Context;
+import android.os.CancellationSignal;
 
 import com.demo.autoclick.common.log.LogBuffer;
 
@@ -217,7 +218,8 @@ public final class HolidayRepo {
     }
 
     /** 先写临时文件再 rename；任何一步失败都不会破坏已有的正式文件。 */
-    public static boolean writeLocal(Context c, int year, String body) {
+    public static boolean writeLocal(Context c, int year, String body, CancellationSignal signal) {
+        signal.throwIfCanceled();
         File dir = new File(c.getFilesDir(), HolidayRepo.LOCAL_DIR);
         if (!dir.exists() && !dir.mkdirs()) {
             LogBuffer.i("STAGE=HOLIDAY_WRITE_FAIL year=" + year + " reason=CREATE_DIRECTORY_FAILED");
@@ -230,16 +232,23 @@ public final class HolidayRepo {
                 fos.write(body.getBytes("UTF-8"));
                 fos.getFD().sync();
             }
-            if (tmp.renameTo(dst)) {
-                return true;
+            // 只让停止与最后的替换互斥，网络、写入和刷盘过程均不占用该锁。
+            synchronized (signal) {
+                if (!signal.isCanceled()) {
+                    if (tmp.renameTo(dst)) {
+                        return true;
+                    }
+                    LogBuffer.i("STAGE=HOLIDAY_WRITE_FAIL year=" + year + " reason=RENAME_FAILED");
+                }
             }
-            LogBuffer.i("STAGE=HOLIDAY_WRITE_FAIL year=" + year + " reason=RENAME_FAILED");
             // 替换失败时只清理临时文件，保留原文件供离线排程使用，等待下次自动更新。
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
             return false;
         } catch (Exception e) {
-            LogBuffer.e("STAGE=HOLIDAY_WRITE_FAIL year=" + year, e);
+            if (!signal.isCanceled()) {
+                LogBuffer.e("STAGE=HOLIDAY_WRITE_FAIL year=" + year, e);
+            }
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
             return false;

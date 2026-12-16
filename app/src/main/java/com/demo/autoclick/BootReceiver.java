@@ -1,12 +1,15 @@
 package com.demo.autoclick;
 
+import android.app.AlarmManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
 import com.demo.autoclick.application.schedule.ScheduleManager;
+import com.demo.autoclick.application.task.TaskScheduler;
 import com.demo.autoclick.common.log.LogBuffer;
 import com.demo.autoclick.feature.holiday.HolidaySync;
+import com.demo.autoclick.platform.alarm.AlarmScheduler;
 
 /**
  * 重启后恢复每日定时：AlarmManager 里的闹钟在重启时会被清空，必须重新排。
@@ -23,13 +26,19 @@ public class BootReceiver extends BroadcastReceiver {
         // 本地钟点会整体漂移；此时必须按当前时区重新求下一次触发，否则 08:00 的任务会变成别的钟点。
         boolean clockChanged = Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action);
-        if (!bootLike && !clockChanged) {
+        // 系统权限广播到达前授权也可能再次被撤销，按当前系统结果决定是否重建。
+        boolean granted = AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equals(action)
+                && AlarmScheduler.canScheduleExact(context);
+        if (!bootLike && !clockChanged && !granted) {
             return;
         }
-        int n = ScheduleManager.scheduleAll(context);
-        LogBuffer.i("STAGE=BOOT_RESCHEDULED action=" + action + " count=" + n);
-
         if (clockChanged) {
+            TaskScheduler.clearPending();
+        }
+        int n = ScheduleManager.scheduleAll(context);
+        LogBuffer.i("STAGE=TASKS_RESCHEDULED action=" + action + " count=" + n);
+
+        if (!bootLike) {
             return;
         }
 

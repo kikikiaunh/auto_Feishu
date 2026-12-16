@@ -8,11 +8,16 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 
 import com.demo.autoclick.application.task.TaskExecutor;
+import com.demo.autoclick.application.task.TaskRequest;
+import com.demo.autoclick.application.task.TaskScheduler;
 import com.demo.autoclick.common.log.LogBuffer;
 import com.demo.autoclick.platform.compat.MiuiCompat;
 import com.demo.autoclick.platform.power.WakeLockController;
@@ -26,42 +31,29 @@ import com.demo.autoclick.platform.power.WakeLockController;
  */
 public class WakeupService extends Service {
 
-    /** 每日任务唤醒后停留的分钟数，到时退出并熄屏。 */
-    public static final String EXTRA_STAY_MIN = "stay_min";
-    /** 每日任务 id，供首页标识正在执行的任务。 */
-    public static final String EXTRA_DAILY_ID = "daily_id";
-    /** 主页"立即结束并熄屏"用。 */
-    public static final String ACTION_STOP_EARLY = "com.demo.autoclick.STOP_EARLY";
-
+    private final Handler shutdown = new Handler(Looper.getMainLooper());
     private static final String CHANNEL_ID = "demo_alarm_channel";
     private static final int NOTIFICATION_ID = 101;
 
     private TaskExecutor execution;
     private final WakeLockController power = new WakeLockController();
-    private int stayMin = 0;
 
-    /** 主页按钮：提前结束当前执行并熄屏。 */
-    public static void requestStopEarly(Context c) {
-        if (TaskExecutor.runningTask() == null) {
-            LogBuffer.i("STAGE=STOP_EARLY_IGNORED reason=NOT_RUNNING");
-            return;
-        }
-        try {
-            Intent i = new Intent(c, WakeupService.class).setAction(ACTION_STOP_EARLY);
-            if (Build.VERSION.SDK_INT >= 26) {
-                c.startForegroundService(i);
-            } else {
-                c.startService(i);
-            }
-        } catch (Exception e) {
-            LogBuffer.e("STAGE=STOP_EARLY_FAIL", e);
+    /** 首页与执行器在同一主线程，提前结束只作用于点击时的当前轮次。 */
+    public static void requestStopEarly() {
+        TaskExecutor active = TaskExecutor.current();
+        if (active != null) {
+            active.stopEarly();
         }
     }
 
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        startForegroundWithNotification();
+    private Intent launchIntent() {
+        String executionId = execution.context().executionId;
+        return new Intent(this, LaunchActivity.class)
+                .setData(Uri.parse("autoclick://execution/" + executionId))
+                .putExtra(LaunchActivity.EXTRA_EXECUTION_ID, executionId)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_NO_HISTORY);
     }
 
     private void startForegroundWithNotification() {
@@ -75,63 +67,52 @@ public class WakeupService extends Service {
         Intent openApp = new Intent(this, MainActivity.class);
         PendingIntent contentPi = PendingIntent.getActivity(this, 11, openApp,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        // 全屏 Intent：闹钟类应用被系统允许直接在中介页上屏，锁屏上也显示，
-        // 比"后台 startActivity + 悬浮窗豁免"更可靠，也不依赖厂商的"后台弹出界面"开关。
-        Intent launch = new Intent(this, LaunchActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        | Intent.FLAG_ACTIVITY_NO_HISTORY);
-        PendingIntent fullScreenPi = PendingIntent.getActivity(this, 12, launch,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
-        Notification n = b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle("正在执行定时任务")
-                .setContentText(stayMin > 0
-                        ? "已打开目标应用，将停留 " + stayMin + " 分钟后自动熄屏"
-                        : "正在点亮屏幕并打开目标应用")
+                .setContentText(execution == null ? "正在检查定时任务" :
+                        "本轮停留 " + execution.context().stayMinutes + " 分钟，队列结束后自动熄屏")
                 .setOngoing(true)
-                .setContentIntent(contentPi)
-                .setFullScreenIntent(fullScreenPi, true)
-                .build();
-        startForeground(NOTIFICATION_ID, n);
+                .setContentIntent(contentPi);
+        if (execution != null) {
+            PendingIntent fullScreen = PendingIntent.getActivity(this, 12, launchIntent(),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            b.setFullScreenIntent(fullScreen, true);
+        }
+        startForeground(NOTIFICATION_ID, b.build());
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && ACTION_STOP_EARLY.equals(intent.getAction())) {
-            LogBuffer.i("STAGE=STOP_EARLY_EXEC");
-            autoExit();
+        // 服务请求可能先后到达。正在停留时不替换执行器，也不刷新整轮计时。
+        if (execution == null && !startNext()) {
+            startForegroundWithNotification();
             finishJob();
-            return START_NOT_STICKY;
         }
-
-        stayMin = intent == null ? 0 : intent.getIntExtra(EXTRA_STAY_MIN, 0);
-        long dailyId = intent == null ? -1L : intent.getLongExtra(EXTRA_DAILY_ID, -1L);
-        // 每日任务必须有有效的停留时间，缺失时结束服务，避免立即熄屏。
-        if (stayMin <= 0) {
-            finishJob();
-            return START_NOT_STICKY;
-        }
-        // 新执行器接管定时回调，先结束上轮工作，再替换唤醒锁。
-        execution = TaskExecutor.begin(dailyId, stayMin);
-        // 取得每日任务的停留时间后更新前台通知。
-        startForegroundWithNotification();
-
-        power.acquire(this, stayMin);
-
-        execution.scheduleWakeup(this::startLaunchActivity, this::retryLaunchActivity, this::autoExit, this::finishJob);
         return START_NOT_STICKY;
     }
 
+    private boolean startNext() {
+        if (TaskExecutor.current() != null) {
+            return false;
+        }
+        TaskRequest request = TaskScheduler.next(this);
+        if (request == null) {
+            return false;
+        }
+        shutdown.removeCallbacksAndMessages(null);
+        execution = TaskExecutor.begin(request);
+        startForegroundWithNotification();
+        power.acquire(this, request.stayMinutes);
+        execution.scheduleWakeup(this::startLaunchActivity, this::retryLaunchActivity, this::handoff);
+        return true;
+    }
+
     private void startLaunchActivity() {
-        Intent i = new Intent(this, LaunchActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        | Intent.FLAG_ACTIVITY_NO_HISTORY);
         try {
-            startActivity(i);
+            startActivity(launchIntent());
         } catch (Exception e) {
             // Android 14 后台启动限制被拦截时不一定抛异常，需结合 WindowManager 日志判断
             LogBuffer.e("STAGE=LAUNCH_ACTIVITY_THROW", e);
@@ -152,33 +133,29 @@ public class WakeupService extends Service {
         startLaunchActivity();
     }
 
-    /** 停留时间到：用无障碍全局动作退出并熄屏（不用 force-stop，避免需要系统权限）。 */
-    private void autoExit() {
-        // 先清除尚未完成的窗口操作，再熄屏并释放唤醒锁。
-        if (execution != null) {
-            execution.cancel();
+    /** 严格停留到期再交接。下一轮开始前不执行锁屏，只有队列为空时才熄屏。 */
+    private void handoff() {
+        execution = null;
+        if (startNext()) {
+            return;
         }
         ClickAccessibilityService.performAutoExit();
-        // 已经把熄屏指令交给系统，此时必须立刻松开亮屏锁，
-        // 否则自己持有的 SCREEN_BRIGHT_WAKE_LOCK 会把刚熄掉的屏幕顶回来，出现"到点了屏幕又亮"
         power.release("AFTER_AUTO_EXIT");
+        shutdown.postDelayed(this::finishJob, 5000L);
     }
 
     private void finishJob() {
-        if (execution != null) {
-            execution.close();
-            execution = null;
-        }
-        power.release("FINISH");
         stopForeground(true);
         stopSelf();
     }
 
     @Override
     public void onDestroy() {
+        shutdown.removeCallbacksAndMessages(null);
         if (execution != null) {
             execution.close();
             execution = null;
+            TaskScheduler.clearPending();
         }
         power.release("DESTROY");
         super.onDestroy();

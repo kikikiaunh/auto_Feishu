@@ -4,9 +4,9 @@ import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.CancellationSignal;
 
 import com.demo.autoclick.HolidayJobService;
-import com.demo.autoclick.application.schedule.ScheduleManager;
 import com.demo.autoclick.common.log.LogBuffer;
 import com.demo.autoclick.data.config.Config;
 import com.demo.autoclick.data.holiday.HolidayRepo;
@@ -17,8 +17,8 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Calendar;
-import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -126,13 +126,14 @@ public final class HolidaySync {
     // ---------------- 同步主体 ----------------
 
     /** 在后台工作线程更新当年和下一年的数据，按年份独立校验和替换。 */
-    public static void runSync(Context c, int jobId) {
+    public static int runSync(Context c, CancellationSignal signal) {
         int y0 = Calendar.getInstance().get(Calendar.YEAR);
-        List<long[]> before = ScheduleManager.snapshotNext(c);
         int updatedYears = 0;
 
         for (int y = y0; y <= y0 + 1; y++) {
-            String body = fetch(y);
+            signal.throwIfCanceled();
+            String body = fetch(y, signal);
+            signal.throwIfCanceled();
             if (body == null) {
                 continue;
             }
@@ -140,27 +141,23 @@ public final class HolidaySync {
                 LogBuffer.i("STAGE=HOLIDAY_SYNC_YEAR_INVALID year=" + y + " action=keep_old");
                 continue;
             }
-            if (HolidayRepo.writeLocal(c, y, body)) {
+            if (HolidayRepo.writeLocal(c, y, body, signal)) {
                 updatedYears++;
             }
         }
 
-        int rescheduled = 0;
+        signal.throwIfCanceled();
         if (updatedYears > 0) {
             HolidayRepo.reload(c);
-            rescheduled = ScheduleManager.rescheduleIfChanged(c, before);
         }
-
-        // 保留原有的同步尝试时间，周期调度不依赖界面展示或手动触发。
-        Config.setHolidayLastSyncAt(c, System.currentTimeMillis());
-        LogBuffer.i("STAGE=HOLIDAY_SYNC_DONE id=" + jobId
-                + " updatedYears=" + updatedYears + " rescheduled=" + rescheduled);
+        return updatedYears;
     }
 
     // ---------------- 网络读取 ----------------
 
-    private static String fetch(int year) {
+    private static String fetch(int year, CancellationSignal signal) {
         for (String tpl : URLS) {
+            signal.throwIfCanceled();
             URL url = null;
             HttpURLConnection conn = null;
             try {
@@ -170,17 +167,23 @@ public final class HolidaySync {
                 conn.setReadTimeout(READ_TIMEOUT_MS);
                 conn.setInstanceFollowRedirects(true);
                 conn.setRequestProperty("User-Agent", "AlarmAutoClick/1.0 (Android)");
+                // onStopJob 运行在主线程，关闭阻塞中的网络连接交给后台，避免拖住系统回调。
+                HttpURLConnection active = conn;
+                signal.setOnCancelListener(() -> ForkJoinPool.commonPool().execute(active::disconnect));
+                signal.throwIfCanceled();
                 int code = conn.getResponseCode();
                 if (code < 200 || code >= 300) {
                     LogBuffer.i("STAGE=HOLIDAY_HTTP_FAIL year=" + year + " code=" + code
                             + " host=" + url.getHost());
                     continue;
                 }
-                return readBody(conn.getInputStream());
+                return readBody(conn.getInputStream(), signal);
             } catch (Exception e) {
+                signal.throwIfCanceled();
                 // 保留原始异常类型，区分超时、响应过大与其他读取错误，随后尝试下一数据源。
                 LogBuffer.e("STAGE=HOLIDAY_NET_FAIL year=" + year + " host=" + (url == null ? "unknown" : url.getHost()), e);
             } finally {
+                signal.setOnCancelListener(null);
                 if (conn != null) {
                     conn.disconnect();
                 }
@@ -189,7 +192,7 @@ public final class HolidaySync {
         return null;
     }
 
-    private static String readBody(InputStream in) throws IOException {
+    private static String readBody(InputStream in, CancellationSignal signal) throws IOException {
         if (in == null) {
             throw new IOException("Missing response stream");
         }
@@ -199,6 +202,7 @@ public final class HolidaySync {
             int n;
             long total = 0;
             while ((n = src.read(buf)) > 0) {
+                signal.throwIfCanceled();
                 total += n;
                 if (total > MAX_BODY_BYTES) {
                     throw new IOException("Response exceeds " + MAX_BODY_BYTES + " bytes");

@@ -4,28 +4,21 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 
 import com.demo.autoclick.AlarmReceiver;
 import com.demo.autoclick.MainActivity;
 import com.demo.autoclick.common.log.LogBuffer;
-import com.demo.autoclick.data.config.Config;
+import com.demo.autoclick.data.task.TaskRepository;
 
 import org.json.JSONObject;
 
-/** 使用系统精确闹钟为每条启用的每日任务安排下一次执行。 */
+/** 一个任务固定一个闹钟身份，通过完整 ID 区分，更新时只覆盖同一任务。 */
 public final class AlarmScheduler {
 
     public static final String ACTION_DAILY = "com.demo.autoclick.DAILY_ALARM";
     public static final String EXTRA_DAILY_ID = "daily_id";
-    public static final String EXTRA_STAY_MIN = "stay_min";
-    public static final String EXTRA_HOUR = "hour";
-    public static final String EXTRA_MINUTE = "minute";
-    /**
-     * 每个 PendingIntent 自带自己的计划触发时刻。
-     * 之前的实现用 Config 里一个全局 last_trigger_at，多条任务时会互相覆盖，
-     * 导致"闹钟晚了多少毫秒"的统计串台（可能显示成几小时或负数）。
-     */
     public static final String EXTRA_PLANNED_AT = "planned_at";
 
     private AlarmScheduler() {
@@ -39,57 +32,67 @@ public final class AlarmScheduler {
         return true;
     }
 
-    private static int reqDaily(long id) {
-        return 2000 + (int) (id % 100000);
+    public static Uri dataFor(long id) {
+        return Uri.parse("autoclick://task/" + id);
     }
 
-    private static PendingIntent dailyPi(Context c, JSONObject item, long plannedAt) {
-        long id = item.optLong("id");
-        Intent i = new Intent(c, AlarmReceiver.class)
-                .setAction(ACTION_DAILY)
-                .putExtra(EXTRA_DAILY_ID, id)
-                .putExtra(EXTRA_STAY_MIN, item.optInt("stay", Config.defaultStay(c)))
-                .putExtra(EXTRA_HOUR, item.optInt("h"))
-                .putExtra(EXTRA_MINUTE, item.optInt("m"))
-                .putExtra(EXTRA_PLANNED_AT, plannedAt);
-        return PendingIntent.getBroadcast(c, reqDaily(id), i,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    private static Intent alarmIntent(Context c, long id) {
+        return new Intent(c, AlarmReceiver.class).setAction(ACTION_DAILY)
+                .setData(dataFor(id))
+                .putExtra(EXTRA_DAILY_ID, id);
     }
 
-    /** 系统登记闹钟成功返回 null，失败返回原因，保持原 PendingIntent 身份。 */
+    /** 覆盖安装后，只查找并取消旧版无 Data 的广播，不创建新的旧闹钟。 */
+    public static void cancelLegacy(Context c, long id) {
+        Intent old = new Intent(c, AlarmReceiver.class).setAction(ACTION_DAILY);
+        PendingIntent pi = PendingIntent.getBroadcast(c, 2000 + (int) (id % 100000), old,
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+        if (pi != null) {
+            AlarmManager am = c.getSystemService(AlarmManager.class);
+            if (am != null) {
+                am.cancel(pi);
+            }
+            pi.cancel();
+        }
+    }
+
+    /** 系统登记成功后才发布有效计划。失败时使旧广播失效。 */
     public static String scheduleDaily(Context c, JSONObject item, long at) {
         long id = item.optLong("id");
         AlarmManager am = c.getSystemService(AlarmManager.class);
         if (am == null) {
+            TaskRepository.clearPlan(c, id);
             LogBuffer.i("STAGE=DAILY_FAIL id=" + id + " reason=ALARM_MANAGER_UNAVAILABLE");
             return "AlarmManager 不可用";
         }
-        Config.setLastTriggerAt(c, at);
-        PendingIntent pi = dailyPi(c, item, at);
+        Intent intent = alarmIntent(c, id).putExtra(EXTRA_PLANNED_AT, at);
         try {
-            Intent show = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            PendingIntent showPi = PendingIntent.getActivity(c, 3000 + (int) (id % 100000), show,
+            PendingIntent pi = PendingIntent.getBroadcast(c, 0, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            Intent show = new Intent(c, MainActivity.class).setData(intent.getData()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent showPi = PendingIntent.getActivity(c, 0, show,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showPi), pi);
+            TaskRepository.setPlan(c, id, at);
             LogBuffer.i("STAGE=DAILY_SCHEDULED id=" + id + " plannedAt=" + at);
             return null;
         } catch (SecurityException e) {
+            TaskRepository.clearPlan(c, id);
             LogBuffer.e("STAGE=DAILY_FAIL id=" + id, e);
-            return "失败：" + e.getMessage();
+            return "未获系统授权";
         }
     }
 
     public static void cancelDaily(Context c, long id) {
-        AlarmManager am = c.getSystemService(AlarmManager.class);
-        if (am == null) {
-            return;
+        TaskRepository.clearPlan(c, id);
+        PendingIntent pi = PendingIntent.getBroadcast(c, 0, alarmIntent(c, id),
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+        if (pi != null) {
+            AlarmManager am = c.getSystemService(AlarmManager.class);
+            if (am != null) {
+                am.cancel(pi);
+            }
+            pi.cancel();
         }
-        Intent i = new Intent(c, AlarmReceiver.class)
-                .setAction(ACTION_DAILY)
-                .putExtra(EXTRA_DAILY_ID, id);
-        PendingIntent pi = PendingIntent.getBroadcast(c, reqDaily(id), i,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        am.cancel(pi);
-        LogBuffer.i("STAGE=DAILY_CANCELLED id=" + id);
     }
 }

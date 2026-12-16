@@ -1,64 +1,37 @@
 package com.demo.autoclick.application.task;
 
 import android.app.Activity;
-import android.content.Context;
-import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
-import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.demo.autoclick.common.log.LogBuffer;
-import com.demo.autoclick.data.config.Config;
-import com.demo.autoclick.feature.feishu.account.FeishuAccountManager;
-import com.demo.autoclick.feature.feishu.attendance.AttendanceTaskManager;
-import com.demo.autoclick.feature.launcher.AppLauncher;
-import com.demo.autoclick.platform.accessibility.AppNavigator;
 import com.demo.autoclick.platform.accessibility.WindowAccess;
 
-import java.util.ArrayDeque;
-import java.util.function.Supplier;
-
-/**
- * 一次触发对应一个执行器。所有入口在主线程调用，窗口通知只推进当前步骤。
- * 业务终态会释放步骤及其回调，服务的停留和熄屏计时独立保留。
- */
+/** 主线程只允许一个执行实例占用前台。业务终态与轮次结束分别清理。 */
 public final class TaskExecutor {
     private static TaskExecutor current;
     private static WindowAccess windows;
-    private static long lastTargetLaunchAt;
 
+    private final TaskRequest request;
     private final TaskContext context;
     private final Handler lifecycle = new Handler(Looper.getMainLooper());
     private final Handler work = new Handler(Looper.getMainLooper());
-    private final ArrayDeque<Step> steps = new ArrayDeque<>();
-    private final Runnable update = this::advance;
-    private final Runnable deadline = () -> finish(TaskContext.Status.TIMEOUT);
-    private String pkg;
-    private FeishuAccountManager accounts;
-    private boolean windowSeen;
+    private final Runnable deadline = () -> finish(TaskResult.TIMEOUT);
+    private Runnable onExpiry;
+    private TaskPlan plan;
+    private TaskStep step;
     private boolean launchPageSeen;
 
-    /** 步骤返回运行中时等待事件或定时回调，成功或跳过才推进下一步。 */
-    private static final class Step {
-        final String name;
-        final Supplier<TaskContext.Status> action;
-
-        Step(String name, Supplier<TaskContext.Status> action) {
-            this.name = name;
-            this.action = action;
-        }
+    private TaskExecutor(TaskRequest request) {
+        this.request = request;
+        context = new TaskContext(request);
     }
 
-    private TaskExecutor(long id, int minutes) {
-        context = new TaskContext(id, minutes);
-    }
-
-    public static TaskExecutor begin(long id, int minutes) {
+    public static TaskExecutor begin(TaskRequest request) {
         if (current != null) {
-            current.close();
+            throw new IllegalStateException("The active execution still owns the foreground");
         }
-        current = new TaskExecutor(id, minutes);
+        current = new TaskExecutor(request);
         return current;
     }
 
@@ -66,128 +39,84 @@ public final class TaskExecutor {
         return current;
     }
 
-    /** 只有持有唤醒服务的任务显示倒计时，服务启动失败时的直接启动没有停留计时。 */
     public static TaskContext runningTask() {
-        return current == null || current.context.stayMinutes <= 0 ? null : current.context;
+        return current == null ? null : current.context;
     }
 
-    public void scheduleWakeup(Runnable show, Runnable retry, Runnable exit, Runnable stop) {
-        long stayMs = context.stayMinutes * 60000L;
+    public TaskContext context() {
+        return context;
+    }
+
+    public void scheduleWakeup(Runnable show, Runnable retry, Runnable expired) {
+        scheduleExpiry(expired);
         lifecycle.postDelayed(show, 400);
         lifecycle.postDelayed(() -> {
             if (!launchPageSeen) {
                 retry.run();
             }
         }, 2500);
-        lifecycle.postDelayed(exit, stayMs);
-        lifecycle.postDelayed(stop, stayMs + 5000L);
+    }
+
+    /** 无论步骤多早结束，都保留从出队开始计算的完整停留时间。 */
+    public void scheduleExpiry(Runnable expired) {
+        onExpiry = expired;
+        lifecycle.postAtTime(this::stopEarly, context.expiresAtUptimeMs);
+        work.postDelayed(deadline, 20000);
+    }
+
+    /** 两种启动途径可能同时到达，但仅当前实例的第一个中介页可以启动业务。 */
+    public boolean accepts(String executionId) {
+        return current == this && context.executionId.equals(executionId)
+                && context.status() == TaskContext.Status.PENDING;
     }
 
     public void onLaunchPage() {
         launchPageSeen = true;
     }
 
-    /** 在前台中介页调用，不持有 Activity。先准备窗口处理，再启动目标，防止漏掉首个事件。 */
+    public void launchFailed() {
+        finish(TaskResult.failed("LAUNCH_PAGE_FAILED"));
+    }
+
     public boolean launch(Activity activity) {
-        if (current != this || context.status() != TaskContext.Status.PENDING) {
+        if (!accepts(request.executionId)) {
             return false;
         }
-        // 全屏通知和服务直启可能同时到达，同一轮只启动一次，继续保留原有的三秒去重窗口。
-        long now = System.currentTimeMillis();
-        if (now - lastTargetLaunchAt < 3000L) {
-            LogBuffer.i("STAGE=TARGET_LAUNCH_SKIPPED reason=DUPLICATE_WITHIN_3S");
-            finish(TaskContext.Status.SKIPPED);
-            return false;
-        }
-        lastTargetLaunchAt = now;
-        pkg = Config.targetPackage(activity);
-        String act = Config.targetActivity(activity);
-        Intent intent = AppLauncher.intentFor(activity, pkg, act);
-        if (intent == null) {
-            LogBuffer.i("STAGE=TARGET_LAUNCH_FAIL reason=no_launch_intent pkg=" + pkg);
-            finish(TaskContext.Status.FAILED);
-            return false;
-        }
+        work.removeCallbacks(deadline);
         context.setStatus(TaskContext.Status.RUNNING);
-        if (windows != null) {
-            plan(activity.getApplicationContext());
-            work.postDelayed(deadline, 20000);
-            work.postDelayed(() -> {
-                if (!windowSeen && windows.root(pkg) != null) {
-                    windowSeen = true;
-                }
-                advance();
-            }, 1800);
-        }
-        try {
-            activity.startActivity(intent);
-            if (windows == null) {
-                LogBuffer.i("STAGE=JOB_FAILED reason=ACCESSIBILITY_NOT_ENABLED");
-                finish(TaskContext.Status.FAILED);
-            }
-        } catch (Exception e) {
-            finish(TaskContext.Status.FAILED);
-            LogBuffer.e("STAGE=TARGET_LAUNCH_THROW pkg=" + pkg, e);
-        }
+        plan = new TaskPlan(activity, request, windows, work);
+        advance();
         return true;
     }
 
-    /** 集中决定功能组合。后续功能可在此按条件加入步骤，不需要改窗口监听或任务调度。 */
-    private void plan(Context app) {
-        AttendanceTaskManager attendance = AttendanceTaskManager.forTask(app, pkg, context.taskId);
-        boolean switchAccount = FeishuAccountManager.PACKAGE.equals(pkg) && Config.feishuSwitchEnabled(app);
-        if (attendance == null && !switchAccount) {
+    private void advance() {
+        step = plan.next();
+        if (step == null) {
+            finish(TaskResult.SUCCESS);
             return;
         }
-        windows.includeDecorations(true);
-        String target = switchAccount ? Config.feishuAccount(app) : null;
-        accounts = new FeishuAccountManager(windows, work, this::signal, target);
-        steps.add(new Step("FEISHU_READY", () -> {
-            AccessibilityNodeInfo root = windows.root(pkg);
-            boolean ready = root != null && attendance != null && attendance.canStart(root);
-            return result(accounts.prepare(root, attendance != null, ready));
-        }));
-        if (attendance != null) {
-            steps.add(new Step("ATTENDANCE", () -> {
-                attendance.open();
-                return result(attendance.advance(windows.root(pkg)));
-            }));
+        TaskStep owner = step;
+        work.postDelayed(deadline, 20000);
+        // 每个回调都绑定本轮和当前步骤，后台线程、迟到手势以及重复通知都不能越过所属步骤。
+        try {
+            owner.start(context, result -> work.post(() -> complete(owner, result)));
+        } catch (RuntimeException e) {
+            LogBuffer.e("STAGE=STEP_START_FAIL step=" + owner.name(), e);
+            finish(TaskResult.failed("STEP_START_FAILED"));
         }
-        if (!switchAccount) {
-            return;
-        }
-        // 等待从首页就绪或确认当前班次记录开始计时，第二次等待由账号模块从触摸完成起计算。
-        steps.add(new Step("BEFORE_SWITCH", new Supplier<TaskContext.Status>() {
-            private long until;
-
-            @Override
-            public TaskContext.Status get() {
-                long now = SystemClock.uptimeMillis();
-                if (until == 0) {
-                    until = now + 5000L;
-                    work.postAtTime(TaskExecutor.this::signal, until);
-                }
-                return now >= until ? TaskContext.Status.SUCCESS : TaskContext.Status.RUNNING;
-            }
-        }));
-        if (attendance != null) {
-            steps.add(new Step("RETURN_TO_WORKPLACE", () -> {
-                attendance.close();
-                return result(attendance.advance(windows.root(pkg)));
-            }));
-        }
-        steps.add(new Step("SWITCH_ACCOUNT", () -> result(accounts.advance(windows.root(pkg)))));
     }
 
-    private static TaskContext.Status result(AppNavigator.Result result) {
-        switch (result) {
-            case COMPLETE:
-                return TaskContext.Status.SUCCESS;
-            case WAITING:
-                return TaskContext.Status.RUNNING;
-            default:
-                return TaskContext.Status.FAILED;
+    private void complete(TaskStep owner, TaskResult result) {
+        if (current != this || step != owner || context.status() != TaskContext.Status.RUNNING) {
+            return;
         }
+        if (result.status != TaskContext.Status.SUCCESS && result.status != TaskContext.Status.SKIPPED) {
+            finish(result);
+            return;
+        }
+        work.removeCallbacks(deadline);
+        step = null;
+        advance();
     }
 
     public static void connect(WindowAccess access) {
@@ -203,82 +132,48 @@ public final class TaskExecutor {
 
     public static void interrupt() {
         if (current != null && current.context.status() == TaskContext.Status.RUNNING) {
-            current.cancel();
+            current.finish(TaskResult.CANCELLED);
         }
     }
 
     public static void onWindowChanged(CharSequence packageName) {
-        TaskExecutor task = current;
-        if (task != null && task.context.status() == TaskContext.Status.RUNNING
-                && packageName != null && task.pkg.contentEquals(packageName)) {
-            task.windowSeen = true;
-            task.signal();
+        if (current != null && current.step != null) {
+            current.step.onWindowChanged(packageName);
         }
     }
 
-    private void signal() {
-        if (current == this && context.status() == TaskContext.Status.RUNNING) {
-            work.removeCallbacks(update);
-            work.post(update);
-        }
-    }
-
-    /** 使用同一轮步骤和时限，重复窗口事件不会重新创建步骤或延长超时。 */
-    private void advance() {
-        if (current != this || context.status() != TaskContext.Status.RUNNING || !windowSeen) {
-            return;
-        }
-        while (!steps.isEmpty()) {
-            Step step = steps.getFirst();
-            TaskContext.Status state = step.action.get();
-            if (state == TaskContext.Status.RUNNING) {
-                return;
-            }
-            if (state != TaskContext.Status.SUCCESS && state != TaskContext.Status.SKIPPED) {
-                finish(state);
-                return;
-            }
-            steps.removeFirst();
-            work.removeCallbacks(deadline);
-            if (!steps.isEmpty()) {
-                work.postDelayed(deadline, 20000);
-            }
-        }
-        finish(TaskContext.Status.SUCCESS);
-    }
-
-    private void finish(TaskContext.Status result) {
+    private void finish(TaskResult result) {
         if (context.status() != TaskContext.Status.PENDING && context.status() != TaskContext.Status.RUNNING) {
             return;
         }
-        context.setStatus(result);
-        // 只有未完成的步骤才需要定位信息，成功时队列已清空。
-        String detail = "";
-        if (result != TaskContext.Status.SUCCESS) {
-            detail = " step=" + (!windowSeen || steps.isEmpty() ? "TARGET" : steps.getFirst().name);
+        context.setStatus(result.status);
+        String stage = step == null ? "" : " step=" + step.name();
+        LogBuffer.i("STAGE=TASK_END id=" + context.taskId + " status=" + result.status + " reason=" + result.reason + stage);
+        if (step != null) {
+            step.cancel();
+            step = null;
         }
-        LogBuffer.i("STAGE=TASK_END id=" + context.taskId + " status=" + result + detail);
+        if (plan != null) {
+            plan.close();
+            plan = null;
+        }
         work.removeCallbacksAndMessages(null);
-        steps.clear();
-        if (accounts != null) {
-            accounts.cancel();
-            accounts = null;
-            if (windows != null) {
-                windows.includeDecorations(false);
-            }
-        }
-        if (context.stayMinutes == 0 && current == this) {
-            current = null;
-        }
     }
 
-    public void cancel() {
-        finish(TaskContext.Status.CANCELLED);
+    /** 仅本轮可以交还前台资源。到期和主动停止共用一次性回调。 */
+    public void stopEarly() {
+        if (current != this || onExpiry == null) {
+            return;
+        }
+        Runnable expired = onExpiry;
+        close();
+        expired.run();
     }
 
     public void close() {
+        onExpiry = null;
         lifecycle.removeCallbacksAndMessages(null);
-        cancel();
+        finish(TaskResult.CANCELLED);
         if (current == this) {
             current = null;
         }

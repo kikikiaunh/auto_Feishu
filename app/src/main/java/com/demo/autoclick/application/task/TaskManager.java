@@ -24,13 +24,14 @@ public final class TaskManager {
             item.put("on", on);
         } catch (JSONException e) {
             LogBuffer.e("STAGE=DAILY_TOGGLE_FAIL", e);
-            return null;
+            return "更新任务失败";
         }
         TaskRepository.save(context, item);
+        TaskScheduler.remove(item.optLong("id"), !on);
         if (on) {
             long next = DailySchedule.nextOccurrence(context, item);
             String error = ScheduleManager.scheduleDaily(context, item, next);
-            if (error != null && error.startsWith("失败")) {
+            if (error != null) {
                 return "开启失败：" + error;
             }
         } else {
@@ -51,13 +52,12 @@ public final class TaskManager {
                     .put("skipHoliday", skipHoliday)
                     .put("includeMakeup", includeMakeup);
             TaskRepository.save(context, item);
+            TaskScheduler.remove(id, !on);
             if (on) {
                 long next = DailySchedule.nextOccurrence(context, item);
                 String error = ScheduleManager.scheduleDaily(context, item, next);
-                if (error != null && error.startsWith("失败")) {
+                if (error != null) {
                     return "保存了，但排程失败：" + error;
-                } else if (next <= 0) {
-                    return "已保存，但规则在未来一年内没有匹配日期";
                 } else {
                     return "已保存 · 下次 " + DailySchedule.formatDay(next);
                 }
@@ -73,6 +73,7 @@ public final class TaskManager {
 
     public void deleteDaily(long id) {
         TaskRepository.delete(context, id);
+        TaskScheduler.remove(id, true);
         AlarmScheduler.cancelDaily(context, id);
         LogBuffer.i("STAGE=DAILY_DELETED id=" + id);
     }

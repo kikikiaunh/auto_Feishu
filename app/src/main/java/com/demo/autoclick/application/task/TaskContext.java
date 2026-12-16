@@ -1,5 +1,7 @@
 package com.demo.autoclick.application.task;
 
+import android.os.SystemClock;
+
 /** 一次闹钟触发对应一个上下文。业务执行结束后，原定的亮屏时间仍由唤醒服务维持。 */
 public final class TaskContext {
     public enum Status {
@@ -7,14 +9,19 @@ public final class TaskContext {
     }
 
     public final long taskId;
+    public final long scheduledAt;
+    public final String executionId;
     public final int stayMinutes;
-    public final long startedAtMs;
+    // 与 Handler 使用同一时间基准，手动校时不会让首页倒计时和交接时刻脱节。
+    public final long expiresAtUptimeMs;
     private Status status = Status.PENDING;
 
-    TaskContext(long taskId, int stayMinutes) {
-        this.taskId = taskId;
-        this.stayMinutes = stayMinutes;
-        this.startedAtMs = System.currentTimeMillis();
+    TaskContext(TaskRequest request) {
+        this.taskId = request.taskId;
+        this.scheduledAt = request.scheduledAt;
+        this.executionId = request.executionId;
+        this.stayMinutes = request.stayMinutes;
+        this.expiresAtUptimeMs = SystemClock.uptimeMillis() + stayMinutes * 60000L;
     }
 
     public Status status() {

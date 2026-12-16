@@ -13,7 +13,6 @@ public final class Config {
     public static final String K_FEISHU_PUNCH = "feishu_punch";
     public static final String K_FEISHU_SWITCH = "feishu_switch";
     public static final String K_FEISHU_ACCOUNT = "feishu_account";
-    public static final String K_LAST_TRIGGER = "last_trigger_at";
     public static final String K_DEFAULT_STAY = "default_stay";
     /** 上次尝试同步节假日数据的时间，用于判断启动时是否需要补同步。 */
     public static final String K_HOLIDAY_SYNC_AT = "holiday_sync_at";
@@ -61,15 +60,6 @@ public final class Config {
 
     public static void setFeishuSwitch(Context c, boolean enabled, String account) {
         sp(c).edit().putBoolean(K_FEISHU_SWITCH, enabled).putString(K_FEISHU_ACCOUNT, account).apply();
-    }
-
-    /** 记录计划触发时刻，用于误差统计（计划 vs 实际）。 */
-    public static void setLastTriggerAt(Context c, long at) {
-        sp(c).edit().putLong(K_LAST_TRIGGER, at).apply();
-    }
-
-    public static long lastTriggerAt(Context c) {
-        return sp(c).getLong(K_LAST_TRIGGER, 0L);
     }
 
     /** 新增时间点时的默认停留分钟数。 */

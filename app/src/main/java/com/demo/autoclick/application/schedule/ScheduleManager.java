@@ -3,6 +3,7 @@ package com.demo.autoclick.application.schedule;
 import android.content.Context;
 
 import com.demo.autoclick.common.log.LogBuffer;
+import com.demo.autoclick.data.config.Config;
 import com.demo.autoclick.data.task.TaskRepository;
 import com.demo.autoclick.platform.alarm.AlarmScheduler;
 
@@ -20,13 +21,19 @@ public final class ScheduleManager {
     /** 使用本次已计算的下次触发时间（毫秒），仅系统登记成功时返回 null。 */
     public static String scheduleDaily(Context c, JSONObject item, long at) {
         long id = item.optLong("id");
+        if (!item.optBoolean("on", true)) {
+            AlarmScheduler.cancelDaily(c, id);
+            return "任务已停用";
+        }
         if (!AlarmScheduler.canScheduleExact(c)) {
+            TaskRepository.clearPlan(c, id);
             LogBuffer.i("STAGE=DAILY_BLOCKED id=" + id + " reason=SCHEDULE_EXACT_ALARM_NOT_GRANTED");
-            return "失败：未授予「闹钟和提醒」权限";
+            return "未授予「闹钟和提醒」权限";
         }
         int h = item.optInt("h", -1);
         int m = item.optInt("m", -1);
         if (h < 0 || h > 23 || m < 0 || m > 59) {
+            AlarmScheduler.cancelDaily(c, id);
             LogBuffer.i("STAGE=DAILY_SKIP id=" + id + " reason=BAD_TIME h=" + h + " m=" + m);
             return "时间非法";
         }
@@ -38,9 +45,25 @@ public final class ScheduleManager {
         return AlarmScheduler.scheduleDaily(c, item, at);
     }
 
+    /** 先清理所有旧请求码，再批量注册，避免两个旧 ID 相撞时误删刚登记的闹钟。 */
+    public static void migrateIfNeeded(Context c) {
+        if (!c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getBoolean("alarm_data_id", false)) {
+            scheduleAll(c);
+        }
+    }
+
     /** 开机、覆盖安装、系统时间或时区变更后，重新安排所有已启用的任务。 */
     public static int scheduleAll(Context c) {
         JSONArray arr = TaskRepository.dailyList(c);
+        if (!c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getBoolean("alarm_data_id", false)) {
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.optJSONObject(i);
+                if (item != null) {
+                    AlarmScheduler.cancelLegacy(c, item.optLong("id"));
+                }
+            }
+            c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().putBoolean("alarm_data_id", true).remove("last_trigger_at").apply();
+        }
         int n = 0;
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
@@ -58,8 +81,8 @@ public final class ScheduleManager {
     /** 某条响过之后，用它的配置重排下一次。 */
     public static void rescheduleAfterFire(Context c, long id) {
         JSONObject o = TaskRepository.find(c, id);
-        if (o == null) {
-            LogBuffer.i("STAGE=DAILY_RESCHEDULE_MISS id=" + id);
+        if (o == null || !o.optBoolean("on", true)) {
+            AlarmScheduler.cancelDaily(c, id);
             return;
         }
         scheduleDaily(c, o, DailySchedule.nextOccurrence(c, o));

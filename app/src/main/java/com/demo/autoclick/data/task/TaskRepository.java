@@ -1,6 +1,7 @@
 package com.demo.autoclick.data.task;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
 import com.demo.autoclick.data.config.Config;
 
@@ -54,6 +55,28 @@ public final class TaskRepository {
         c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().putString(K_DAILY, arr.toString()).apply();
     }
 
+    /** 每个 ID 仅保留下一次计划和最近一次消费时间，不持久化等待队列。 */
+    public static void setPlan(Context c, long id, long at) {
+        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().putLong("planned:" + id, at).apply();
+    }
+
+    public static void clearPlan(Context c, long id) {
+        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().remove("planned:" + id).apply();
+    }
+
+    /** 先核对当前登记时间，迟到的旧广播不得重排或覆盖新计划。 */
+    public static long plannedAt(Context c, long id) {
+        return c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getLong("planned:" + id, -1L);
+    }
+
+    /** 主线程串行消费。时间回拨可能再次排到已处理的时刻，这次只续排，不重复执行。 */
+    public static boolean consumePlan(Context c, long id, long at) {
+        SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+        boolean first = prefs.getLong("consumed:" + id, -1L) != at;
+        prefs.edit().remove("planned:" + id).putLong("consumed:" + id, at).apply();
+        return first;
+    }
+
     public static JSONObject find(Context c, long id) {
         JSONArray arr = TaskRepository.dailyList(c);
         for (int i = 0; i < arr.length(); i++) {
@@ -90,6 +113,7 @@ public final class TaskRepository {
     }
 
     public static void delete(Context c, long id) {
+        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().remove("consumed:" + id).remove("planned:" + id).apply();
         JSONArray old = dailyList(c);
         JSONArray out = new JSONArray();
         for (int i = 0; i < old.length(); i++) {

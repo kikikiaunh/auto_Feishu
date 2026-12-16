@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -27,6 +28,7 @@ import com.demo.autoclick.application.schedule.DailySchedule;
 import com.demo.autoclick.application.task.TaskContext;
 import com.demo.autoclick.application.task.TaskExecutor;
 import com.demo.autoclick.application.task.TaskManager;
+import com.demo.autoclick.application.task.TaskScheduler;
 import com.demo.autoclick.common.log.LogBuffer;
 import com.demo.autoclick.data.config.Config;
 import com.demo.autoclick.data.task.TaskRepository;
@@ -162,7 +164,7 @@ public final class HomeScreen {
                     permissions.openAccessibilitySettings();
                     break;
                 case ACT_STOP:
-                    WakeupService.requestStopEarly(activity);
+                    WakeupService.requestStopEarly();
                     ui.postDelayed(this::refreshStatusCard, 600);
                     break;
                 case ACT_MIUI:
@@ -180,8 +182,6 @@ public final class HomeScreen {
         if (tvStatusHeadline == null) {
             return;
         }
-        long now = System.currentTimeMillis();
-
         TaskContext running = TaskExecutor.runningTask();
         if (running != null) {
             long id = running.taskId;
@@ -189,10 +189,11 @@ public final class HomeScreen {
             String time = item == null ? ""
                     : String.format(Locale.CHINA, "%02d:%02d", item.optInt("h"), item.optInt("m"));
             setHeadline("正在执行");
-            long left = running.stayMinutes * 60000L
-                    - (now - running.startedAtMs);
-            setDetail((time.isEmpty() ? "自动任务" : time + " 的任务") + " · " + human(left) + "后熄屏");
-            setAction("立即结束并熄屏", ACT_STOP);
+            long left = running.expiresAtUptimeMs - SystemClock.uptimeMillis();
+            boolean queued = TaskScheduler.hasPending();
+            String suffix = queued ? "后结束本轮" : "后熄屏";
+            setDetail((time.isEmpty() ? "自动任务" : time + " 的任务") + " · " + human(left) + suffix);
+            setAction(queued ? "结束当前任务" : "立即结束并熄屏", ACT_STOP);
             return;
         }
 

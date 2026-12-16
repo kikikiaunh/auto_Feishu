@@ -2,6 +2,7 @@ package com.demo.autoclick;
 
 import android.app.Activity;
 import android.app.KeyguardManager;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -20,6 +21,8 @@ import com.demo.autoclick.common.log.LogBuffer;
  */
 public class LaunchActivity extends Activity {
 
+    public static final String EXTRA_EXECUTION_ID = "execution_id";
+
     private final Handler h = new Handler(Looper.getMainLooper());
 
     private TaskExecutor execution;
@@ -28,6 +31,31 @@ public class LaunchActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_launch);
+        bindExecution(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        bindExecution(intent);
+    }
+
+    private void bindExecution(Intent intent) {
+        TaskExecutor active = TaskExecutor.current();
+        String id = intent.getStringExtra(EXTRA_EXECUTION_ID);
+        if (active == null || !active.accepts(id)) {
+            if (execution == null || execution != active) {
+                finish();
+            }
+            return;
+        }
+        if (execution == active) {
+            return;
+        }
+        // singleTask 复用时先清除前一轮的延迟打开及延迟关闭回调。
+        h.removeCallbacksAndMessages(null);
+        execution = active;
+        execution.onLaunchPage();
 
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
@@ -42,12 +70,6 @@ public class LaunchActivity extends Activity {
         LogBuffer.i("STAGE=LAUNCH_ACTIVITY_ONCREATE keyguardLocked=" + keyguardLocked
                 + " keyguardSecure=" + keyguardSecure
                 + " screenOn=" + (pm != null && pm.isInteractive()));
-        // 服务无法启动时由广播直接提供任务 ID。正常路径绑定当前执行器，延迟回调不能串到下一轮。
-        long directId = getIntent().getLongExtra(WakeupService.EXTRA_DAILY_ID, -1L);
-        execution = directId > 0 ? TaskExecutor.begin(directId, 0) : TaskExecutor.current();
-        if (execution != null) {
-            execution.onLaunchPage();
-        }
 
         if (keyguardLocked && !keyguardSecure && Build.VERSION.SDK_INT >= 26) {
             km.requestDismissKeyguard(this, null);
@@ -57,6 +79,12 @@ public class LaunchActivity extends Activity {
         }
 
         h.postDelayed(this::launchTargetApp, 800);
+    }
+
+    @Override
+    protected void onDestroy() {
+        h.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     private void launchTargetApp() {
