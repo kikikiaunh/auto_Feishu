@@ -20,9 +20,9 @@ import com.aunh.timedwake.platform.accessibility.WindowAccess;
 import com.aunh.timedwake.platform.notification.TaskAlerts;
 
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 
 /** 组装本轮功能和顺序，具体页面操作仍由各业务模块负责。 */
@@ -34,7 +34,7 @@ final class TaskPlan {
     private final Context app;
     private final boolean ordered;
     private final List<Config.FeishuIdentity> identities;
-    private final Set<String> punchIds;
+    private final boolean legacy;
     private FeishuAccountManager accounts;
     private AttendanceTaskManager attendance;
     private String stopReason;
@@ -49,10 +49,15 @@ final class TaskPlan {
         this.windows = windows;
         this.handler = handler;
         pkg = request.targetPackage;
-        boolean switchAccount = FeishuAccountManager.PACKAGE.equals(pkg) && Config.feishuSwitchEnabled(app);
-        ordered = switchAccount && !Config.legacySwitch(app);
-        identities = ordered ? Config.identities(app) : Collections.emptyList();
-        punchIds = ordered && Config.feishuPunchEnabled(app) ? Config.punchIds(app) : Collections.emptySet();
+        ordered = FeishuAccountManager.PACKAGE.equals(pkg) && Config.feishuSwitchEnabled(app);
+        legacy = ordered && Config.legacySwitch(app);
+        if (legacy) {
+            // 旧版只保存一个目标。把当前身份和切换后的身份分别记进本轮，不改写用户的旧配置。
+            identities = Arrays.asList(new Config.FeishuIdentity("legacy-current", "", ""),
+                    new Config.FeishuIdentity("legacy-target", Config.feishuAccount(app), ""));
+        } else {
+            identities = ordered ? Config.identities(app) : Collections.emptyList();
+        }
         if (ordered) {
             // 恢复时最后一项可能已落盘，但整轮终态还未写入，此时不再重新打开飞书。
             if (run.accountIndex() < identities.size()) {
@@ -60,31 +65,15 @@ final class TaskPlan {
             }
             return;
         }
-        // 原单目标、留空切到下一个及仅开启考勤均沿用当前身份流程。
+        // 未开启切换时只处理当前身份。是否考勤统一由总开关和任务班次决定。
         steps.add(new LaunchStep(activity));
-        if (run.phase() != TaskRun.Phase.SWITCH_SENT && Config.punchCurrent(app)) {
-            attendance = AttendanceTaskManager.forTask(app, run);
-        }
-        if (windows != null && (attendance != null || switchAccount)) {
-            String target = switchAccount ? Config.feishuAccount(app) : null;
-            accounts = new FeishuAccountManager(windows, handler, this::signal, target, run, null);
-        }
-
-        if (accounts == null) {
+        attendance = AttendanceTaskManager.forTask(app, run);
+        if (windows == null || attendance == null) {
             return;
         }
-        if (attendance != null && run.phase() != TaskRun.Phase.PUNCH_DONE) {
+        accounts = new FeishuAccountManager(windows, handler, this::signal, false, run, null);
+        if (run.phase() != TaskRun.Phase.PUNCH_DONE) {
             steps.add(new WindowStep("ATTENDANCE", this::punch));
-        }
-        if (switchAccount) {
-            steps.add(new BeforeSwitch(handler));
-            if (attendance != null) {
-                steps.add(new WindowStep("RETURN_TO_WORKPLACE", root -> {
-                    attendance.close();
-                    return attendance.advance(root, windows, handler, this::signal);
-                }));
-            }
-            steps.add(new WindowStep("SWITCH_ACCOUNT", accounts::advance));
         }
     }
 
@@ -130,7 +119,7 @@ final class TaskPlan {
             if (accounts != null) {
                 accounts.cancel();
             }
-            accounts = new FeishuAccountManager(windows, handler, this::signal, null, run, expected);
+            accounts = new FeishuAccountManager(windows, handler, this::signal, legacy, run, expected);
             attendance = null;
             // 首次启动、上一项考勤结束及中断恢复都可能停在假勤。只关闭确认为假勤的页面。
             AppNavigator back = FeishuAttendance.close();
@@ -140,7 +129,9 @@ final class TaskPlan {
                 }
                 return accounts.prepare(root, false, false);
             }));
-            steps.add(new BeforeSwitch(handler));
+            if (!legacy || index > 0) {
+                steps.add(new BeforeSwitch(handler));
+            }
             steps.add(new WindowStep("VERIFY_ACCOUNT", accounts::advance));
         }
         return steps.poll();
@@ -168,8 +159,8 @@ final class TaskPlan {
         }
         int index = run.accountIndex();
         Config.FeishuIdentity expected = identities.get(index);
-        if (verifying && punchIds.contains(expected.id) && run.phase() != TaskRun.Phase.PUNCH_DONE) {
-            // 直到身份验证成功才创建该身份的考勤实例。任务没有选择班次时只记录跳过。
+        if (verifying && run.phase() != TaskRun.Phase.PUNCH_DONE) {
+            // 所有已核实身份共用相同规则。总开关关闭或本任务不打卡时，工厂返回空。
             attendance = AttendanceTaskManager.forTask(app, run);
             if (attendance != null) {
                 steps.add(new WindowStep("ATTENDANCE", this::punch));
@@ -304,10 +295,7 @@ final class TaskPlan {
             if (result != AppNavigator.Result.WAITING) {
                 TaskCallback done = callback;
                 cancel();
-                String reason = "SWITCH_ACCOUNT".equals(name) ? "ACCOUNT" : "ACTION_REJECTED";
-                if (problem != null) {
-                    reason = problem;
-                }
+                String reason = problem == null ? "ACTION_REJECTED" : problem;
                 done.complete(result == AppNavigator.Result.COMPLETE ? TaskResult.SUCCESS : TaskResult.failed(reason));
             }
         }

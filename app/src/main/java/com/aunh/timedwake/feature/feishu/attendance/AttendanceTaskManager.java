@@ -19,7 +19,7 @@ public final class AttendanceTaskManager {
     public static final String PACKAGE = FeishuAttendance.PACKAGE;
 
     private enum Phase {
-        READY, OPENING, PUNCHING, FINISHED, CLOSING, CLOSED
+        READY, OPENING, PUNCHING, FINISHED
     }
 
     private final FeishuPunch punch;
@@ -61,14 +61,6 @@ public final class AttendanceTaskManager {
         }
     }
 
-    /** 由任务计划决定是否退出假勤。 */
-    public void close() {
-        if (phase == Phase.FINISHED) {
-            navigation = FeishuAttendance.close();
-            phase = Phase.CLOSING;
-        }
-    }
-
     /** 仅在打卡步骤报告识别原因，打开或退出假勤时仍按导航结果处理。 */
     public String punchProblem() {
         return phase == Phase.PUNCHING ? punch.problem : null;
@@ -84,10 +76,6 @@ public final class AttendanceTaskManager {
                 return result;
             }
             navigation = null;
-            if (phase == Phase.CLOSING) {
-                phase = Phase.CLOSED;
-                return AppNavigator.Result.COMPLETE;
-            }
             LogBuffer.i("STAGE=FEISHU_ATTENDANCE_OPENED");
             phase = Phase.PUNCHING;
         }

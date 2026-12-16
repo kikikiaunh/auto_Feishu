@@ -308,13 +308,6 @@
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="在每日任务中选择上班或下班打卡。只有勾选的账号参与考勤。"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
-
                 <Switch
                     android:id="@+id/sw_feishu_switch"
                     android:layout_width="match_parent"
@@ -339,16 +332,6 @@
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
 
-                    <EditText
-                        android:id="@+id/et_feishu_account"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="目标账号（飞书侧栏显示名称）"
-                        android:inputType="textNoSuggestions"
-                        android:maxLines="1"
-                        android:minHeight="48dp"
-                        android:textSize="14sp" />
-
                     <LinearLayout
                         android:id="@+id/ll_account_order"
                         android:layout_width="match_parent"
@@ -363,28 +346,6 @@
                         android:minHeight="48dp"
                         android:text="＋ 添加账号" />
 
-                    <LinearLayout
-                        android:id="@+id/ll_punch_accounts"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:visibility="gone">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="打卡账号"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <LinearLayout
-                            android:id="@+id/ll_punch_choices"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical" />
-                    </LinearLayout>
-
                     <Button
                         android:id="@+id/btn_save_feishu_account"
                         style="@style/SmallButton"
@@ -395,15 +356,6 @@
                         android:minHeight="48dp"
                         android:text="保存设置" />
                 </LinearLayout>
-
-                <Switch
-                    android:id="@+id/sw_punch_current"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="当前账号参与打卡"
-                    android:textColor="@color/text_primary"
-                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

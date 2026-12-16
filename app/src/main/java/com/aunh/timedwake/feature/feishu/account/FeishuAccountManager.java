@@ -30,12 +30,12 @@ public final class FeishuAccountManager {
     private boolean failed;
     private boolean cancelled;
 
-    public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, String target, TaskRun run, Config.FeishuIdentity expected) {
+    public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, boolean legacy, TaskRun run, Config.FeishuIdentity expected) {
         this.run = run;
         this.windows = windows;
         this.handler = handler;
         this.signal = signal;
-        this.account = target == null && expected == null ? null : new FeishuAccountSwitch(target, run, expected);
+        this.account = expected == null ? null : new FeishuAccountSwitch(legacy, run, expected);
     }
 
     public void cancel() {

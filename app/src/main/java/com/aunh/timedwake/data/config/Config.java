@@ -25,8 +25,6 @@ public final class Config {
     public static final String K_FEISHU_SWITCH = "feishu_switch";
     public static final String K_FEISHU_ACCOUNT = "feishu_account";
     private static final String ACCOUNT_LIST = "feishu_ordered_accounts";
-    private static final String PUNCH_IDS = "feishu_punch_ids";
-    private static final String PUNCH_CURRENT = "feishu_punch_current";
     public static final String K_DEFAULT_STAY = "default_stay";
     /** 上次尝试同步节假日数据的时间，用于判断启动时是否需要补同步。 */
     public static final String K_HOLIDAY_SYNC_AT = "holiday_sync_at";
@@ -75,7 +73,9 @@ public final class Config {
 
     public static void setFeishuPunch(Context c, boolean enabled) {
         if (enabled != feishuPunchEnabled(c)) {
-            sp(c).edit().putBoolean(K_FEISHU_PUNCH, enabled).putLong("action_revision", actionRevision(c) + 1).apply();
+            // 新版只使用全局开关，旧的逐账号选择不再读取。
+            sp(c).edit().putBoolean(K_FEISHU_PUNCH, enabled).remove("feishu_punch_ids").remove("feishu_punch_current")
+                    .putLong("action_revision", actionRevision(c) + 1).apply();
         }
     }
 
@@ -83,7 +83,7 @@ public final class Config {
         return sp(c).getBoolean(K_FEISHU_SWITCH, false);
     }
 
-    /** 本地 ID 用来关联打卡选择，不能当作飞书侧栏的身份凭据。 */
+    /** 本地 ID 用来关联本轮执行进度，不能当作飞书侧栏的身份凭据。 */
     public static final class FeishuIdentity {
         public final String id;
         public final String name;
@@ -126,29 +126,14 @@ public final class Config {
         }
     }
 
-    public static Set<String> punchIds(Context c) {
-        return new HashSet<>(sp(c).getStringSet(PUNCH_IDS, Collections.emptySet()));
-    }
-
-    /** 未开启切换和旧模式仍默认处理当前账号。此选项不改动列表中的勾选。 */
-    public static boolean punchCurrent(Context c) {
-        return sp(c).getBoolean(PUNCH_CURRENT, true);
-    }
-
-    public static void setPunchCurrent(Context c, boolean enabled) {
-        if (enabled != punchCurrent(c)) {
-            sp(c).edit().putBoolean(PUNCH_CURRENT, enabled).putLong("action_revision", actionRevision(c) + 1).apply();
-        }
-    }
-
     public static void disableSwitch(Context c) {
         if (feishuSwitchEnabled(c)) {
             sp(c).edit().putBoolean(K_FEISHU_SWITCH, false).putLong("action_revision", actionRevision(c) + 1).apply();
         }
     }
 
-    /** 按录入顺序保存身份，独立保存打卡 ID 集合。一次写入避免删除后残留旧勾选。 */
-    public static boolean saveIdentities(Context c, List<FeishuIdentity> accounts, Set<String> selected) {
+    /** 仅保存从上到下的身份信息，新增和删除账号均不改变全局打卡开关。 */
+    public static boolean saveIdentities(Context c, List<FeishuIdentity> accounts) {
         JSONArray array = new JSONArray();
         try {
             for (FeishuIdentity identity : accounts) {
@@ -158,10 +143,11 @@ public final class Config {
             return false;
         }
         String raw = array.toString();
-        if (feishuSwitchEnabled(c) && raw.equals(sp(c).getString(ACCOUNT_LIST, null)) && selected.equals(punchIds(c))) {
-            return true;
+        SharedPreferences.Editor edit = sp(c).edit().remove("feishu_punch_ids").remove("feishu_punch_current");
+        if (feishuSwitchEnabled(c) && raw.equals(sp(c).getString(ACCOUNT_LIST, null))) {
+            return edit.commit();
         }
-        return sp(c).edit().putString(ACCOUNT_LIST, raw).putStringSet(PUNCH_IDS, selected).putBoolean(K_FEISHU_SWITCH, true)
+        return edit.putString(ACCOUNT_LIST, raw).putBoolean(K_FEISHU_SWITCH, true)
                 .remove(K_FEISHU_ACCOUNT).putLong("action_revision", actionRevision(c) + 1).commit();
     }
 

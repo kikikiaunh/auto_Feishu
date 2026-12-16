@@ -1,9 +1,7 @@
 package com.aunh.timedwake.ui.settings;
 
 import android.app.Activity;
-import android.text.Editable;
 import android.text.InputType;
-import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -18,22 +16,14 @@ import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.feature.feishu.account.FeishuAccountManager;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
-/** 账号顺序和打卡选择分别编辑。只有保存后的列表能用于定时任务。 */
+/** 打卡总开关独立生效。账号列表只负责顺序和身份核对。 */
 public final class AdvancedSettings {
     private final Activity activity;
-    private final Switch punch;
     private final Switch switching;
-    private final Switch current;
-    private final EditText oldTarget;
-    private final Button add;
     private final LinearLayout order;
-    private final LinearLayout choices;
     private final List<Row> rows = new ArrayList<>();
     private boolean legacy;
 
@@ -43,49 +33,36 @@ public final class AdvancedSettings {
 
     private AdvancedSettings(Activity activity) {
         this.activity = activity;
-        punch = activity.findViewById(R.id.sw_feishu_punch);
+        Switch punch = activity.findViewById(R.id.sw_feishu_punch);
         switching = activity.findViewById(R.id.sw_feishu_switch);
-        current = activity.findViewById(R.id.sw_punch_current);
-        oldTarget = activity.findViewById(R.id.et_feishu_account);
-        add = activity.findViewById(R.id.btn_add_account);
         order = activity.findViewById(R.id.ll_account_order);
-        choices = activity.findViewById(R.id.ll_punch_choices);
         punch.setChecked(Config.feishuPunchEnabled(activity));
         switching.setChecked(Config.feishuSwitchEnabled(activity));
-        current.setChecked(Config.punchCurrent(activity));
         legacy = Config.legacySwitch(activity);
-        oldTarget.setText(Config.feishuAccount(activity));
-        Set<String> selected = Config.punchIds(activity);
         for (Config.FeishuIdentity account : Config.identities(activity)) {
-            rows.add(new Row(account, selected.contains(account.id)));
+            rows.add(new Row(account));
         }
-        if (!legacy && rows.isEmpty()) {
-            rows.add(new Row(null, false));
+        if (rows.isEmpty()) {
+            Row first = new Row(null);
+            if (legacy) {
+                first.name.setText(Config.feishuAccount(activity));
+            }
+            rows.add(first);
         }
         renderRows();
         updateVisibility();
-        punch.setOnCheckedChangeListener((button, checked) -> {
-            Config.setFeishuPunch(activity, checked);
-            updateVisibility();
-        });
-        current.setOnCheckedChangeListener((button, checked) -> Config.setPunchCurrent(activity, checked));
+        punch.setOnCheckedChangeListener((button, checked) -> Config.setFeishuPunch(activity, checked));
         switching.setOnCheckedChangeListener((button, checked) -> {
-            // 关闭立即生效，不删除已保存的顺序或考勤名单。重新启用需点保存。
+            // 关闭立即生效，保留账号顺序。重新启用需点保存。
             if (!checked) {
                 Config.disableSwitch(activity);
             }
             updateVisibility();
         });
-        add.setOnClickListener(v -> {
-            if (legacy) {
-                legacy = false;
-                Row first = new Row(null, false);
-                first.name.setText(oldTarget.getText().toString().trim());
-                rows.add(first);
-                updateVisibility();
-            } else {
-                rows.add(new Row(null, false));
-            }
+        activity.findViewById(R.id.btn_add_account).setOnClickListener(v -> {
+            legacy = false;
+            rows.add(new Row(null));
+            updateVisibility();
             renderRows();
             rows.get(rows.size() - 1).name.requestFocus();
         });
@@ -93,30 +70,17 @@ public final class AdvancedSettings {
     }
 
     private void updateVisibility() {
-        boolean list = switching.isChecked() && !legacy;
         activity.findViewById(R.id.ll_feishu_account).setVisibility(switching.isChecked() ? View.VISIBLE : View.GONE);
-        oldTarget.setVisibility(legacy ? View.VISIBLE : View.GONE);
-        current.setVisibility(punch.isChecked() && !list ? View.VISIBLE : View.GONE);
-        activity.findViewById(R.id.ll_punch_accounts).setVisibility(punch.isChecked() && list ? View.VISIBLE : View.GONE);
-        add.setText(legacy ? "改用顺序账号列表" : "＋ 添加账号");
         TextView hint = activity.findViewById(R.id.tv_account_hint);
-        hint.setText(legacy ? "旧版模式：先处理当前账号，再切换一次。留空切到下一个，填写名称则选择首个其他匹配项。"
-                : "每次从第一个账号开始，结束后保持最后一个。飞书侧栏有同名时，请填写资料区的个人显示名。无法唯一确认时停止。修改后请保存。");
+        hint.setText(legacy ? "旧配置先处理当前账号，留空切到下一个。添加账号或填写个人显示名后按列表执行。"
+                : "按列表顺序执行。同名账号请填写个人显示名。");
     }
 
-    /** 同一行的输入和开关始终随该行一起移动，同名账号也不会串用打卡选择。 */
+    /** 界面和保存都沿用添加顺序。 */
     private void renderRows() {
         order.removeAllViews();
-        choices.removeAllViews();
-        for (int i = 0; i < rows.size(); i++) {
-            Row row = rows.get(i);
-            row.number = i + 1;
-            row.name.setHint("账号 " + row.number + "（侧栏名称）");
-            row.up.setEnabled(i > 0);
-            row.updateLabel();
+        for (Row row : rows) {
             order.addView(row.line);
-            order.addView(row.profile);
-            choices.addView(row.selected);
         }
     }
 
@@ -124,15 +88,15 @@ public final class AdvancedSettings {
         if (!switching.isChecked()) {
             return;
         }
-        if (legacy) {
-            Config.setFeishuSwitch(activity, true, oldTarget.getText().toString().trim());
+        // 旧配置只改侧栏名称时保留旧语义，填写个人显示名或添加账号并保存后使用顺序列表。
+        if (legacy && rows.size() == 1 && rows.get(0).profile.getText().toString().trim().isEmpty()) {
+            Config.setFeishuSwitch(activity, true, rows.get(0).name.getText().toString().trim());
         } else {
             if (rows.isEmpty()) {
                 Toast.makeText(activity, "请至少添加一个账号", Toast.LENGTH_SHORT).show();
                 return;
             }
             List<Config.FeishuIdentity> accounts = new ArrayList<>();
-            Set<String> selected = new HashSet<>();
             for (Row row : rows) {
                 String name = row.name.getText().toString().trim();
                 String profile = row.profile.getText().toString().trim();
@@ -152,31 +116,28 @@ public final class AdvancedSettings {
                     }
                 }
                 accounts.add(new Config.FeishuIdentity(row.id, name, profile));
-                if (row.selected.isChecked()) {
-                    selected.add(row.id);
-                }
             }
-            if (!Config.saveIdentities(activity, accounts, selected)) {
+            if (!Config.saveIdentities(activity, accounts)) {
                 Toast.makeText(activity, "保存账号配置失败", Toast.LENGTH_SHORT).show();
                 return;
             }
+            legacy = false;
+            updateVisibility();
         }
         String message = FeishuAccountManager.PACKAGE.equals(Config.targetPackage(activity))
                 ? "已保存账号设置" : "已保存，仅在目标应用为飞书时生效";
         Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();
     }
 
-    private final class Row implements TextWatcher {
+    private final class Row {
         final LinearLayout line = new LinearLayout(activity);
         final EditText name = new EditText(activity);
         final EditText profile = new EditText(activity);
-        final Switch selected = new Switch(activity);
-        final Button up = new Button(activity, null, android.R.attr.borderlessButtonStyle);
         final String id;
-        int number;
 
-        Row(Config.FeishuIdentity account, boolean checked) {
+        Row(Config.FeishuIdentity account) {
             id = account == null ? UUID.randomUUID().toString() : account.id;
+            line.setOrientation(LinearLayout.HORIZONTAL);
             line.setGravity(Gravity.CENTER_VERTICAL);
             int height = Math.round(48 * activity.getResources().getDisplayMetrics().density);
             for (EditText input : new EditText[]{name, profile}) {
@@ -185,56 +146,32 @@ public final class AdvancedSettings {
                 input.setMinHeight(height);
                 input.setTextSize(14);
             }
-            profile.setHint("个人显示名（同名必填）");
+            name.setHint("账号");
+            profile.setHint("个人显示名");
             if (account != null) {
                 name.setText(account.name);
                 profile.setText(account.profile);
             }
-            selected.setMinHeight(height);
-            selected.setChecked(checked);
-            name.addTextChangedListener(this);
-            profile.addTextChangedListener(this);
+            // 括号仅用于展示，两项分别保存，账号名称本身含括号也不影响匹配。
+            TextView left = new TextView(activity);
+            left.setText("（");
+            TextView right = new TextView(activity);
+            right.setText("）");
             line.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            up.setText("上移");
-            up.setOnClickListener(v -> {
-                int index = rows.indexOf(this);
-                if (index > 0) {
-                    Collections.swap(rows, index - 1, index);
-                    renderRows();
-                }
-            });
+            line.addView(left);
+            line.addView(profile, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            line.addView(right);
             Button remove = new Button(activity, null, android.R.attr.borderlessButtonStyle);
             remove.setText("删除");
+            remove.setPadding(0, 0, 0, 0);
+            remove.setSingleLine(true);
             remove.setOnClickListener(v -> {
                 rows.remove(this);
+                legacy = false;
+                updateVisibility();
                 renderRows();
             });
-            int actionWidth = Math.round(64 * activity.getResources().getDisplayMetrics().density);
-            line.addView(up, actionWidth, height);
-            line.addView(remove, actionWidth, height);
-        }
-
-        void updateLabel() {
-            String label = number + "　" + name.getText().toString().trim();
-            String display = profile.getText().toString().trim();
-            selected.setText(display.isEmpty() ? label : label + "（" + display + "）");
-        }
-
-        @Override
-        public void afterTextChanged(Editable text) {
-            // 修改身份后不能让新目标继承旧账号的打卡授权。
-            if (selected.isChecked()) {
-                selected.setChecked(false);
-            }
-            updateLabel();
-        }
-
-        @Override
-        public void beforeTextChanged(CharSequence text, int start, int count, int after) {
-        }
-
-        @Override
-        public void onTextChanged(CharSequence text, int start, int before, int count) {
+            line.addView(remove, height, height);
         }
     }
 }
