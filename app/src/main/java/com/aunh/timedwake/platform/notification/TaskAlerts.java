@@ -35,6 +35,10 @@ public final class TaskAlerts {
             case "NETWORK": message = "飞书提示网络异常，请检查连接。"; break;
             case "ACCOUNT": message = "飞书身份异常或找不到目标账号，请核对。"; break;
             case "PAGE": message = "未识别预期的飞书页面，请核对页面和版本。"; break;
+            case "PUNCH_SHIFT": message = "已打开假勤，无法唯一识别任务对应的上下班班次。"; break;
+            case "PUNCH_BUTTON": message = "已找到对应班次，未找到唯一可用的打卡按钮。"; break;
+            case "PUNCH_OUTSIDE": message = "飞书提示当前不在打卡范围内，本轮未提交。"; break;
+            case "PUNCH_RANGE": message = "未能确认已进入打卡范围，请检查飞书定位状态。本轮未提交。"; break;
             case "PUNCH_SENT": message = "打卡结果未确认，请在飞书核实。本轮不会重复提交。"; break;
             case "SWITCH_SENT": message = "切换结果未确认，请在飞书核实当前身份。"; break;
             case "STORAGE": message = "无法保存或读取执行状态，已停止本轮操作。"; break;

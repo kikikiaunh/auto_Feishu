@@ -1,6 +1,7 @@
 package com.aunh.timedwake.feature.feishu.attendance;
 
 import android.content.Context;
+import android.os.Handler;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.aunh.timedwake.common.log.LogBuffer;
@@ -8,6 +9,7 @@ import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRepository;
 import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.accessibility.AppNavigator;
+import com.aunh.timedwake.platform.accessibility.WindowAccess;
 
 import org.json.JSONObject;
 
@@ -67,7 +69,12 @@ public final class AttendanceTaskManager {
         }
     }
 
-    public AppNavigator.Result advance(AccessibilityNodeInfo root) {
+    /** 仅在打卡步骤报告识别原因，打开或退出假勤时仍按导航结果处理。 */
+    public String punchProblem() {
+        return phase == Phase.PUNCHING ? punch.problem : null;
+    }
+
+    public AppNavigator.Result advance(AccessibilityNodeInfo root, WindowAccess windows, Handler handler, Runnable signal) {
         if (root == null || root.getPackageName() == null || !PACKAGE.contentEquals(root.getPackageName())) {
             return AppNavigator.Result.WAITING;
         }
@@ -87,7 +94,7 @@ public final class AttendanceTaskManager {
         if (phase != Phase.PUNCHING) {
             return AppNavigator.Result.WAITING;
         }
-        AppNavigator.Result result = punch.advance(root);
+        AppNavigator.Result result = punch.advance(root, windows, handler, signal);
         if (result == AppNavigator.Result.COMPLETE) {
             phase = Phase.FINISHED;
         }

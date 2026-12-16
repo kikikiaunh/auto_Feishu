@@ -1,11 +1,14 @@
 package com.aunh.timedwake.feature.feishu.attendance;
 
+import android.graphics.Rect;
+import android.os.Handler;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.task.TaskRepository;
 import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.accessibility.AppNavigator;
+import com.aunh.timedwake.platform.accessibility.WindowAccess;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +19,8 @@ final class FeishuPunch {
     private final String shift;
     private final String buttonText;
     private final TaskRun run;
+    // 每次以当前窗口重新判断，供执行器在本步骤超时或拒绝时报告具体原因。
+    String problem;
 
     FeishuPunch(TaskRepository.PunchType type, TaskRun run) {
         this.run = run;
@@ -23,30 +28,30 @@ final class FeishuPunch {
         buttonText = shift + "打卡";
     }
 
-    AppNavigator.Result advance(AccessibilityNodeInfo root) {
+    AppNavigator.Result advance(AccessibilityNodeInfo root, WindowAccess windows, Handler handler, Runnable signal) {
+        problem = "PAGE";
         AccessibilityNodeInfo page = FeishuAttendance.punchPage(root);
         if (page == null) {
             return AppNavigator.Result.WAITING;
         }
 
-        // 小程序正文的虚拟节点没有稳定的资源 ID，按当前 WebView 中可见的标签识别，不缓存旧窗口节点。
+        // 只比较标题开头的完整班次词，忽略后面的时间，避免把“上班打卡”“下班打卡”当成标题。
+        problem = "PUNCH_SHIFT";
         List<AccessibilityNodeInfo> labels = new ArrayList<>();
         collectLabels(page, false, labels);
         AccessibilityNodeInfo heading = null;
-        AccessibilityNodeInfo button = null;
         for (AccessibilityNodeInfo label : labels) {
             String text = labelText(label);
-            if (text.startsWith(shift) && !text.startsWith(buttonText)) {
+            int end = 0;
+            while (end < text.length() && Character.isLetter(text.charAt(end))) {
+                end++;
+            }
+            String keyword = text.substring(0, end);
+            if (keyword.equals(shift) || keyword.equals("应" + shift)) {
                 if (heading != null) {
                     return AppNavigator.Result.WAITING;
                 }
                 heading = label;
-            }
-            if (buttonText.equals(text)) {
-                if (button != null) {
-                    return AppNavigator.Result.WAITING;
-                }
-                button = label;
             }
         }
         if (heading == null) {
@@ -61,51 +66,126 @@ final class FeishuPunch {
         }
         List<AccessibilityNodeInfo> fields = new ArrayList<>();
         collectLabels(record, true, fields);
+        // 按钮、范围和回执必须来自同一班次，禁止用上班的记录或定位状态证明下班可打卡。
+        AccessibilityNodeInfo button = null;
+        boolean duplicateButton = false;
         boolean completed = false;
         boolean update = false;
+        boolean inRange = false;
+        boolean outside = false;
         String other = "上班".equals(shift) ? "下班" : "上班";
         for (AccessibilityNodeInfo field : fields) {
             String text = labelText(field);
-            if (text.startsWith(other)) {
+            if (text.startsWith(other) || text.startsWith("应" + other)) {
                 return AppNavigator.Result.WAITING;
             }
-            if (text.contains("已打卡")) {
+            if (buttonText.equals(text)) {
+                if (button != null) {
+                    duplicateButton = true;
+                }
+                button = field;
+            }
+            if (text.startsWith("已打卡")) {
                 completed = true;
             }
             if (text.contains("更新打卡") || text.contains("重新打卡")) {
                 update = true;
             }
+            if (text.equals("已进入打卡范围") || text.startsWith("已进入打卡范围:") || text.startsWith("已进入打卡范围：")) {
+                inRange = true;
+            } else if (text.contains("未进入打卡范围") || text.contains("不在打卡范围") || text.contains("打卡范围外")
+                    || text.contains("超出打卡范围") || text.contains("已离开打卡范围")) {
+                outside = true;
+            }
         }
         boolean submitted = run.phase() == TaskRun.Phase.PUNCH_SENT;
         if (completed) {
             if (!run.mark(TaskRun.Phase.PUNCH_DONE)) {
+                problem = "STORAGE";
                 return AppNavigator.Result.REJECTED;
             }
+            problem = null;
             LogBuffer.i(submitted ? "STAGE=PUNCH_CONFIRMED" : "STAGE=PUNCH_ALREADY_RECORDED");
             return AppNavigator.Result.COMPLETE;
         }
-        if (submitted || update || button == null || !button.isEnabled()) {
+        // 触摸已发出或进程中断后恢复时，只等当前班次的已打卡记录，绝不重新提交。
+        if (submitted) {
+            problem = "PUNCH_SENT";
+            return AppNavigator.Result.WAITING;
+        }
+        if (outside) {
+            problem = "PUNCH_OUTSIDE";
+            return AppNavigator.Result.REJECTED;
+        }
+        problem = "PUNCH_BUTTON";
+        if (update || duplicateButton || button == null) {
+            return AppNavigator.Result.WAITING;
+        }
+        if (!inRange) {
+            // 定位加载时可能只有按钮。沿用步骤期限等待范围明确，不在状态未知时点击。
+            problem = "PUNCH_RANGE";
+            return AppNavigator.Result.WAITING;
+        }
+        if (!button.isEnabled()) {
             return AppNavigator.Result.WAITING;
         }
 
-        // 只接受完整班次按钮或其直接可点击父控件，不使用屏幕坐标，不处理另行确认的弹窗。
+        // 优先使用按钮或直接父控件的点击动作。网页节点均不可点击时，只触摸目标文字中心。
         AccessibilityNodeInfo target = button.isClickable() ? button : button.getParent();
-        if (target == null || !target.isVisibleToUser() || !target.isEnabled() || !target.isClickable()) {
+        if (target == null || !target.isVisibleToUser() || !target.isEnabled()) {
             return AppNavigator.Result.WAITING;
         }
         String targetText = labelText(target);
         if (!targetText.isEmpty() && !buttonText.equals(targetText)) {
             return AppNavigator.Result.WAITING;
         }
+        Rect bounds = new Rect();
+        if (!target.isClickable()) {
+            // 仅限当前飞书打卡页，拒绝被裁剪、移位或已失效的节点，不使用固定屏幕坐标。
+            AccessibilityNodeInfo current = windows.root(FeishuAttendance.PACKAGE);
+            if (current == null || !page.equals(FeishuAttendance.punchPage(current))) {
+                return AppNavigator.Result.WAITING;
+            }
+            button.getBoundsInScreen(bounds);
+            Rect section = new Rect();
+            Rect window = new Rect();
+            record.getBoundsInScreen(section);
+            current.getBoundsInScreen(window);
+            if (bounds.isEmpty() || !section.contains(bounds) || !window.contains(bounds) || !button.refresh()) {
+                return AppNavigator.Result.WAITING;
+            }
+            Rect latest = new Rect();
+            button.getBoundsInScreen(latest);
+            if (!bounds.equals(latest) || !button.isVisibleToUser() || !button.isEnabled() || !buttonText.equals(labelText(button))) {
+                return AppNavigator.Result.WAITING;
+            }
+        }
         // 在触摸前落盘。即便刚写完进程就被终止，也只能核实记录，不能再次提交。
         if (run.phase() != TaskRun.Phase.ATTENDANCE || !run.mark(TaskRun.Phase.PUNCH_SENT)) {
+            problem = "STORAGE";
             return AppNavigator.Result.REJECTED;
         }
-        if (!target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-            LogBuffer.i("STAGE=PUNCH_STOP reason=CLICK_REJECTED");
-            return AppNavigator.Result.REJECTED;
+        problem = "PUNCH_SENT";
+        if (target.isClickable()) {
+            if (!target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                LogBuffer.i("STAGE=PUNCH_STOP reason=CLICK_REJECTED");
+                return AppNavigator.Result.REJECTED;
+            }
+            LogBuffer.i("STAGE=PUNCH_REQUESTED method=ACTION_CLICK");
+        } else {
+            // 手势回调只触发读回，不能充当打卡成功的依据。取消时同样禁止补点。
+            windows.tap(bounds.centerX(), bounds.centerY(), handler, () -> {
+                if (run.phase() == TaskRun.Phase.PUNCH_SENT) {
+                    signal.run();
+                }
+            }, () -> {
+                if (run.phase() == TaskRun.Phase.PUNCH_SENT) {
+                    LogBuffer.i("STAGE=PUNCH_STOP reason=GESTURE_CANCELLED");
+                    signal.run();
+                }
+            });
+            LogBuffer.i("STAGE=PUNCH_REQUESTED method=GESTURE");
         }
-        LogBuffer.i("STAGE=PUNCH_REQUESTED");
         return AppNavigator.Result.WAITING;
     }
 

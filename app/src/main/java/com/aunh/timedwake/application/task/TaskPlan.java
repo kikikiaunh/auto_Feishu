@@ -57,7 +57,10 @@ final class TaskPlan {
                     return AppNavigator.Result.REJECTED;
                 }
                 attendance.open();
-                return attendance.advance(root);
+                // 记录最近一次未通过的打卡条件，超时和明确拒绝均显示该条件。
+                AppNavigator.Result result = attendance.advance(root, windows, handler, this::signal);
+                problem = attendance.punchProblem();
+                return result;
             }));
         }
         if (switchAccount) {
@@ -65,7 +68,7 @@ final class TaskPlan {
             if (attendance != null) {
                 steps.add(new WindowStep("RETURN_TO_WORKPLACE", root -> {
                     attendance.close();
-                    return attendance.advance(root);
+                    return attendance.advance(root, windows, handler, this::signal);
                 }));
             }
             steps.add(new WindowStep("SWITCH_ACCOUNT", accounts::advance));
@@ -181,6 +184,9 @@ final class TaskPlan {
                 TaskCallback done = callback;
                 cancel();
                 String reason = "SWITCH_ACCOUNT".equals(name) ? "ACCOUNT" : "ACTION_REJECTED";
+                if (problem != null) {
+                    reason = problem;
+                }
                 done.complete(result == AppNavigator.Result.COMPLETE ? TaskResult.SUCCESS : TaskResult.failed(reason));
             }
         }
