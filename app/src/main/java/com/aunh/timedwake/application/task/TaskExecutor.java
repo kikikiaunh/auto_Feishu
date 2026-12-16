@@ -141,7 +141,6 @@ public final class TaskExecutor {
             TaskResult result = "TIMEOUT".equals(reason) ? TaskResult.TIMEOUT : TaskResult.failed(reason);
             // 步骤超时允许计划处理已验证身份的考勤失败。整轮到期绝不推进下一个身份。
             if (step != null && SystemClock.uptimeMillis() < context.expiresAtUptimeMs) {
-                step.cancel();
                 complete(step, result);
             } else {
                 finish(result);
@@ -176,6 +175,8 @@ public final class TaskExecutor {
             return;
         }
         work.removeCallbacks(deadline);
+        // 步骤成功或考勤超时后继续下一项时在此释放。终止整轮时由 clearSteps 释放。
+        owner.cancel();
         step = null;
         advance();
     }
@@ -221,20 +222,35 @@ public final class TaskExecutor {
         if (context.status() != TaskContext.Status.PENDING && context.status() != TaskContext.Status.RUNNING) {
             return;
         }
-        context.setStatus(result.status);
         suspended = false;
-        if (result.status == TaskContext.Status.SUCCESS) {
-            request.run.mark(TaskRun.Phase.SUCCESS);
-        } else if (result.status == TaskContext.Status.CANCELLED) {
-            request.run.mark(TaskRun.Phase.CANCELLED);
+        TaskContext.Status status = result.status;
+        String reason = result.reason;
+        // 任务被编辑、停用或删除时，旧轮次已失效，不能用旧终态覆盖新配置。
+        if (!request.run.matches()) {
+            status = TaskContext.Status.CANCELLED;
+            reason = TaskResult.CANCELLED.reason;
         } else {
-            String reason = request.run.failure(result.reason);
-            request.run.mark(TaskRun.Phase.FAILED);
-            int accountNumber = "IDENTITY".equals(reason) ? request.run.accountIndex() + 1 : 0;
+            TaskRun.Phase terminal = TaskRun.Phase.FAILED;
+            if (status == TaskContext.Status.SUCCESS) {
+                terminal = TaskRun.Phase.SUCCESS;
+            } else if (status == TaskContext.Status.CANCELLED) {
+                terminal = TaskRun.Phase.CANCELLED;
+            } else {
+                reason = request.run.failure(reason);
+            }
+            if (!request.run.mark(terminal)) {
+                status = TaskContext.Status.FAILED;
+                reason = "STORAGE";
+            }
+        }
+        context.setStatus(status);
+        if (status == TaskContext.Status.FAILED || status == TaskContext.Status.TIMEOUT) {
+            boolean accountProblem = "IDENTITY".equals(reason) || "ACCOUNT_RECOVERY".equals(reason);
+            int accountNumber = accountProblem ? request.run.accountIndex() + 1 : 0;
             TaskAlerts.show(app, context.taskId, context.scheduledAt, reason, accountNumber);
         }
         String stage = step == null ? "" : " step=" + step.name();
-        LogBuffer.i("STAGE=TASK_END id=" + context.taskId + " status=" + result.status + " reason=" + result.reason + stage);
+        LogBuffer.i("STAGE=TASK_END id=" + context.taskId + " status=" + status + " reason=" + reason + stage);
         clearSteps();
     }
 

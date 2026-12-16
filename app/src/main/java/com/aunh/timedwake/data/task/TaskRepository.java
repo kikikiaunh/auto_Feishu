@@ -1,12 +1,14 @@
 package com.aunh.timedwake.data.task;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
 import com.aunh.timedwake.data.config.Config;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 /** 统一读写原有每日任务列表，保持文件名、字段和任务 ID 不变。 */
 public final class TaskRepository {
@@ -43,21 +45,49 @@ public final class TaskRepository {
         return PunchType.NONE;
     }
 
-    /** 每日定时列表；解析失败时返回空数组，避免旧数据把功能弄崩。 */
+    /** 未设置时返回空数组，损坏时返回 null。读取失败不能当作已删除全部任务。 */
     public static JSONArray dailyList(Context c) {
-        String s = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getString(K_DAILY, "");
-        if (s == null || s.isEmpty()) {
-            return new JSONArray();
-        }
         try {
-            return new JSONArray(s);
-        } catch (JSONException e) {
-            return new JSONArray();
+            String s = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getString(K_DAILY, "");
+            if (s == null || s.isEmpty()) {
+                return new JSONArray();
+            }
+            JSONTokener input = new JSONTokener(s);
+            JSONArray tasks = new JSONArray(input);
+            if (input.nextClean() != 0) {
+                return null;
+            }
+            // 不允许编辑时静默丢弃无法识别的行，保留原始内容供后续恢复。
+            for (int i = 0; i < tasks.length(); i++) {
+                tasks.getJSONObject(i).getLong("id");
+            }
+            return tasks;
+        } catch (JSONException | ClassCastException e) {
+            return null;
         }
     }
 
-    private static void setDailyList(Context c, JSONArray arr) {
-        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().putString(K_DAILY, arr.toString()).apply();
+    private static boolean setDailyList(Context c, JSONArray arr, long id, boolean deleted) {
+        SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+        // 列表与旧轮次一起提交。失败时还原内存中的受影响字段，不更改闹钟和等待队列。
+        SharedPreferences.Editor rollback = prefs.edit().putString(K_DAILY, prefs.getString(K_DAILY, null))
+                .putString("run:" + id, prefs.getString("run:" + id, null));
+        if (prefs.contains("planned:" + id)) {
+            rollback.putLong("planned:" + id, plannedAt(c, id));
+        }
+        SharedPreferences.Editor edit = prefs.edit().putString(K_DAILY, arr.toString())
+                .remove("run:" + id).remove("planned:" + id);
+        if (deleted) {
+            if (prefs.contains("consumed:" + id)) {
+                rollback.putLong("consumed:" + id, consumedAt(c, id));
+            }
+            edit.remove("consumed:" + id);
+        }
+        if (edit.commit()) {
+            return true;
+        }
+        rollback.apply();
+        return false;
     }
 
     /** 下一次计划独立于最近一轮的执行记录，续排不会覆盖本轮状态。 */
@@ -78,31 +108,35 @@ public final class TaskRepository {
         return c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getLong("consumed:" + id, -1L);
     }
 
-    public static JSONObject find(Context c, long id) {
-        JSONArray arr = TaskRepository.dailyList(c);
+    public static JSONObject find(JSONArray arr, long id) {
+        if (arr == null) {
+            return null;
+        }
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
-            if (o != null && o.optLong("id") == id) {
+            if (o.optLong("id") == id) {
                 return o;
             }
         }
         return null;
     }
 
-    /** 用 id 覆盖或追加一条，保证列表里不会出现重复 id。 */
-    public static void save(Context c, JSONObject item) {
+    /** 只替换首个同 ID 任务，移除该 ID 的其余重复项。 */
+    public static boolean save(Context c, JSONObject item) {
         long id = item.optLong("id");
         JSONArray old = dailyList(c);
+        if (old == null) {
+            return false;
+        }
         JSONArray out = new JSONArray();
         boolean replaced = false;
         for (int i = 0; i < old.length(); i++) {
             JSONObject o = old.optJSONObject(i);
-            if (o == null) {
-                continue;
-            }
             if (o.optLong("id") == id) {
-                out.put(item);
-                replaced = true;
+                if (!replaced) {
+                    out.put(item);
+                    replaced = true;
+                }
             } else {
                 out.put(o);
             }
@@ -110,22 +144,21 @@ public final class TaskRepository {
         if (!replaced) {
             out.put(item);
         }
-        // 编辑或停用后不恢复旧请求，也不能拿旧计划套用新配置。
-        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().putString(K_DAILY, out.toString())
-                .remove("run:" + id).remove("planned:" + id).apply();
+        return setDailyList(c, out, id, false);
     }
 
-    public static void delete(Context c, long id) {
-        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().remove("consumed:" + id)
-                .remove("planned:" + id).remove("run:" + id).apply();
+    public static boolean delete(Context c, long id) {
         JSONArray old = dailyList(c);
+        if (old == null) {
+            return false;
+        }
         JSONArray out = new JSONArray();
         for (int i = 0; i < old.length(); i++) {
             JSONObject o = old.optJSONObject(i);
-            if (o != null && o.optLong("id") != id) {
+            if (o.optLong("id") != id) {
                 out.put(o);
             }
         }
-        setDailyList(c, out);
+        return setDailyList(c, out, id, true);
     }
 }

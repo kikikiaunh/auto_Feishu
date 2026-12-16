@@ -175,7 +175,7 @@ final class FeishuPunch {
         } else {
             // 同一轮可有多个账号，迟到的手势回调只允许触发原账号的读回，不能干扰下一项。
             int accountIndex = run.accountIndex();
-            windows.tap(bounds.centerX(), bounds.centerY(), handler, () -> {
+            boolean accepted = windows.tap(bounds.centerX(), bounds.centerY(), handler, () -> {
                 if (run.accountIndex() == accountIndex && run.phase() == TaskRun.Phase.PUNCH_SENT) {
                     signal.run();
                 }
@@ -185,7 +185,9 @@ final class FeishuPunch {
                     signal.run();
                 }
             });
-            LogBuffer.i("STAGE=PUNCH_REQUESTED method=GESTURE");
+            if (accepted) {
+                LogBuffer.i("STAGE=PUNCH_REQUESTED method=GESTURE");
+            }
         }
         return AppNavigator.Result.WAITING;
     }

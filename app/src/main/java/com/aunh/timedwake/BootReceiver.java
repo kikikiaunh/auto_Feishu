@@ -37,7 +37,7 @@ public class BootReceiver extends BroadcastReceiver {
         int n;
         if (clockChanged) {
             TaskScheduler.clearPending();
-            n = ScheduleManager.scheduleAll(context);
+            n = ScheduleManager.scheduleAll(context, true);
             TaskHealthChecker.updateJob(context);
         } else {
             n = TaskHealthChecker.check(context, true);

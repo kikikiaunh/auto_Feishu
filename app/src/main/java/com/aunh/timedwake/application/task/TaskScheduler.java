@@ -17,6 +17,7 @@ import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.alarm.AlarmScheduler;
 import com.aunh.timedwake.platform.notification.TaskAlerts;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** 主线程协调广播、排队、取消和交接。只有当前计划能产生请求，同一计划只消费一次。 */
@@ -28,7 +29,12 @@ public final class TaskScheduler {
     }
 
     public static void enqueue(Context context, long id, long plannedAt) {
-        JSONObject task = TaskRepository.find(context, id);
+        JSONArray tasks = TaskRepository.dailyList(context);
+        if (tasks == null) {
+            TaskAlerts.show(context, 0, 0, "TASK_LIST");
+            return;
+        }
+        JSONObject task = TaskRepository.find(tasks, id);
         if (task == null || !task.optBoolean("on", true)) {
             AlarmScheduler.cancelDaily(context, id);
             queue.remove(id);
@@ -54,7 +60,7 @@ public final class TaskScheduler {
             }
         }
         // 包括已过期或回拨后重复投递的轮次，始终续排下一次。
-        ScheduleManager.rescheduleAfterFire(c, id);
+        ScheduleManager.rescheduleAfterFire(c, task);
     }
 
     static void restore(Context c, JSONObject task, TaskRun run) {
@@ -67,7 +73,9 @@ public final class TaskScheduler {
         }
         TaskRequest request = new TaskRequest(c, task, run);
         if (request.stayMinutes <= 0) {
-            run.mark(TaskRun.Phase.CANCELLED);
+            if (!run.mark(TaskRun.Phase.CANCELLED)) {
+                TaskAlerts.show(c, run.id, run.at, "STORAGE");
+            }
             return;
         }
         long now = System.currentTimeMillis();
@@ -101,10 +109,15 @@ public final class TaskScheduler {
             dispatch(c);
             return null;
         }
+        JSONArray tasks = TaskRepository.dailyList(c);
+        if (tasks == null) {
+            TaskAlerts.show(c, 0, 0, "TASK_LIST");
+            return null;
+        }
         TaskRequest request;
         while ((request = queue.poll()) != null) {
-            JSONObject task = TaskRepository.find(c, request.taskId);
-            if (task == null || !task.optBoolean("on", true) || !request.run.matches()) {
+            JSONObject task = TaskRepository.find(tasks, request.taskId);
+            if (task == null || !task.optBoolean("on", true)) {
                 continue;
             }
             if (request.run.start(request.stayMinutes)) {

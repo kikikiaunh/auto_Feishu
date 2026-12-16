@@ -67,7 +67,7 @@ public class LaunchActivity extends Activity {
         PowerManager pm = getSystemService(PowerManager.class);
         boolean keyguardLocked = km != null && km.isKeyguardLocked();
         boolean keyguardSecure = km != null && km.isKeyguardSecure();
-        LogBuffer.i("STAGE=LAUNCH_ACTIVITY_ONCREATE keyguardLocked=" + keyguardLocked
+        LogBuffer.i("STAGE=LAUNCH_ACTIVITY_BOUND keyguardLocked=" + keyguardLocked
                 + " keyguardSecure=" + keyguardSecure
                 + " screenOn=" + (pm != null && pm.isInteractive()));
 

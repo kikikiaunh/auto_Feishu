@@ -105,13 +105,16 @@ public final class AdvancedSettings {
                     row.name.requestFocus();
                     return;
                 }
-                for (Config.FeishuIdentity previous : accounts) {
+                for (int i = 0; i < accounts.size(); i++) {
+                    Config.FeishuIdentity previous = accounts.get(i);
                     if (!previous.name.equals(name)) {
                         continue;
                     }
                     if (previous.profile.isEmpty() || profile.isEmpty() || previous.profile.equals(profile)) {
-                        row.profile.setError("同名账号请分别填写不同的个人显示名");
-                        row.profile.requestFocus();
+                        // 前一行漏填时定位到那一行，两行填写相同时定位到后填的行。
+                        EditText invalid = previous.profile.isEmpty() ? rows.get(i).profile : row.profile;
+                        invalid.setError("同名账号请分别填写不同的个人显示名");
+                        invalid.requestFocus();
                         return;
                     }
                 }

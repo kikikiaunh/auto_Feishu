@@ -49,26 +49,32 @@ public final class ScheduleManager {
     /** 先清理所有旧请求码，再批量注册，避免两个旧 ID 相撞时误删刚登记的闹钟。 */
     public static void migrateIfNeeded(Context c) {
         if (!c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getBoolean("alarm_data_id", false)) {
-            scheduleAll(c);
+            // 迁移后紧接着执行恢复检查，由恢复检查统一报告缺少的权限。
+            scheduleAll(c, false);
         }
     }
 
     /** 首次迁移与系统时间、时区变更后重新计算未来计划。 */
-    public static int scheduleAll(Context c) {
+    public static int scheduleAll(Context c, boolean reportConditions) {
         JSONArray arr = TaskRepository.dailyList(c);
+        if (arr == null) {
+            if (reportConditions) {
+                TaskAlerts.show(c, 0, 0, "TASK_LIST");
+            }
+            return 0;
+        }
         if (!c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getBoolean("alarm_data_id", false)) {
             for (int i = 0; i < arr.length(); i++) {
-                JSONObject item = arr.optJSONObject(i);
-                if (item != null) {
-                    AlarmScheduler.cancelLegacy(c, item.optLong("id"));
-                }
+                AlarmScheduler.cancelLegacy(c, arr.optJSONObject(i).optLong("id"));
             }
             c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().putBoolean("alarm_data_id", true).remove("last_trigger_at").apply();
         }
         int n = 0;
+        boolean exact = AlarmScheduler.canScheduleExact(c);
+        boolean alarmBlocked = false;
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
-            if (o == null || !o.optBoolean("on", true)) {
+            if (!o.optBoolean("on", true)) {
                 continue;
             }
             // 校时或旧版迁移时丢弃未执行的旧时间点，正在前台的实例仍由原计时器交接。
@@ -77,6 +83,11 @@ public final class ScheduleManager {
             if (active == null || active.taskId != id) {
                 c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().remove("run:" + id).apply();
             }
+            if (!exact) {
+                TaskRepository.clearPlan(c, id);
+                alarmBlocked = true;
+                continue;
+            }
             long next = DailySchedule.nextOccurrence(c, o);
             if (scheduleDaily(c, o, next) == null) {
                 n++;
@@ -84,18 +95,16 @@ public final class ScheduleManager {
                 TaskAlerts.show(c, id, 0, "ALARM");
             }
         }
+        if (alarmBlocked && reportConditions) {
+            TaskAlerts.show(c, 0, 0, "ALARM");
+        }
         return n;
     }
 
-    /** 某条响过之后，用它的配置重排下一次。 */
-    public static void rescheduleAfterFire(Context c, long id) {
-        JSONObject o = TaskRepository.find(c, id);
-        if (o == null || !o.optBoolean("on", true)) {
-            AlarmScheduler.cancelDaily(c, id);
-            return;
-        }
-        if (scheduleDaily(c, o, DailySchedule.nextOccurrence(c, o)) != null) {
-            TaskAlerts.show(c, id, 0, "ALARM");
+    /** 在主线程消费任务后，沿用本次已核实的任务配置续排下一次。 */
+    public static void rescheduleAfterFire(Context c, JSONObject task) {
+        if (scheduleDaily(c, task, DailySchedule.nextOccurrence(c, task)) != null) {
+            TaskAlerts.show(c, task.optLong("id"), 0, "ALARM");
         }
     }
 

@@ -38,7 +38,7 @@ public final class AttendanceTaskManager {
         if (!PACKAGE.equals(run.pkg) || !Config.feishuPunchEnabled(context)) {
             return null;
         }
-        JSONObject item = TaskRepository.find(context, run.id);
+        JSONObject item = TaskRepository.find(TaskRepository.dailyList(context), run.id);
         if (item == null || !item.optBoolean("on", true)) {
             return null;
         }
@@ -46,7 +46,7 @@ public final class AttendanceTaskManager {
         if (type == TaskRepository.PunchType.NONE) {
             return null;
         }
-        LogBuffer.i("STAGE=ATTENDANCE_START type=" + type + " index=" + run.accountIndex());
+        LogBuffer.i("STAGE=ATTENDANCE_CONFIGURED type=" + type + " index=" + run.accountIndex());
         return new AttendanceTaskManager(type, run);
     }
 

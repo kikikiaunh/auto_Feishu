@@ -47,13 +47,13 @@ public final class FeishuAccountManager {
         return inspect(root, closeDrawer, pageReady);
     }
 
-    public AppNavigator.Result advance(AccessibilityNodeInfo root) {
+    public AppNavigator.Result advance(AccessibilityNodeInfo root, boolean closeDrawer) {
         if (phase == Phase.READY || phase == Phase.CLOSE_BEFORE_FIRST) {
             // 恢复时若曾经发送手势，只能打开侧栏核对，不能再次选择身份。
             boolean verifyOnly = run.phase() == TaskRun.Phase.SWITCH_SENT || run.verifiedAccount();
             phase = verifyOnly ? Phase.VERIFY : Phase.OPEN_LIST;
         }
-        return inspect(root, false, false);
+        return inspect(root, closeDrawer, false);
     }
 
     private AppNavigator.Result inspect(AccessibilityNodeInfo root, boolean closeDrawer, boolean pageReady) {
@@ -129,6 +129,9 @@ public final class FeishuAccountManager {
                 phase = Phase.TAPPING_ACCOUNT;
                 dispatchTap(tapBounds.centerX(), tapBounds.centerY());
                 return AppNavigator.Result.WAITING;
+            }
+            if (!closeDrawer) {
+                return AppNavigator.Result.COMPLETE;
             }
         }
 

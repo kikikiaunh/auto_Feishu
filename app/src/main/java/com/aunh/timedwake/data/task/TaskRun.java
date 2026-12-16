@@ -23,7 +23,9 @@ public final class TaskRun {
     public final String pkg;
     private final Context app;
     private final SharedPreferences prefs;
-    private final JSONObject record;
+    private JSONObject record;
+    private String savedRecord;
+    private boolean storageFailed;
     private Phase phase;
 
     private TaskRun(Context c, long id, JSONObject data) throws JSONException {
@@ -31,6 +33,7 @@ public final class TaskRun {
         prefs = app.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
         this.id = id;
         record = data;
+        savedRecord = data.toString();
         at = data.getLong("at");
         order = data.getLong("order");
         pkg = data.getString("pkg");
@@ -45,11 +48,19 @@ public final class TaskRun {
             JSONObject data = new JSONObject().put("at", at).put("order", order).put("pkg", Config.targetPackage(c))
                     .put("revision", Config.actionRevision(c)).put("phase", Phase.WAITING.name());
             TaskRun run = new TaskRun(c, id, data);
+            // 消费失败不能清空上一轮记录，也不能留下尚未保存的消费标记或队列顺序。
+            SharedPreferences.Editor rollback = prefs.edit().putString("run:" + id, prefs.getString("run:" + id, null))
+                    .putLong("planned:" + id, at).putLong("run_order", order - 1);
+            if (prefs.contains("consumed:" + id)) {
+                rollback.putLong("consumed:" + id, TaskRepository.consumedAt(c, id));
+            } else {
+                rollback.remove("consumed:" + id);
+            }
             if (prefs.edit().remove("planned:" + id).putLong("consumed:" + id, at).putLong("run_order", order)
-                    .putString("run:" + id, data.toString()).commit()) {
+                    .putString("run:" + id, run.savedRecord).commit()) {
                 return run;
             }
-            prefs.edit().remove("run:" + id).apply();
+            rollback.apply();
         } catch (JSONException e) {
             LogBuffer.e("STAGE=TASK_RECORD_CREATE_FAIL id=" + id, e);
         }
@@ -102,19 +113,25 @@ public final class TaskRun {
     }
 
     public boolean mark(Phase next) {
-        if (!matches()) {
-            return false;
-        }
+        // 所有字段与阶段一起提交。回滚必须还原嵌套的账号结果列表，不能只改回 phase。
         try {
-            record.put("phase", next.name());
-            if (prefs.edit().putString("run:" + id, record.toString()).commit()) {
-                phase = next;
-                return true;
+            if (matches()) {
+                record.put("phase", next.name());
+                String updated = record.toString();
+                if (prefs.edit().putString("run:" + id, updated).commit()) {
+                    savedRecord = updated;
+                    phase = next;
+                    return true;
+                }
+                // commit 返回失败时 SharedPreferences 的内存值也可能已变，恢复上次成功保存的记录。
+                prefs.edit().putString("run:" + id, savedRecord).apply();
+                storageFailed = true;
             }
+            record = new JSONObject(savedRecord);
         } catch (JSONException e) {
-            LogBuffer.e("STAGE=TASK_RECORD_WRITE_FAIL id=" + id, e);
+            storageFailed = true;
         }
-        TaskAlerts.show(app, id, at, "STORAGE");
+        // 调用方根据当前阶段报告一次异常。配置失效时仅取消，不覆盖用户刚保存的设置。
         return false;
     }
 
@@ -148,6 +165,11 @@ public final class TaskRun {
     /** 在换号前落盘本项 ID。中断时保留 SWITCH_SENT 或 PUNCH_SENT，恢复只能验证已有动作。 */
     public boolean beginAccount(String accountId) {
         if (record.has("accountId")) {
+            // 已进入考勤的中断记录还必须携带原来的身份摘要，只能复核该身份。
+            if ((phase == Phase.ACCOUNT_CONFIRMED || phase == Phase.ATTENDANCE || phase == Phase.PUNCH_SENT || phase == Phase.PUNCH_DONE)
+                    && !verifiedAccount()) {
+                return false;
+            }
             return accountId.equals(record.optString("accountId")) && matches();
         }
         if (phase != Phase.LAUNCHING) {
@@ -221,7 +243,11 @@ public final class TaskRun {
     }
 
     public String failure(String reason) {
-        if ("IDENTITY".equals(reason) || "STORAGE".equals(reason)) {
+        if (storageFailed) {
+            return "STORAGE";
+        }
+        if ("IDENTITY".equals(reason) || "ACCOUNT_RECOVERY".equals(reason) || "STORAGE".equals(reason) || "LOGIN".equals(reason)
+                || "ACCOUNT".equals(reason) || "UPDATE".equals(reason) || "NETWORK".equals(reason)) {
             return reason;
         }
         return phase == Phase.PUNCH_SENT || phase == Phase.SWITCH_SENT ? phase.name() : reason;
@@ -231,17 +257,22 @@ public final class TaskRun {
         if (matches() && !terminal()) {
             String reason = failure(phase == Phase.WAITING ? "EXPIRED" : "TIMEOUT");
             record.remove("until");
-            mark(Phase.EXPIRED);
+            if (!mark(Phase.EXPIRED)) {
+                reason = "STORAGE";
+            }
             TaskAlerts.show(app, id, at, reason);
         }
     }
 
     /** 离开本轮后保留结果防重，不再恢复已主动结束的停留。 */
     public void release() {
-        if (!matches() || until() == 0) {
+        if (!terminal() || !matches() || until() == 0) {
             return;
         }
+        boolean reported = storageFailed;
         record.remove("until");
-        mark(phase);
+        if (!mark(phase) && !reported) {
+            TaskAlerts.show(app, id, at, "STORAGE");
+        }
     }
 }

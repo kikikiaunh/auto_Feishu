@@ -19,11 +19,16 @@ public final class TaskRecovery {
 
     public static int reconcile(Context c, boolean rebuild) {
         JSONArray tasks = TaskRepository.dailyList(c);
+        if (tasks == null) {
+            TaskAlerts.show(c, 0, 0, "TASK_LIST");
+            return 0;
+        }
         boolean exact = AlarmScheduler.canScheduleExact(c);
+        boolean alarmBlocked = false;
         int count = 0;
         for (int i = 0; i < tasks.length(); i++) {
             JSONObject task = tasks.optJSONObject(i);
-            if (task == null || !task.optBoolean("on", true)) {
+            if (!task.optBoolean("on", true)) {
                 continue;
             }
             long id = task.optLong("id");
@@ -31,17 +36,17 @@ public final class TaskRecovery {
             if (run != null) {
                 TaskScheduler.restore(c, task, run);
             }
-            long planned = TaskRepository.plannedAt(c, id);
             if (!exact) {
-                TaskAlerts.show(c, id, 0, "ALARM");
+                alarmBlocked = true;
                 continue;
             }
             // 先检查原计划再判断是否续排。开机和任务广播先后到达都只能消费一次。
-            long next = DailySchedule.nextOccurrence(c, task);
+            long planned = TaskRepository.plannedAt(c, id);
             if (planned > 0 && planned <= System.currentTimeMillis()) {
                 TaskScheduler.consume(c, task, planned);
                 continue;
             }
+            long next = DailySchedule.nextOccurrence(c, task);
             if (planned == next && (next <= 0 || (!rebuild && AlarmScheduler.hasToken(c, id)))) {
                 continue;
             }
@@ -50,6 +55,10 @@ public final class TaskRecovery {
             } else if (next > 0) {
                 TaskAlerts.show(c, id, 0, "ALARM");
             }
+        }
+        // 精确闹钟权限对整个应用生效，同一次巡检只报告一次。单个闹钟登记失败仍保留任务 ID。
+        if (alarmBlocked) {
+            TaskAlerts.show(c, 0, 0, "ALARM");
         }
         TaskScheduler.dispatch(c);
         return count;

@@ -181,7 +181,10 @@ public final class TaskEditor {
             View delete = content.findViewById(R.id.btn_delete_task);
             delete.setVisibility(View.VISIBLE);
             delete.setOnClickListener(v -> {
-                tasks.deleteDaily(existing.optLong("id"));
+                if (!tasks.deleteDaily(existing.optLong("id"))) {
+                    toast("无法读写任务列表，未删除任务");
+                    return;
+                }
                 changed.run();
                 toast("已删除");
                 dlg.dismiss();
@@ -208,6 +211,10 @@ public final class TaskEditor {
             String message = tasks.saveDaily(existing, npHour.getValue(), npMinute.getValue(),
                     npStay.getValue(), delay.getValue(), swEnabled.isChecked(), rep,
                     swSkip.isChecked(), swMakeup.isChecked(), punch);
+            if (message == null) {
+                toast("无法读写任务列表，任务未保存");
+                return;
+            }
             // 按首项也需要切换计算，仅提示等待时间，不修改停留设置。
             if (swEnabled.isChecked() && Config.feishuSwitchEnabled(activity)
                     && FeishuAccountManager.PACKAGE.equals(Config.targetPackage(activity))) {

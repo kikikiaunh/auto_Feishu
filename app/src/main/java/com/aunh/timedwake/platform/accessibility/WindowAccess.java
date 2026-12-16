@@ -42,7 +42,8 @@ public final class WindowAccess {
         }
     }
 
-    public void tap(int x, int y, Handler handler, Runnable completed, Runnable cancelled) {
+    /** 返回系统是否接受手势。未接受时同步通知取消，接受后仍需等待系统回调。 */
+    public boolean tap(int x, int y, Handler handler, Runnable completed, Runnable cancelled) {
         Path path = new Path();
         path.moveTo(x, y);
         GestureDescription.Builder builder = new GestureDescription.Builder();
@@ -61,5 +62,6 @@ public final class WindowAccess {
         if (!accepted) {
             cancelled.run();
         }
+        return accepted;
     }
 }

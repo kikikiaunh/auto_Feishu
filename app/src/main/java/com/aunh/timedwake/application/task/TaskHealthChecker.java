@@ -24,10 +24,14 @@ public final class TaskHealthChecker extends JobService {
 
     public static void updateJob(Context c) {
         JSONArray tasks = TaskRepository.dailyList(c);
+        if (tasks == null) {
+            // 读取失败时保留原有定期检查，不按空列表取消。
+            return;
+        }
         boolean enabled = false;
         for (int i = 0; i < tasks.length(); i++) {
             JSONObject task = tasks.optJSONObject(i);
-            if (task != null && task.optBoolean("on", true)) {
+            if (task.optBoolean("on", true)) {
                 enabled = true;
                 break;
             }

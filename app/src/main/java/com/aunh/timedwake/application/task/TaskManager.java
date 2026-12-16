@@ -22,12 +22,15 @@ public final class TaskManager {
 
     public String setEnabled(JSONObject item, boolean on) {
         try {
-            item.put("on", on);
+            // 写入失败时，首页仍持有原来的开关状态。
+            item = new JSONObject(item.toString()).put("on", on);
         } catch (JSONException e) {
             LogBuffer.e("STAGE=DAILY_TOGGLE_FAIL", e);
             return "更新任务失败";
         }
-        TaskRepository.save(context, item);
+        if (!TaskRepository.save(context, item)) {
+            return "无法读写任务列表，开关未更改";
+        }
         TaskHealthChecker.updateJob(context);
         TaskScheduler.remove(item.optLong("id"), !on);
         if (on) {
@@ -43,6 +46,7 @@ public final class TaskManager {
         return null;
     }
 
+    /** 返回 null 表示未保存，需要保留编辑内容。排程失败时任务已保存，返回具体提示。 */
     public String saveDaily(JSONObject existing, int h, int m, int stay, int delayMinutes, boolean on,
                            int rep, boolean skipHoliday, boolean includeMakeup, TaskRepository.PunchType punch) {
         long id = existing != null ? existing.optLong("id") : System.currentTimeMillis();
@@ -54,7 +58,9 @@ public final class TaskManager {
                     .put("rep", rep)
                     .put("skipHoliday", skipHoliday)
                     .put("includeMakeup", includeMakeup);
-            TaskRepository.save(context, item);
+            if (!TaskRepository.save(context, item)) {
+                return null;
+            }
             TaskHealthChecker.updateJob(context);
             TaskScheduler.remove(id, !on);
             if (on) {
@@ -72,15 +78,18 @@ public final class TaskManager {
             }
         } catch (JSONException e) {
             LogBuffer.e("STAGE=DAILY_SAVE_FAIL", e);
-            return "保存失败";
+            return null;
         }
     }
 
-    public void deleteDaily(long id) {
-        TaskRepository.delete(context, id);
+    public boolean deleteDaily(long id) {
+        if (!TaskRepository.delete(context, id)) {
+            return false;
+        }
         TaskHealthChecker.updateJob(context);
         TaskScheduler.remove(id, true);
         AlarmScheduler.cancelDaily(context, id);
         LogBuffer.i("STAGE=DAILY_DELETED id=" + id);
+        return true;
     }
 }

@@ -101,7 +101,8 @@ final class TaskPlan {
     }
 
     TaskStep next() {
-        if (ordered && steps.isEmpty()) {
+        // 首项在唤起飞书之前核对恢复记录，之后仅在上一项全部结束时准备下一项。
+        if (ordered && (accounts == null || steps.isEmpty())) {
             int index = run.accountIndex();
             if (identities.isEmpty() || index > identities.size()) {
                 stopReason = "IDENTITY";
@@ -113,14 +114,15 @@ final class TaskPlan {
             }
             Config.FeishuIdentity expected = identities.get(index);
             if (!run.beginAccount(expected.id)) {
-                stopReason = "STORAGE";
+                // 旧版中途记录可能没有账号 ID。不能猜测身份或重新发送已提交的动作。
+                stopReason = run.failure("ACCOUNT_RECOVERY");
                 return null;
             }
             if (accounts != null) {
                 accounts.cancel();
             }
             accounts = new FeishuAccountManager(windows, handler, this::signal, legacy, run, expected);
-            attendance = null;
+            attendance = run.phase() == TaskRun.Phase.PUNCH_DONE ? null : AttendanceTaskManager.forTask(app, run);
             // 首次启动、上一项考勤结束及中断恢复都可能停在假勤。只关闭确认为假勤的页面。
             AppNavigator back = FeishuAttendance.close();
             steps.add(new WindowStep("ACCOUNT_HOME", root -> {
@@ -129,10 +131,13 @@ final class TaskPlan {
                 }
                 return accounts.prepare(root, false, false);
             }));
-            if (!legacy || index > 0) {
+            boolean legacyCurrent = legacy && index == 0;
+            if (!legacyCurrent) {
                 steps.add(new BeforeSwitch(handler));
             }
-            steps.add(new WindowStep("VERIFY_ACCOUNT", accounts::advance));
+            // 旧版仅切换时先核对并记录当前身份，保留展开的侧栏供下一项重新读表选人。
+            boolean closeDrawer = !legacyCurrent || attendance != null;
+            steps.add(new WindowStep("VERIFY_ACCOUNT", root -> accounts.advance(root, closeDrawer)));
         }
         return steps.poll();
     }
@@ -148,29 +153,30 @@ final class TaskPlan {
         boolean verifying = "VERIFY_ACCOUNT".equals(owner.name());
         boolean punching = "ATTENDANCE".equals(owner.name());
         boolean success = result.status == TaskContext.Status.SUCCESS;
-        if (!verifying && !punching) {
-            if (!success && "ACCOUNT_HOME".equals(owner.name())) {
+        // 登录、版本、账号或存储异常必须停止。网络异常仅在身份已核实的考勤步骤中按单项失败处理。
+        if ("LOGIN".equals(result.reason) || "ACCOUNT".equals(result.reason) || "UPDATE".equals(result.reason)
+                || "STORAGE".equals(result.reason)) {
+            return result;
+        }
+        if (!success && !punching) {
+            if ((verifying || "ACCOUNT_HOME".equals(owner.name()))
+                    && ("PAGE".equals(result.reason) || "ACTION_REJECTED".equals(result.reason))) {
                 return TaskResult.failed("IDENTITY");
             }
             return result;
         }
-        if (!run.verifiedAccount() || (verifying && !success)) {
+        if (!verifying && !punching) {
+            return result;
+        }
+        if (!run.verifiedAccount()) {
             return TaskResult.failed("IDENTITY");
         }
         int index = run.accountIndex();
         Config.FeishuIdentity expected = identities.get(index);
-        if (verifying && run.phase() != TaskRun.Phase.PUNCH_DONE) {
-            // 所有已核实身份共用相同规则。总开关关闭或本任务不打卡时，工厂返回空。
-            attendance = AttendanceTaskManager.forTask(app, run);
-            if (attendance != null) {
-                steps.add(new WindowStep("ATTENDANCE", this::punch));
-                return TaskResult.SUCCESS;
-            }
-        }
-        // 账号或登录失效时已不具备可靠身份，存储失败也不能继续执行后续动作。
-        if ("LOGIN".equals(result.reason) || "ACCOUNT".equals(result.reason) || "UPDATE".equals(result.reason)
-                || "STORAGE".equals(result.reason)) {
-            return result;
+        // 只在验证成功后排入考勤。总开关关闭、任务不打卡或已有回执时直接完成该项。
+        if (verifying && attendance != null) {
+            steps.add(new WindowStep("ATTENDANCE", this::punch));
+            return TaskResult.SUCCESS;
         }
         String outcome = run.phase() == TaskRun.Phase.PUNCH_DONE ? "SUCCESS" : "SKIPPED";
         String reason = result.reason;
@@ -234,6 +240,7 @@ final class TaskPlan {
         public void start(TaskContext context, TaskCallback callback) {
             this.callback = callback;
             expiresAt = context.expiresAtUptimeMs;
+            problem = null;
             listening = this;
             signal();
         }
@@ -251,14 +258,14 @@ final class TaskPlan {
         }
 
         private void advance() {
-            if (listening != this || SystemClock.uptimeMillis() >= expiresAt) {
+            if (listening != this || callback == null || SystemClock.uptimeMillis() >= expiresAt) {
                 return;
             }
             AppNavigator.Result result;
             try {
                 if (!run.matches()) {
                     TaskCallback done = callback;
-                    cancel();
+                    callback = null;
                     done.complete(TaskResult.CANCELLED);
                     return;
                 }
@@ -279,7 +286,7 @@ final class TaskPlan {
                     }
                     if (problem != null) {
                         TaskCallback done = callback;
-                        cancel();
+                        callback = null;
                         done.complete(TaskResult.failed(problem));
                         return;
                     }
@@ -288,13 +295,14 @@ final class TaskPlan {
             } catch (RuntimeException e) {
                 LogBuffer.e("STAGE=WINDOW_STEP_FAIL step=" + name, e);
                 TaskCallback done = callback;
-                cancel();
+                callback = null;
                 done.complete(TaskResult.failed("WINDOW_OPERATION_FAILED"));
                 return;
             }
             if (result != AppNavigator.Result.WAITING) {
                 TaskCallback done = callback;
-                cancel();
+                // 执行器异步接收结果。交接前不再处理窗口事件，步骤资源由执行器统一释放。
+                callback = null;
                 String reason = problem == null ? "ACTION_REJECTED" : problem;
                 done.complete(result == AppNavigator.Result.COMPLETE ? TaskResult.SUCCESS : TaskResult.failed(reason));
             }
@@ -374,7 +382,8 @@ final class TaskPlan {
     }
 
     private AppNavigator.Result prepare(AccessibilityNodeInfo root) {
-        if (accounts == null) {
+        // 顺序任务下一步由 ACCOUNT_HOME 负责关闭假勤或确认侧栏，不在启动步骤重复操作。
+        if (ordered || accounts == null) {
             return AppNavigator.Result.COMPLETE;
         }
         boolean pageReady = attendance != null && attendance.canStart(root);

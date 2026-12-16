@@ -138,10 +138,14 @@ final class FeishuAccountSwitch {
                 // 当前已是目标时只收起侧栏。恢复打卡阶段时核实身份但保留已发送标志。
                 String verifiedProfile = expected.profile.isEmpty() ? "" : profile;
                 String identity = digest(currentName.length() + ":" + currentName + verifiedProfile);
+                boolean firstConfirmation = !run.verifiedAccount();
                 if (!run.confirmAccount(expected.id, identity)) {
                     return AppNavigator.Result.REJECTED;
                 }
-                LogBuffer.i("STAGE=FEISHU_IDENTITY_CONFIRMED index=" + run.accountIndex());
+                // 收起侧栏前可能多次读回同一身份。每次都核验，只有首次落盘才记录成功。
+                if (firstConfirmation) {
+                    LogBuffer.i("STAGE=FEISHU_IDENTITY_CONFIRMED index=" + run.accountIndex());
+                }
                 return AppNavigator.Result.COMPLETE;
             }
             if (!selecting || run.verifiedAccount() || run.phase() == TaskRun.Phase.SWITCH_SENT) {

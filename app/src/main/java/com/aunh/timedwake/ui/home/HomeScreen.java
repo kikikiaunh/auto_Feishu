@@ -182,7 +182,7 @@ public final class HomeScreen {
         btnStatusAction.setVisibility(running == null ? View.GONE : View.VISIBLE);
         if (running != null) {
             long id = running.taskId;
-            JSONObject item = id > 0 ? TaskRepository.find(activity, id) : null;
+            JSONObject item = id > 0 ? TaskRepository.find(TaskRepository.dailyList(activity), id) : null;
             String time = item == null ? ""
                     : String.format(Locale.CHINA, "%02d:%02d", item.optInt("h"), item.optInt("m"));
             setHeadline("正在执行");
@@ -336,10 +336,9 @@ public final class HomeScreen {
 
         JSONArray arr = TaskRepository.dailyList(activity);
         List<JSONObject> list = new ArrayList<>();
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o != null) {
-                list.add(o);
+        if (arr != null) {
+            for (int i = 0; i < arr.length(); i++) {
+                list.add(arr.optJSONObject(i));
             }
         }
         // 按时间升序展示，读起来像闹钟列表
@@ -356,7 +355,7 @@ public final class HomeScreen {
 
         if (list.isEmpty()) {
             TextView empty = new TextView(activity);
-            empty.setText("点「＋ 添加」设置第一个任务");
+            empty.setText(arr == null ? "任务列表读取失败，已保留原数据" : "点「＋ 添加」设置第一个任务");
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(12), dp(24), dp(12), dp(24));
             empty.setTextSize(13);
