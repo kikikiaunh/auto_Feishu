@@ -59,7 +59,7 @@ public class WakeupService extends Service {
     private void startForegroundWithNotification() {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26 && nm != null) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "定时唤醒任务",
+            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, getString(R.string.app_name) + " · 定时任务",
                     NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription("闹钟触发后的唤醒执行通知");
             nm.createNotificationChannel(ch);
