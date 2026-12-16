@@ -32,7 +32,7 @@ import com.aunh.timedwake.platform.power.WakeLockController;
 public class WakeupService extends Service {
 
     private final Handler shutdown = new Handler(Looper.getMainLooper());
-    private static final String CHANNEL_ID = "demo_alarm_channel";
+    public static final String CHANNEL_ID = "demo_alarm_channel";
     private static final int NOTIFICATION_ID = 101;
 
     private TaskExecutor execution;

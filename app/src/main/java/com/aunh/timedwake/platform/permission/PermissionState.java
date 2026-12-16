@@ -1,46 +1,71 @@
 package com.aunh.timedwake.platform.permission;
 
-import android.Manifest;
-import android.app.KeyguardManager;
-import android.app.NotificationManager;
-import android.content.Context;
-import android.content.pm.PackageManager;
-import android.os.Build;
-import android.os.PowerManager;
-import android.provider.Settings;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
 
-import com.aunh.timedwake.ClickAccessibilityService;
-import com.aunh.timedwake.platform.alarm.AlarmScheduler;
-import com.aunh.timedwake.platform.compat.MiuiCompat;
-
-/** 根据当前系统状态重新检测权限，各界面只负责展示并引导用户操作。 */
+/** 一次真实检测的结果。同一份结果用于表格、申请决策和完成提示，行号与文本均不参与判断。 */
 public final class PermissionState {
-    public final boolean exact;
-    public final boolean overlay;
-    public final boolean a11y;
-    public final boolean connected;
-    public final boolean battery;
-    public final boolean notif;
-    public final boolean fullScreen;
-    public final boolean secure;
+    public enum Item {
+        ALARM("闹钟和提醒"),
+        APPS("读取应用列表"),
+        NOTIFICATIONS("执行通知"),
+        OVERLAY("悬浮窗（后台打开应用）"),
+        BATTERY("忽略电池优化"),
+        FULL_SCREEN("全屏通知"),
+        ACCESSIBILITY("无障碍服务与熄屏"),
+        POPUP("后台弹出界面"),
+        LOCK_DISPLAY("锁屏显示"),
+        BACKGROUND("后台运行"),
+        PREVIEW("目标应用跳转"),
+        LOCK("锁屏");
 
-    public PermissionState(Context context) {
-        exact = AlarmScheduler.canScheduleExact(context);
-        overlay = Settings.canDrawOverlays(context);
-        a11y = ClickAccessibilityService.isEnabled(context);
-        connected = ClickAccessibilityService.isConnected();
-        PowerManager pm = context.getSystemService(PowerManager.class);
-        battery = pm != null && pm.isIgnoringBatteryOptimizations(context.getPackageName());
-        // Android 13 以下也可能在设置里关闭应用通知，不能只判断运行时权限。
-        NotificationManager nm = context.getSystemService(NotificationManager.class);
-        boolean notifications = nm != null && nm.areNotificationsEnabled();
-        if (Build.VERSION.SDK_INT >= 33) {
-            notifications = notifications && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                    == PackageManager.PERMISSION_GRANTED;
+        public final String title;
+
+        Item(String title) {
+            this.title = title;
         }
-        notif = notifications;
-        fullScreen = MiuiCompat.isFullScreenIntentAllowed(context);
-        KeyguardManager km = context.getSystemService(KeyguardManager.class);
-        secure = km != null && km.isKeyguardSecure();
+    }
+
+    public enum Status {
+        ON, OFF, UNKNOWN, WAITING, READABLE, CONFIRMED, UNCONFIRMED, UNAVAILABLE, SECURE, CLEAR
+    }
+
+    public final Map<Item, Status> items;
+    public final int required;
+    public final int verified;
+    public final int confirmed;
+    public final boolean denied;
+
+    PermissionState(EnumMap<Item, Status> results) {
+        items = Collections.unmodifiableMap(new EnumMap<>(results));
+        int total = 0;
+        int passed = 0;
+        int manual = 0;
+        boolean blocked = false;
+        for (Map.Entry<Item, Status> entry : items.entrySet()) {
+            // 密码锁属于设备状态，单独提示，不引导用户移除安全锁。
+            if (entry.getKey() == Item.LOCK) {
+                continue;
+            }
+            total++;
+            Status status = entry.getValue();
+            if (status == Status.ON || status == Status.READABLE) {
+                passed++;
+            } else if (status == Status.CONFIRMED) {
+                manual++;
+            } else if (status == Status.OFF || status == Status.UNAVAILABLE) {
+                blocked = true;
+            }
+        }
+        required = total;
+        verified = passed;
+        confirmed = manual;
+        denied = blocked;
+    }
+
+    /** 手动核对项单独计数，不能把它们显示为系统已授权。 */
+    public boolean complete() {
+        return required > 0 && verified + confirmed == required;
     }
 }

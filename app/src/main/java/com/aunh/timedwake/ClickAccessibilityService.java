@@ -11,11 +11,24 @@ import com.aunh.timedwake.application.task.TaskHealthChecker;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.platform.accessibility.WindowAccess;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /** 保持系统登记的服务名，向执行器转发窗口和生命周期事件。 */
 public class ClickAccessibilityService extends AccessibilityService {
 
     private static ClickAccessibilityService INSTANCE;
     private WindowAccess access;
+    // 仅在首页可见时订阅，服务连接与解除绑定都在主线程通知界面重新读取系统状态。
+    private static final Set<Runnable> listeners = new HashSet<>();
+
+    public static void addConnectionListener(Runnable listener) {
+        listeners.add(listener);
+    }
+
+    public static void removeConnectionListener(Runnable listener) {
+        listeners.remove(listener);
+    }
 
     @Override
     protected void onServiceConnected() {
@@ -23,6 +36,7 @@ public class ClickAccessibilityService extends AccessibilityService {
         INSTANCE = this;
         access = new WindowAccess(this);
         TaskExecutor.connect(access);
+        listeners.forEach(Runnable::run);
         TaskHealthChecker.check(this, false);
         LogBuffer.i("STAGE=A11Y_CONNECTED");
     }
@@ -32,6 +46,7 @@ public class ClickAccessibilityService extends AccessibilityService {
         // 解绑早于销毁，不能继续使用已经失效的窗口连接。
         TaskExecutor.disconnect(access);
         access = null;
+        listeners.forEach(Runnable::run);
         return super.onUnbind(intent);
     }
 
@@ -40,6 +55,7 @@ public class ClickAccessibilityService extends AccessibilityService {
         TaskExecutor.disconnect(access);
         if (INSTANCE == this) {
             INSTANCE = null;
+            listeners.forEach(Runnable::run);
         }
         LogBuffer.i("STAGE=A11Y_DISCONNECTED");
         super.onDestroy();

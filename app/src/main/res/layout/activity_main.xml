@@ -220,7 +220,7 @@
                     android:layout_marginLeft="16dp"
                     android:layout_marginRight="16dp"
                     android:layout_marginBottom="6dp"
-                    android:text="跳过已开启项，从系统设置返回后继续。"
+                    android:text="返回后自动复查。红色项未通过，橙色项待核对。「已确认」仅代表手动核对。"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 

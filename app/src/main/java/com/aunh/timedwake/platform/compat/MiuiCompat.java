@@ -29,28 +29,38 @@ public final class MiuiCompat {
     private MiuiCompat() {
     }
 
-    /** 返回 true 表示该 op 被显式拒绝（ignore）。查询失败（非 MIUI/接口变更）时按"通过"处理，避免误报。 */
-    private static boolean isIgnored(Context c, int code) {
+    /** 只有明确允许或拒绝才输出确定结论，接口缺失、默认模式和未知值均保留为未知。 */
+    private static int mode(Context c, int code) {
         try {
             AppOpsManager am = c.getSystemService(AppOpsManager.class);
             if (am == null) {
-                return false;
+                return AppOpsManager.MODE_DEFAULT;
             }
             java.lang.reflect.Method m = AppOpsManager.class.getMethod(
                     "checkOpNoThrow", int.class, int.class, String.class);
-            Object r = m.invoke(am, code, Process.myUid(), c.getPackageName());
-            return r instanceof Integer && (Integer) r == AppOpsManager.MODE_IGNORED;
-        } catch (Throwable t) {
-            return false;
+            Object result = m.invoke(am, code, Process.myUid(), c.getPackageName());
+            return result instanceof Integer ? (Integer) result : AppOpsManager.MODE_DEFAULT;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return AppOpsManager.MODE_DEFAULT;
         }
     }
 
+    public static int popupMode(Context c) {
+        return mode(c, OP_BG_POPUP);
+    }
+
+    public static int lockDisplayMode(Context c) {
+        return mode(c, OP_SHOW_ON_LOCK);
+    }
+
     public static boolean isBgPopupBlocked(Context c) {
-        return isIgnored(c, OP_BG_POPUP);
+        int mode = popupMode(c);
+        return mode == AppOpsManager.MODE_IGNORED || mode == AppOpsManager.MODE_ERRORED;
     }
 
     public static boolean isShowOnLockBlocked(Context c) {
-        return isIgnored(c, OP_SHOW_ON_LOCK);
+        int mode = lockDisplayMode(c);
+        return mode == AppOpsManager.MODE_IGNORED || mode == AppOpsManager.MODE_ERRORED;
     }
 
     /** Android 14 起核对全屏通知开关，无法查询时不能把它显示为已开启。 */

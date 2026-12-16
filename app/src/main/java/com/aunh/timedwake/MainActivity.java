@@ -2,9 +2,11 @@ package com.aunh.timedwake;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.view.View;
 
 import com.aunh.timedwake.application.task.TaskHealthChecker;
 import com.aunh.timedwake.feature.holiday.HolidaySync;
+import com.aunh.timedwake.platform.permission.PermissionManager;
 import com.aunh.timedwake.ui.home.HomeScreen;
 import com.aunh.timedwake.ui.permission.PermissionPanel;
 import com.aunh.timedwake.ui.settings.AdvancedSettings;
@@ -13,15 +15,21 @@ import com.aunh.timedwake.ui.settings.AdvancedSettings;
 public class MainActivity extends Activity {
 
     private HomeScreen home;
-    private PermissionPanel permissions;
+    private PermissionManager permissions;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        permissions = new PermissionPanel(this, savedInstanceState);
+        PermissionPanel panel = new PermissionPanel(this, item -> permissions.request(item));
+        permissions = new PermissionManager(this, savedInstanceState, panel::render);
+        // 系统设置期间首页被回收时，返回后继续展示原来的权限表格。检测结果不会随界面恢复。
+        if (savedInstanceState != null && savedInstanceState.getBoolean("permissionsExpanded")) {
+            findViewById(R.id.ll_permission_panel).setVisibility(View.VISIBLE);
+            findViewById(R.id.tv_permission_arrow).setRotation(90f);
+        }
         AdvancedSettings.bind(this);
-        home = new HomeScreen(this);
+        home = new HomeScreen(this, permissions::refresh);
         // 有网时自动更新节假日数据：每天一次 + 开机一次 + 30 天兜底
         HolidaySync.ensurePeriodic(this);
         HolidaySync.maybeSyncIfStale(this);
@@ -36,16 +44,22 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        outState.putBoolean("permissionsExpanded", findViewById(R.id.ll_permission_panel).getVisibility() == View.VISIBLE);
         permissions.saveState(outState);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        // 恢复试打开确认框前，先让首页加载当前目标名称。
         TaskHealthChecker.check(this, false);
         home.resume();
         permissions.resume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        permissions.destroy();
+        super.onDestroy();
     }
 
     @Override

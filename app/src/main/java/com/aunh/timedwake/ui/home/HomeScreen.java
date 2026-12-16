@@ -52,6 +52,7 @@ import java.util.Locale;
 /** 渲染首页和倒计时，所有修改任务的操作使用同一个任务管理器。 */
 public final class HomeScreen {
     private final Activity activity;
+    private final Runnable refreshPermissions;
     private final TaskManager tasks;
     private final TaskEditor editor;
 
@@ -87,8 +88,9 @@ public final class HomeScreen {
         }
     };
 
-    public HomeScreen(Activity activity) {
+    public HomeScreen(Activity activity, Runnable refreshPermissions) {
         this.activity = activity;
+        this.refreshPermissions = refreshPermissions;
         tasks = new TaskManager(activity);
         editor = new TaskEditor(activity, tasks, this::rebuildDaily);
         tvStatusHeadline = activity.findViewById(R.id.tv_status_headline);
@@ -141,6 +143,7 @@ public final class HomeScreen {
             permissionPanel.setVisibility(showing ? View.GONE : View.VISIBLE);
             activity.findViewById(R.id.tv_permission_arrow).setRotation(showing ? 0f : 90f);
             if (!showing) {
+                refreshPermissions.run();
                 home.post(() -> home.smoothScrollTo(0, settings.getTop() - dp(8)));
             }
         });
@@ -491,6 +494,7 @@ public final class HomeScreen {
                     String pkg = pkgs.get(which);
                     Config.setTarget(activity, pkg, "");
                     refreshTargetApp();
+                    refreshPermissions.run();
                     LogBuffer.i("STAGE=TARGET_SELECTED pkg=" + pkg);
                 })
                 .show();
