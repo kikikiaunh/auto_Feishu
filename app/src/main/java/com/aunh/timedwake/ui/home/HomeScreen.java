@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -29,12 +28,12 @@ import com.aunh.timedwake.application.schedule.DailySchedule;
 import com.aunh.timedwake.application.task.TaskContext;
 import com.aunh.timedwake.application.task.TaskExecutor;
 import com.aunh.timedwake.application.task.TaskManager;
-import com.aunh.timedwake.application.task.TaskRequest;
 import com.aunh.timedwake.application.task.TaskScheduler;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRepository;
 import com.aunh.timedwake.platform.alarm.AlarmScheduler;
+import com.aunh.timedwake.platform.compat.DeviceCompat;
 import com.aunh.timedwake.platform.compat.MiuiCompat;
 import com.aunh.timedwake.ui.task.TaskEditor;
 
@@ -177,7 +176,7 @@ public final class HomeScreen {
                     : String.format(Locale.CHINA, "%02d:%02d", item.optInt("h"), item.optInt("m"));
             setHeadline("正在执行");
             long left = running.expiresAtUptimeMs - SystemClock.uptimeMillis();
-            boolean queued = TaskScheduler.hasPending(activity);
+            boolean queued = TaskScheduler.hasPending();
             String suffix = queued ? "后结束本轮" : "后熄屏";
             setDetail((time.isEmpty() ? "自动任务" : time + " 的任务") + " · " + human(left) + suffix);
             String stopText = queued ? "结束当前任务" : "立即结束并熄屏";
@@ -198,8 +197,7 @@ public final class HomeScreen {
             return;
         }
         // 与一键申请的设备范围一致，避免在其他品牌手机上提示小米专属权限。
-        boolean xiaomi = "Xiaomi".equalsIgnoreCase(Build.MANUFACTURER)
-                || "Redmi".equalsIgnoreCase(Build.BRAND) || "POCO".equalsIgnoreCase(Build.BRAND);
+        boolean xiaomi = DeviceCompat.current() == DeviceCompat.XIAOMI;
         if (xiaomi && (MiuiCompat.isBgPopupBlocked(activity) || MiuiCompat.isShowOnLockBlocked(activity))) {
             setHeadline("需要允许后台启动");
             setDetail("请允许后台弹出界面和锁屏显示。");
@@ -208,6 +206,12 @@ public final class HomeScreen {
         if (!ClickAccessibilityService.isEnabled(activity)) {
             setHeadline("需要开启无障碍服务");
             setDetail("用于飞书假勤打卡、账号切换和定时熄屏。");
+            return;
+        }
+
+        if (!ClickAccessibilityService.isConnected()) {
+            setHeadline("无障碍服务等待连接");
+            setDetail("开关已开启，正在等待系统连接。");
             return;
         }
 
@@ -400,7 +404,7 @@ public final class HomeScreen {
             boolean executing = running != null && running.taskId == id;
             long planned = on ? TaskRepository.plannedAt(activity, id) : 0;
             // 只更新显示。过期记录仍留给广播消费或同步重排，首页不修改排程。
-            if (planned > 0 && now - planned > TaskRequest.MAX_DELAY_MS) {
+            if (planned > 0 && now - planned > TaskRepository.delayMinutes(r.item) * 60000L) {
                 planned = -1L;
             }
             // 新建行或登记状态改变时才区分无匹配日期和登记失败，倒计时刷新无需逐秒推算日期。

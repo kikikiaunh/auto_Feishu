@@ -3,7 +3,7 @@ package com.aunh.timedwake;
 import android.app.Activity;
 import android.os.Bundle;
 
-import com.aunh.timedwake.application.schedule.ScheduleManager;
+import com.aunh.timedwake.application.task.TaskHealthChecker;
 import com.aunh.timedwake.feature.holiday.HolidaySync;
 import com.aunh.timedwake.ui.home.HomeScreen;
 import com.aunh.timedwake.ui.permission.PermissionPanel;
@@ -19,7 +19,6 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        ScheduleManager.migrateIfNeeded(this);
         permissions = new PermissionPanel(this, savedInstanceState);
         AdvancedSettings.bind(this);
         home = new HomeScreen(this);
@@ -44,6 +43,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         // 恢复试打开确认框前，先让首页加载当前目标名称。
+        TaskHealthChecker.check(this, false);
         home.resume();
         permissions.resume();
     }

@@ -2,11 +2,14 @@ package com.aunh.timedwake.application.schedule;
 
 import android.content.Context;
 
-import com.aunh.timedwake.application.task.TaskRequest;
+import com.aunh.timedwake.application.task.TaskContext;
+import com.aunh.timedwake.application.task.TaskExecutor;
+import com.aunh.timedwake.application.task.TaskRecovery;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRepository;
 import com.aunh.timedwake.platform.alarm.AlarmScheduler;
+import com.aunh.timedwake.platform.notification.TaskAlerts;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -50,7 +53,7 @@ public final class ScheduleManager {
         }
     }
 
-    /** 开机、覆盖安装、系统时间或时区变更后，重新安排所有已启用的任务。 */
+    /** 首次迁移与系统时间、时区变更后重新计算未来计划。 */
     public static int scheduleAll(Context c) {
         JSONArray arr = TaskRepository.dailyList(c);
         if (!c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getBoolean("alarm_data_id", false)) {
@@ -68,9 +71,17 @@ public final class ScheduleManager {
             if (o == null || !o.optBoolean("on", true)) {
                 continue;
             }
+            // 校时或旧版迁移时丢弃未执行的旧时间点，正在前台的实例仍由原计时器交接。
+            long id = o.optLong("id");
+            TaskContext active = TaskExecutor.runningTask();
+            if (active == null || active.taskId != id) {
+                c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().remove("run:" + id).apply();
+            }
             long next = DailySchedule.nextOccurrence(c, o);
             if (scheduleDaily(c, o, next) == null) {
                 n++;
+            } else if (next > 0) {
+                TaskAlerts.show(c, id, 0, "ALARM");
             }
         }
         return n;
@@ -83,37 +94,13 @@ public final class ScheduleManager {
             AlarmScheduler.cancelDaily(c, id);
             return;
         }
-        scheduleDaily(c, o, DailySchedule.nextOccurrence(c, o));
+        if (scheduleDaily(c, o, DailySchedule.nextOccurrence(c, o)) != null) {
+            TaskAlerts.show(c, id, 0, "ALARM");
+        }
     }
 
-    /** 同步完成时按最新配置和已登记时间比较，包含下载期间新增、编辑或重新启用的任务。 */
+    /** 同步完成时先核对到期任务，再按新日历和最新配置重排未来计划。 */
     public static int rescheduleIfChanged(Context c) {
-        int n = 0;
-        JSONArray arr = TaskRepository.dailyList(c);
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o == null || !o.optBoolean("on", true)) {
-                continue;
-            }
-            long id = o.optLong("id");
-            long nowNext = DailySchedule.nextOccurrence(c, o);
-            long planned = TaskRepository.plannedAt(c, id);
-            if (planned == nowNext) {
-                continue;
-            }
-            // 等待时限内由闹钟广播消费并续排。超过时限的旧计划不能一直阻止后续排程。
-            long delay = System.currentTimeMillis() - planned;
-            if (planned > 0 && delay >= 0 && delay <= TaskRequest.MAX_DELAY_MS) {
-                continue;
-            }
-            if (nowNext <= 0) {
-                AlarmScheduler.cancelDaily(c, id);
-                continue;
-            }
-            if (scheduleDaily(c, o, nowNext) == null) {
-                n++;
-            }
-        }
-        return n;
+        return TaskRecovery.reconcile(c, false);
     }
 }

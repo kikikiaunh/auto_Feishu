@@ -44,7 +44,16 @@ public final class Config {
     }
 
     public static void setTarget(Context c, String pkg, String act) {
-        sp(c).edit().putString(K_TARGET_PKG, pkg).putString(K_TARGET_ACT, act).apply();
+        SharedPreferences.Editor edit = sp(c).edit().putString(K_TARGET_PKG, pkg).putString(K_TARGET_ACT, act);
+        if (!pkg.equals(targetPackage(c)) || !act.equals(targetActivity(c))) {
+            edit.putLong("action_revision", actionRevision(c) + 1);
+        }
+        edit.apply();
+    }
+
+    /** 只记录配置代次，恢复时无需复制账号名。变更后旧任务不得在新配置下补做。 */
+    public static long actionRevision(Context c) {
+        return sp(c).getLong("action_revision", 0L);
     }
 
     public static boolean feishuPunchEnabled(Context c) {
@@ -52,7 +61,9 @@ public final class Config {
     }
 
     public static void setFeishuPunch(Context c, boolean enabled) {
-        sp(c).edit().putBoolean(K_FEISHU_PUNCH, enabled).apply();
+        if (enabled != feishuPunchEnabled(c)) {
+            sp(c).edit().putBoolean(K_FEISHU_PUNCH, enabled).putLong("action_revision", actionRevision(c) + 1).apply();
+        }
     }
 
     public static boolean feishuSwitchEnabled(Context c) {
@@ -65,7 +76,10 @@ public final class Config {
     }
 
     public static void setFeishuSwitch(Context c, boolean enabled, String account) {
-        sp(c).edit().putBoolean(K_FEISHU_SWITCH, enabled).putString(K_FEISHU_ACCOUNT, account).apply();
+        if (enabled != feishuSwitchEnabled(c) || !account.equals(feishuAccount(c))) {
+            sp(c).edit().putBoolean(K_FEISHU_SWITCH, enabled).putString(K_FEISHU_ACCOUNT, account)
+                    .putLong("action_revision", actionRevision(c) + 1).apply();
+        }
     }
 
     /** 新增时间点时的默认停留分钟数。 */

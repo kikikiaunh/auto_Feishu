@@ -18,6 +18,7 @@ public final class PermissionState {
     public final boolean exact;
     public final boolean overlay;
     public final boolean a11y;
+    public final boolean connected;
     public final boolean battery;
     public final boolean notif;
     public final boolean fullScreen;
@@ -27,6 +28,7 @@ public final class PermissionState {
         exact = AlarmScheduler.canScheduleExact(context);
         overlay = Settings.canDrawOverlays(context);
         a11y = ClickAccessibilityService.isEnabled(context);
+        connected = ClickAccessibilityService.isConnected();
         PowerManager pm = context.getSystemService(PowerManager.class);
         battery = pm != null && pm.isIgnoringBatteryOptimizations(context.getPackageName());
         // Android 13 以下也可能在设置里关闭应用通知，不能只判断运行时权限。

@@ -14,6 +14,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 
+import com.aunh.timedwake.application.task.TaskContext;
 import com.aunh.timedwake.application.task.TaskExecutor;
 import com.aunh.timedwake.application.task.TaskRequest;
 import com.aunh.timedwake.application.task.TaskScheduler;
@@ -75,7 +76,7 @@ public class WakeupService extends Service {
                         "本轮停留 " + execution.context().stayMinutes + " 分钟，队列结束后自动熄屏")
                 .setOngoing(true)
                 .setContentIntent(contentPi);
-        if (execution != null) {
+        if (execution != null && execution.context().status() == TaskContext.Status.PENDING) {
             PendingIntent fullScreen = PendingIntent.getActivity(this, 12, launchIntent(),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             b.setFullScreenIntent(fullScreen, true);
@@ -102,7 +103,7 @@ public class WakeupService extends Service {
             return false;
         }
         shutdown.removeCallbacksAndMessages(null);
-        execution = TaskExecutor.begin(request);
+        execution = TaskExecutor.begin(this, request);
         startForegroundWithNotification();
         power.acquire(this, request.stayMinutes);
         execution.scheduleWakeup(this::startLaunchActivity, this::retryLaunchActivity, this::handoff);

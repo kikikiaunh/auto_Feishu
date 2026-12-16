@@ -1,37 +1,51 @@
 package com.aunh.timedwake.application.task;
 
 import android.app.Activity;
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import com.aunh.timedwake.common.log.LogBuffer;
+import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.accessibility.WindowAccess;
+import com.aunh.timedwake.platform.notification.TaskAlerts;
 
 /** 主线程只允许一个执行实例占用前台。业务终态与轮次结束分别清理。 */
 public final class TaskExecutor {
     private static TaskExecutor current;
     private static WindowAccess windows;
 
+    private final Context app;
     private final TaskRequest request;
     private final TaskContext context;
     private final Handler lifecycle = new Handler(Looper.getMainLooper());
     private final Handler work = new Handler(Looper.getMainLooper());
-    private final Runnable deadline = () -> finish(TaskResult.TIMEOUT);
+    private final Runnable deadline = this::timeout;
     private Runnable onExpiry;
     private TaskPlan plan;
     private TaskStep step;
     private boolean launchPageSeen;
+    private boolean suspended;
 
-    private TaskExecutor(TaskRequest request) {
+    private TaskExecutor(Context app, TaskRequest request) {
+        this.app = app.getApplicationContext();
         this.request = request;
         context = new TaskContext(request);
+        // 业务已结束但尚未交接时进程被回收，只延续剩余停留，不再唤起目标应用。
+        if (request.run.terminal()) {
+            context.setStatus(request.run.phase() == TaskRun.Phase.SUCCESS ? TaskContext.Status.SUCCESS : TaskContext.Status.FAILED);
+        } else if (request.resuming && windows != null && windows.root(request.targetPackage) != null) {
+            // 进程恢复时若目标仍在前台，直接检查该页，避免再次启动导致假勤页或身份侧栏丢失。
+            context.setStatus(TaskContext.Status.RUNNING);
+        }
     }
 
-    public static TaskExecutor begin(TaskRequest request) {
+    public static TaskExecutor begin(Context app, TaskRequest request) {
         if (current != null) {
             throw new IllegalStateException("The active execution still owns the foreground");
         }
-        current = new TaskExecutor(request);
+        current = new TaskExecutor(app, request);
         return current;
     }
 
@@ -49,6 +63,9 @@ public final class TaskExecutor {
 
     public void scheduleWakeup(Runnable show, Runnable retry, Runnable expired) {
         scheduleExpiry(expired);
+        if (context.status() != TaskContext.Status.PENDING) {
+            return;
+        }
         lifecycle.postDelayed(show, 400);
         lifecycle.postDelayed(() -> {
             if (!launchPageSeen) {
@@ -60,8 +77,15 @@ public final class TaskExecutor {
     /** 无论步骤多早结束，都保留从出队开始计算的完整停留时间。 */
     public void scheduleExpiry(Runnable expired) {
         onExpiry = expired;
-        lifecycle.postAtTime(this::stopEarly, context.expiresAtUptimeMs);
-        work.postDelayed(deadline, 20000);
+        lifecycle.postAtTime(() -> {
+            timeout();
+            stopEarly();
+        }, context.expiresAtUptimeMs);
+        if (context.status() == TaskContext.Status.RUNNING) {
+            startPlan(null);
+        } else if (context.status() == TaskContext.Status.PENDING) {
+            work.postDelayed(deadline, 20000);
+        }
     }
 
     /** 两种启动途径可能同时到达，但仅当前实例的第一个中介页可以启动业务。 */
@@ -85,9 +109,37 @@ public final class TaskExecutor {
         }
         work.removeCallbacks(deadline);
         context.setStatus(TaskContext.Status.RUNNING);
-        plan = new TaskPlan(activity, request, windows, work);
-        advance();
+        startPlan(activity);
         return true;
+    }
+
+    private void startPlan(Activity page) {
+        if (!request.run.matches() || SystemClock.uptimeMillis() >= context.expiresAtUptimeMs) {
+            finish(TaskResult.CANCELLED);
+            return;
+        }
+        suspended = false;
+        try {
+            plan = new TaskPlan(app, page, request, windows, work);
+            advance();
+        } catch (RuntimeException e) {
+            LogBuffer.e("STAGE=TASK_PLAN_FAIL id=" + context.taskId, e);
+            finish(TaskResult.failed("STEP_START_FAILED"));
+        }
+    }
+
+    private void timeout() {
+        if (context.status() != TaskContext.Status.PENDING && context.status() != TaskContext.Status.RUNNING) {
+            return;
+        }
+        if (suspended) {
+            finish(TaskResult.failed("DISCONNECTED"));
+        } else if (plan == null) {
+            finish(TaskResult.failed("LAUNCH_PAGE_FAILED"));
+        } else {
+            String reason = plan.timeoutReason();
+            finish("TIMEOUT".equals(reason) ? TaskResult.TIMEOUT : TaskResult.failed(reason));
+        }
     }
 
     private void advance() {
@@ -122,22 +174,36 @@ public final class TaskExecutor {
 
     public static void connect(WindowAccess access) {
         windows = access;
-    }
-
-    public static void disconnect(WindowAccess access) {
-        if (windows == access) {
-            interrupt();
-            windows = null;
+        if (current != null && current.suspended) {
+            // 重连后重新读取前台窗口，无需持有旧 Activity 或再发一次启动请求。
+            current.startPlan(null);
         }
     }
 
+    public static void disconnect(WindowAccess access) {
+        if (windows != access || access == null) {
+            return;
+        }
+        windows = null;
+        interrupt();
+    }
+
     public static void interrupt() {
-        if (current != null && current.context.status() == TaskContext.Status.RUNNING) {
-            current.finish(TaskResult.CANCELLED);
+        if (current != null && !current.suspended && current.context.status() == TaskContext.Status.RUNNING) {
+            // 中断通知本身不能证明服务已关闭。清除旧操作，保留本轮原有的到期回调。
+            current.suspended = true;
+            current.clearSteps();
+            LogBuffer.i("STAGE=TASK_WAIT_CONNECTION id=" + current.context.taskId);
         }
     }
 
     public static void onWindowChanged(CharSequence packageName) {
+        if (current != null && current.suspended && windows != null && packageName != null
+                && current.request.targetPackage.contentEquals(packageName)) {
+            // 仍然绑定时，只有目标窗口的新事件才能恢复。真正解绑则必须等待 connect。
+            current.startPlan(null);
+            return;
+        }
         if (current != null && current.step != null) {
             current.step.onWindowChanged(packageName);
         }
@@ -148,8 +214,22 @@ public final class TaskExecutor {
             return;
         }
         context.setStatus(result.status);
+        suspended = false;
+        if (result.status == TaskContext.Status.SUCCESS) {
+            request.run.mark(TaskRun.Phase.SUCCESS);
+        } else if (result.status == TaskContext.Status.CANCELLED) {
+            request.run.mark(TaskRun.Phase.CANCELLED);
+        } else {
+            String reason = request.run.failure(result.reason);
+            request.run.mark(TaskRun.Phase.FAILED);
+            TaskAlerts.show(app, context.taskId, context.scheduledAt, reason);
+        }
         String stage = step == null ? "" : " step=" + step.name();
         LogBuffer.i("STAGE=TASK_END id=" + context.taskId + " status=" + result.status + " reason=" + result.reason + stage);
+        clearSteps();
+    }
+
+    private void clearSteps() {
         if (step != null) {
             step.cancel();
             step = null;
@@ -167,6 +247,8 @@ public final class TaskExecutor {
             return;
         }
         Runnable expired = onExpiry;
+        finish(TaskResult.CANCELLED);
+        request.run.release();
         close();
         expired.run();
     }
@@ -174,7 +256,8 @@ public final class TaskExecutor {
     public void close() {
         onExpiry = null;
         lifecycle.removeCallbacksAndMessages(null);
-        finish(TaskResult.CANCELLED);
+        // 服务被销毁并不代表用户主动取消。中断时保留持久化阶段，交给下一次恢复入口。
+        clearSteps();
         if (current == this) {
             current = null;
         }

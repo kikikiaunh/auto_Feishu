@@ -23,6 +23,7 @@ import com.aunh.timedwake.application.task.TaskExecutor;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.feature.launcher.AppLauncher;
+import com.aunh.timedwake.platform.compat.DeviceCompat;
 import com.aunh.timedwake.platform.compat.MiuiCompat;
 import com.aunh.timedwake.platform.permission.PermissionState;
 
@@ -38,7 +39,8 @@ public final class PermissionPanel {
     // -1 表示仅刷新状态。只有用户点击一键申请后，才逐项推进本轮授权。
     private int nextPermission = -1;
     private boolean waitingForNotification;
-    // ColorOS 耗电管理没有可读取的授权结果，离开首页后需等用户返回并明确确认。
+    // 厂商后台管理没有统一的授权结果，只在用户核对后记录确认。
+    private final DeviceCompat device = DeviceCompat.current();
     private PermRow fullBackgroundRow;
     private boolean waitingForBackgroundCheck;
     private AlertDialog backgroundCheckDialog;
@@ -99,14 +101,13 @@ public final class PermissionPanel {
             addPermRow("全屏通知", v -> safeStart(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
                     Uri.parse("package:" + activity.getPackageName())), "无法打开全屏通知设置"));
         }
-        if ("OnePlus".equalsIgnoreCase(Build.MANUFACTURER) || "OPPO".equalsIgnoreCase(Build.MANUFACTURER)) {
-            // 本机的耗电行为控制页未对普通应用导出，从本应用详情进入「耗电管理」。
-            addPermRow("允许完全后台行为", v -> {
+        if (device != DeviceCompat.ANDROID) {
+            addPermRow(device.title, v -> {
                 if (waitingForBackgroundCheck) {
                     return;
                 }
                 try {
-                    Toast.makeText(activity, "请点「耗电管理」，开启「允许完全后台行为」后返回", Toast.LENGTH_LONG).show();
+                    Toast.makeText(activity, device.guidance, Toast.LENGTH_LONG).show();
                     activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.parse("package:" + activity.getPackageName())));
                     waitingForBackgroundCheck = true;
@@ -120,7 +121,9 @@ public final class PermissionPanel {
                 }
             });
             fullBackgroundRow = permRows.get(permRows.size() - 1);
+        }
 
+        if (device == DeviceCompat.COLOR_OS) {
             // 系统撤销跳转许可后，可直接重试当前目标，不重复发起前面的授权。
             addPermRow("目标应用跳转", v -> {
                 if (nextPermission < 0) {
@@ -193,7 +196,11 @@ public final class PermissionPanel {
 
         setPermState(permRows.get(0), exact);
         setPermState(permRows.get(1), overlay);
-        setPermState(permRows.get(2), a11y);
+        PermRow accessibility = permRows.get(2);
+        setPermState(accessibility, a11y && state.connected);
+        if (a11y) {
+            accessibility.state.setText(state.connected ? "已连接" : "等待连接");
+        }
         setPermState(permRows.get(3), battery);
         setPermState(permRows.get(4), notif);
 
@@ -208,20 +215,22 @@ public final class PermissionPanel {
         // 本地记录仅代表用户确认过，和 Android 电池优化白名单、目标应用跳转记录相互独立。
         boolean backgroundConfirmed = false;
         if (fullBackgroundRow != null) {
-            backgroundConfirmed = activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE).getBoolean("confirmed_full_background", false);
+            backgroundConfirmed = activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE).getBoolean(device.confirmationKey(), false);
             fullBackgroundRow.dot.setBackgroundResource(backgroundConfirmed ? R.drawable.bg_dot_on : R.drawable.bg_dot_off);
             fullBackgroundRow.state.setText(backgroundConfirmed ? "已确认" : "待确认");
             fullBackgroundRow.state.setTextColor(backgroundConfirmed ? activity.getColor(R.color.ok) : 0xFFB45309);
         }
 
         // 收起时概括已检测的系统权限。厂商跳转许可仍需用户在实际跳转时核对。
-        boolean xiaomi = "Xiaomi".equalsIgnoreCase(Build.MANUFACTURER)
-                || "Redmi".equalsIgnoreCase(Build.BRAND) || "POCO".equalsIgnoreCase(Build.BRAND);
+        boolean xiaomi = device == DeviceCompat.XIAOMI;
         boolean popupBlocked = xiaomi && MiuiCompat.isBgPopupBlocked(activity);
         boolean lockBlocked = xiaomi && MiuiCompat.isShowOnLockBlocked(activity);
         activity.findViewById(R.id.tv_miui_hint).setVisibility(xiaomi ? View.VISIBLE : View.GONE);
         if (!exact || !overlay || !a11y || !battery || !notif || !fullScreen || popupBlocked || lockBlocked) {
             tvPermissionSummary.setText("待授权");
+            tvPermissionSummary.setTextColor(0xFFB45309);
+        } else if (!state.connected) {
+            tvPermissionSummary.setText("等待连接");
             tvPermissionSummary.setTextColor(0xFFB45309);
         } else if (fullBackgroundRow != null && (!backgroundConfirmed || nextPermission == 9)) {
             tvPermissionSummary.setText("待确认");
@@ -239,12 +248,11 @@ public final class PermissionPanel {
             if (activityResumed && backgroundCheckDialog == null) {
                 backgroundCheckDialog = new AlertDialog.Builder(activity)
                         .setTitle("确认后台运行设置")
-                        .setMessage("「耗电管理」中的「允许完全后台行为」是否已开启？\n\n"
-                                + "确认后，一键申请将跳过此项。系统设置变更后，可在权限管理中重新核对。")
-                        .setPositiveButton("已开启", (dialog, which) -> activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE)
-                                .edit().putBoolean("confirmed_full_background", true).apply())
+                        .setMessage(device.guidance + "\n\n不同版本的选项可能不同。请核对本机有的选项，确认后下次将跳过。")
+                        .setPositiveButton("已核对", (dialog, which) -> activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE)
+                                .edit().putBoolean(device.confirmationKey(), true).apply())
                         .setNegativeButton("暂未开启", (dialog, which) -> activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE)
-                                .edit().remove("confirmed_full_background").apply())
+                                .edit().remove(device.confirmationKey()).apply())
                         .setOnDismissListener(dialog -> {
                             backgroundCheckDialog = null;
                             waitingForBackgroundCheck = false;
@@ -302,8 +310,10 @@ public final class PermissionPanel {
         }
 
         // 在系统权限之后、试打开目标之前核对。先推进进度，未开启或取消时本轮不再重复跳转。
-        if (nextPermission <= 6 && fullBackgroundRow != null && !backgroundConfirmed) {
-            nextPermission = 7;
+        // 小米第七步用于厂商权限编辑，ColorOS 保留第八步作为用户主动重试跳转。
+        int backgroundStep = xiaomi ? 7 : 6;
+        if (nextPermission <= backgroundStep && fullBackgroundRow != null && !backgroundConfirmed) {
+            nextPermission = backgroundStep + 1;
             fullBackgroundRow.row.callOnClick();
             return;
         }
@@ -311,7 +321,7 @@ public final class PermissionPanel {
         // 一加和 OPPO 的跨应用确认由系统在实际跳转时决定，不能从普通权限列表判断。
         List<String> missing = new ArrayList<>();
         String previewMessage = "";
-        if (fullBackgroundRow != null) {
+        if (device == DeviceCompat.COLOR_OS) {
             String pkg = Config.targetPackage(activity);
             String act = Config.targetActivity(activity);
             // 只记住用户确认过的包名和启动入口。第 8 步由手动重试进入，直接重新试打开。
@@ -388,13 +398,15 @@ public final class PermissionPanel {
             missing.add("忽略电池优化");
         }
         if (fullBackgroundRow != null && !backgroundConfirmed) {
-            missing.add("允许完全后台行为");
+            missing.add(device.title);
         }
         if (!fullScreen) {
             missing.add("全屏通知");
         }
         if (!a11y) {
             missing.add("无障碍服务");
+        } else if (!state.connected) {
+            missing.add("无障碍服务等待连接");
         }
         if (popupBlocked) {
             missing.add("后台弹出界面");

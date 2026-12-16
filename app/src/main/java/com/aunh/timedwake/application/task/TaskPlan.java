@@ -1,12 +1,16 @@
 package com.aunh.timedwake.application.task;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.config.Config;
+import com.aunh.timedwake.data.task.TaskRun;
+import com.aunh.timedwake.feature.feishu.FeishuStatus;
 import com.aunh.timedwake.feature.feishu.account.FeishuAccountManager;
 import com.aunh.timedwake.feature.feishu.attendance.AttendanceTaskManager;
 import com.aunh.timedwake.feature.launcher.AppLauncher;
@@ -25,16 +29,20 @@ final class TaskPlan {
     private final FeishuAccountManager accounts;
     private final AttendanceTaskManager attendance;
     private WindowStep listening;
+    private final TaskRun run;
+    private String problem;
+    private boolean seenWindow;
 
-    TaskPlan(Activity activity, TaskRequest request, WindowAccess windows, Handler handler) {
+    TaskPlan(Context app, Activity activity, TaskRequest request, WindowAccess windows, Handler handler) {
+        run = request.run;
         this.windows = windows;
         this.handler = handler;
         pkg = request.targetPackage;
-        attendance = AttendanceTaskManager.forTask(activity, pkg, request.taskId);
-        boolean switchAccount = FeishuAccountManager.PACKAGE.equals(pkg) && Config.feishuSwitchEnabled(activity);
+        attendance = AttendanceTaskManager.forTask(app, run);
+        boolean switchAccount = FeishuAccountManager.PACKAGE.equals(pkg) && Config.feishuSwitchEnabled(app);
         if (windows != null && (attendance != null || switchAccount)) {
-            String target = switchAccount ? Config.feishuAccount(activity) : null;
-            accounts = new FeishuAccountManager(windows, handler, this::signal, target);
+            String target = switchAccount ? Config.feishuAccount(app) : null;
+            accounts = new FeishuAccountManager(windows, handler, this::signal, target, run);
         } else {
             accounts = null;
         }
@@ -43,8 +51,11 @@ final class TaskPlan {
         if (accounts == null) {
             return;
         }
-        if (attendance != null) {
+        if (attendance != null && run.phase() != TaskRun.Phase.PUNCH_DONE) {
             steps.add(new WindowStep("ATTENDANCE", root -> {
+                if (run.phase() == TaskRun.Phase.LAUNCHING && !run.mark(TaskRun.Phase.ATTENDANCE)) {
+                    return AppNavigator.Result.REJECTED;
+                }
                 attendance.open();
                 return attendance.advance(root);
             }));
@@ -59,6 +70,16 @@ final class TaskPlan {
             }
             steps.add(new WindowStep("SWITCH_ACCOUNT", accounts::advance));
         }
+    }
+
+    String timeoutReason() {
+        if (problem != null) {
+            return problem;
+        }
+        if (!seenWindow) {
+            return "LAUNCH_FAILED";
+        }
+        return accounts != null ? "PAGE" : "TIMEOUT";
     }
 
     TaskStep next() {
@@ -86,6 +107,7 @@ final class TaskPlan {
         private final Function<AccessibilityNodeInfo, AppNavigator.Result> action;
         private final Runnable update = this::advance;
         private TaskCallback callback;
+        private long expiresAt;
 
         WindowStep(String name, Function<AccessibilityNodeInfo, AppNavigator.Result> action) {
             this.name = name;
@@ -100,6 +122,7 @@ final class TaskPlan {
         @Override
         public void start(TaskContext context, TaskCallback callback) {
             this.callback = callback;
+            expiresAt = context.expiresAtUptimeMs;
             listening = this;
             signal();
         }
@@ -117,15 +140,35 @@ final class TaskPlan {
         }
 
         private void advance() {
-            if (listening != this) {
-                return;
-            }
-            AccessibilityNodeInfo root = windows.root(pkg);
-            if (root == null) {
+            if (listening != this || SystemClock.uptimeMillis() >= expiresAt) {
                 return;
             }
             AppNavigator.Result result;
             try {
+                if (!run.matches()) {
+                    TaskCallback done = callback;
+                    cancel();
+                    done.complete(TaskResult.CANCELLED);
+                    return;
+                }
+                AccessibilityNodeInfo root = windows.root(pkg);
+                if (root == null) {
+                    return;
+                }
+                seenWindow = true;
+                if (FeishuAccountManager.PACKAGE.equals(pkg)) {
+                    problem = FeishuStatus.problem(root);
+                    // 等待新的窗口事件并沿用当前步骤的截止时间，不反复点击重试。
+                    if ("NETWORK".equals(problem)) {
+                        return;
+                    }
+                    if (problem != null) {
+                        TaskCallback done = callback;
+                        cancel();
+                        done.complete(TaskResult.failed(problem));
+                        return;
+                    }
+                }
                 result = action.apply(root);
             } catch (RuntimeException e) {
                 LogBuffer.e("STAGE=WINDOW_STEP_FAIL step=" + name, e);
@@ -137,7 +180,8 @@ final class TaskPlan {
             if (result != AppNavigator.Result.WAITING) {
                 TaskCallback done = callback;
                 cancel();
-                done.complete(result == AppNavigator.Result.COMPLETE ? TaskResult.SUCCESS : TaskResult.failed("ACTION_REJECTED"));
+                String reason = "SWITCH_ACCOUNT".equals(name) ? "ACCOUNT" : "ACTION_REJECTED";
+                done.complete(result == AppNavigator.Result.COMPLETE ? TaskResult.SUCCESS : TaskResult.failed(reason));
             }
         }
 
@@ -165,6 +209,19 @@ final class TaskPlan {
         public void start(TaskContext context, TaskCallback callback) {
             Activity page = activity;
             activity = null;
+            if (page == null) {
+                // 服务重连时原 Activity 已销毁，核对当前窗口并从保存的阶段继续。
+                if (accounts != null) {
+                    windows.includeDecorations(true);
+                }
+                super.start(context, callback);
+                return;
+            }
+            if (windows == null && (run.phase() == TaskRun.Phase.PUNCH_SENT || run.phase() == TaskRun.Phase.SWITCH_SENT)) {
+                // 缺少读回条件时不重新唤起可能自行触发业务的应用。
+                callback.complete(TaskResult.failed("ACCESSIBILITY_NOT_ENABLED"));
+                return;
+            }
             if (!pkg.equals(Config.targetPackage(page))) {
                 callback.complete(TaskResult.failed("TARGET_CHANGED"));
                 return;

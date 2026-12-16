@@ -4,8 +4,12 @@ import android.graphics.Rect;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.aunh.timedwake.common.log.LogBuffer;
+import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.accessibility.AppNavigator;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.List;
 
 /** 只有本次选择和回读验证共享身份信息，账号名称、个人资料不写入日志或长期存储。 */
@@ -16,8 +20,27 @@ final class FeishuAccountSwitch {
     private int originalPosition;
     private int selectedPosition;
 
-    FeishuAccountSwitch(String targetAccount) {
+    private final TaskRun run;
+
+    FeishuAccountSwitch(String targetAccount, TaskRun run) {
         this.targetAccount = targetAccount;
+        this.run = run;
+    }
+
+    // 摘要只用于同一轮恢复，不保留侧栏名称和个人资料原文。
+    private String digest(String value) {
+        try {
+            String input = run.at + ":" + value;
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8));
+            return android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
+    }
+
+    boolean saveSelection() {
+        return run.phase() != TaskRun.Phase.SWITCH_SENT
+                && run.beforeSwitch(digest(targetAccount), targetAccount.equals(originalAccount), originalPosition, selectedPosition);
     }
 
     AppNavigator.Result inspect(AccessibilityNodeInfo list, AccessibilityNodeInfo panel, Rect listBounds,
@@ -106,6 +129,14 @@ final class FeishuAccountSwitch {
             return AppNavigator.Result.COMPLETE;
         }
 
+        // 重建后没有原始个人资料。只有名称摘要匹配且同名时选中位置确实移动才认可。
+        if (originalAccount == null) {
+            if (!run.switched(digest(currentName), current)) {
+                return AppNavigator.Result.WAITING;
+            }
+            LogBuffer.i("STAGE=FEISHU_SWITCH_CONFIRMED source=recovery");
+            return AppNavigator.Result.COMPLETE;
+        }
         // 飞书可能把选中身份移到首位。同名且位置不变时，必须看到资料区的个人显示名变化。
         if (!currentName.equals(targetAccount)) {
             return AppNavigator.Result.WAITING;

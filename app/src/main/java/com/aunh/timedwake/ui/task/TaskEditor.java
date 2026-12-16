@@ -111,6 +111,23 @@ public final class TaskEditor {
             }
         });
 
+        // 允许延迟从原计划时间计算，与开始执行后的停留时间分别保存。
+        NumberPicker delay = content.findViewById(R.id.np_delay);
+        TextView delayLabel = content.findViewById(R.id.btn_toggle_delay);
+        delay.setMinValue(1);
+        delay.setMaxValue(60);
+        delay.setValue(TaskRepository.delayMinutes(existing));
+        delayLabel.setText("允许延迟　" + delay.getValue() + " 分钟　›");
+        delay.setOnValueChangedListener((picker, oldValue, value) -> delayLabel.setText("允许延迟　" + value + " 分钟　›"));
+        delayLabel.setOnClickListener(v -> {
+            delay.clearFocus();
+            boolean expand = delay.getVisibility() == View.GONE;
+            delay.setVisibility(expand ? View.VISIBLE : View.GONE);
+            delayLabel.setText("允许延迟　" + delay.getValue() + " 分钟　›");
+            if (expand) {
+                delay.post(() -> ((ScrollView) content).smoothScrollTo(0, delay.getBottom()));
+            }
+        });
         applyRep(dayBtns, initRep);
         swSkip.setChecked(initSkip);
         swMakeup.setChecked(initMakeup);
@@ -174,6 +191,7 @@ public final class TaskEditor {
             npHour.clearFocus();
             npMinute.clearFocus();
             npStay.clearFocus();
+            delay.clearFocus();
             int rep = readRep(dayBtns);
             if (rep == 0) {
                 toast("请至少选择一天");
@@ -187,7 +205,7 @@ public final class TaskEditor {
                 punch = TaskRepository.PunchType.CLOCK_OUT;
             }
             String message = tasks.saveDaily(existing, npHour.getValue(), npMinute.getValue(),
-                    npStay.getValue(), swEnabled.isChecked(), rep,
+                    npStay.getValue(), delay.getValue(), swEnabled.isChecked(), rep,
                     swSkip.isChecked(), swMakeup.isChecked(), punch);
             toast(message);
             changed.run();

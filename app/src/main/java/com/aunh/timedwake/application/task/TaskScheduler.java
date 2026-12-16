@@ -1,23 +1,28 @@
 package com.aunh.timedwake.application.task;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 
 import com.aunh.timedwake.ClickAccessibilityService;
 import com.aunh.timedwake.LaunchActivity;
 import com.aunh.timedwake.WakeupService;
 import com.aunh.timedwake.application.schedule.ScheduleManager;
 import com.aunh.timedwake.common.log.LogBuffer;
-import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRepository;
+import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.alarm.AlarmScheduler;
+import com.aunh.timedwake.platform.notification.TaskAlerts;
 
 import org.json.JSONObject;
 
 /** 主线程协调广播、排队、取消和交接。只有当前计划能产生请求，同一计划只消费一次。 */
 public final class TaskScheduler {
     private static final TaskQueue queue = new TaskQueue();
+    private static final Handler timer = new Handler(Looper.getMainLooper());
 
     private TaskScheduler() {
     }
@@ -35,39 +40,77 @@ public final class TaskScheduler {
             return;
         }
 
-        // 即使本次已过期或停留时间无效，仍需恢复下一次排程。
-        boolean first = TaskRepository.consumePlan(context, id, plannedAt);
-        ScheduleManager.rescheduleAfterFire(context, id);
-        if (!first) {
-            LogBuffer.i("STAGE=TASK_SKIPPED reason=ALREADY_CONSUMED id=" + id);
+        consume(context, task, plannedAt);
+        // 进程可能由本次闹钟重新拉起，先恢复更早的等待项，再统一交给前台执行。
+        TaskRecovery.reconcile(context, false);
+    }
+
+    static void consume(Context c, JSONObject task, long plannedAt) {
+        long id = task.optLong("id");
+        if (TaskRepository.consumedAt(c, id) != plannedAt) {
+            TaskRun run = TaskRun.consume(c, id, plannedAt);
+            if (run != null) {
+                restore(c, task, run);
+            }
+        }
+        // 包括已过期或回拨后重复投递的轮次，始终续排下一次。
+        ScheduleManager.rescheduleAfterFire(c, id);
+    }
+
+    static void restore(Context c, JSONObject task, TaskRun run) {
+        TaskContext active = TaskExecutor.runningTask();
+        if (active != null && active.taskId == run.id && active.scheduledAt == run.at) {
             return;
         }
-        String pkg = Config.targetPackage(context);
-        int stay = task.optInt("stay", Config.defaultStay(context));
-        if (stay <= 0) {
-            LogBuffer.i("STAGE=TASK_SKIPPED reason=INVALID_CONFIG id=" + id);
+        if (!run.matches() || (run.terminal() && run.until() <= System.currentTimeMillis())) {
             return;
         }
-        TaskRequest request = new TaskRequest(id, plannedAt, stay, pkg);
-        if (!queue.offer(request, now)) {
-            LogBuffer.i("STAGE=TASK_SKIPPED reason=EXPIRED_OR_DUPLICATE id=" + id);
+        TaskRequest request = new TaskRequest(c, task, run);
+        if (request.stayMinutes <= 0) {
+            run.mark(TaskRun.Phase.CANCELLED);
             return;
         }
-        LogBuffer.i("STAGE=TASK_QUEUED id=" + id + " delayMs=" + (now - plannedAt));
-        if (TaskExecutor.current() == null) {
-            startService(context.getApplicationContext());
+        long now = System.currentTimeMillis();
+        if (queue.offer(request, now)) {
+            LogBuffer.i("STAGE=TASK_QUEUED id=" + run.id + " delayMs=" + (now - run.at));
         }
     }
 
-    /** 队首才获得前台资源，重新核对排队期间的停用、删除和目标应用变更。 */
+    /** 服务开关已开但尚未绑定时等待连接事件，截止后清理。不会用轮询反复唤醒手机。 */
+    static void dispatch(Context c) {
+        Context app = c.getApplicationContext();
+        timer.removeCallbacksAndMessages(null);
+        long now = System.currentTimeMillis();
+        long end = queue.prune(now);
+        if (end == Long.MAX_VALUE) {
+            return;
+        }
+        timer.postDelayed(() -> dispatch(app), Math.max(1L, end - now));
+        if (TaskExecutor.current() == null && !waitingForService(app)) {
+            startService(app);
+        }
+    }
+
+    private static boolean waitingForService(Context c) {
+        return !ClickAccessibilityService.isConnected() && ClickAccessibilityService.isEnabled(c);
+    }
+
+    /** 所有启动途径在获得前台资源之前再次核对配置、有效期和连接状态。 */
     public static TaskRequest next(Context c) {
+        if (waitingForService(c)) {
+            dispatch(c);
+            return null;
+        }
         TaskRequest request;
         while ((request = queue.poll()) != null) {
             JSONObject task = TaskRepository.find(c, request.taskId);
-            if (task != null && task.optBoolean("on", true) && request.targetPackage.equals(Config.targetPackage(c))) {
+            if (task == null || !task.optBoolean("on", true) || !request.run.matches()) {
+                continue;
+            }
+            if (request.run.start(request.stayMinutes)) {
                 return request;
             }
-            LogBuffer.i("STAGE=TASK_SKIPPED reason=CONFIG_CHANGED id=" + request.taskId);
+            TaskAlerts.show(c, request.taskId, request.scheduledAt, "STORAGE");
         }
         return null;
     }
@@ -81,26 +124,28 @@ public final class TaskScheduler {
         }
     }
 
-    public static boolean hasPending(Context c) {
-        return queue.hasReady(Config.targetPackage(c));
+    public static boolean hasPending() {
+        return queue.hasReady();
     }
 
     public static void clearPending() {
+        timer.removeCallbacksAndMessages(null);
         queue.clear();
     }
 
     private static void startService(Context app) {
         Intent intent = new Intent(app, WakeupService.class);
         try {
-            if (Build.VERSION.SDK_INT >= 26) {
-                app.startForegroundService(intent);
-            } else {
-                app.startService(intent);
+            // 相邻闹钟可能都申请启动，WakeupService 只在没有当前实例时接管队首。
+            ComponentName service = Build.VERSION.SDK_INT >= 26 ? app.startForegroundService(intent) : app.startService(intent);
+            if (service != null) {
+                return;
             }
+            LogBuffer.i("STAGE=FGS_START_FAIL reason=NO_SERVICE");
         } catch (RuntimeException e) {
             LogBuffer.e("STAGE=FGS_START_FAIL", e);
-            launchDirect(app);
         }
+        launchDirect(app);
     }
 
     /** 保留原服务启动失败时的直接启动入口，仍使用相同的排队规则和执行身份。 */
@@ -109,15 +154,19 @@ public final class TaskScheduler {
         if (request == null) {
             return;
         }
-        TaskExecutor execution = TaskExecutor.begin(request);
+        TaskExecutor execution = TaskExecutor.begin(app, request);
         execution.scheduleExpiry(() -> {
-            if (hasPending(app)) {
+            queue.prune(System.currentTimeMillis());
+            if (hasPending()) {
                 startService(app);
             } else {
                 queue.clear();
                 ClickAccessibilityService.performAutoExit();
             }
         });
+        if (execution.context().status() != TaskContext.Status.PENDING) {
+            return;
+        }
         try {
             app.startActivity(new Intent(app, LaunchActivity.class)
                     .putExtra(LaunchActivity.EXTRA_EXECUTION_ID, request.executionId)

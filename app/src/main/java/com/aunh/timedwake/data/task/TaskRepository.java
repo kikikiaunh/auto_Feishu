@@ -1,7 +1,6 @@
 package com.aunh.timedwake.data.task;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 
 import com.aunh.timedwake.data.config.Config;
 
@@ -15,12 +14,18 @@ public final class TaskRepository {
     }
 
     /**
-     * 每日定时列表：[{id,h,m,stay,on,rep,skipHoliday,includeMakeup,punchType}]。
+     * 每日定时列表：[{id,h,m,stay,delayMinutes,on,rep,skipHoliday,includeMakeup,punchType}]。
      * h/m 为 24 小时制；stay 为停留分钟数；
      * rep 为星期位图（bit0=周一 … bit6=周日，127=每天），旧数据缺省按每天处理；
      * skipHoliday=true 表示法定放假日不执行；includeMakeup=true 表示调休上班日照常执行。
      */
     public static final String K_DAILY = "daily_list";
+
+    /** 缺少延迟设置的旧任务沿用五分钟。只在读取配置时处理无效值。 */
+    public static int delayMinutes(JSONObject item) {
+        int minutes = item == null ? 5 : item.optInt("delayMinutes", 5);
+        return minutes >= 1 && minutes <= 60 ? minutes : 5;
+    }
 
     public enum PunchType {
         NONE, CLOCK_IN, CLOCK_OUT
@@ -55,7 +60,7 @@ public final class TaskRepository {
         c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().putString(K_DAILY, arr.toString()).apply();
     }
 
-    /** 每个 ID 仅保留下一次计划和最近一次消费时间，不持久化等待队列。 */
+    /** 下一次计划独立于最近一轮的执行记录，续排不会覆盖本轮状态。 */
     public static void setPlan(Context c, long id, long at) {
         c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().putLong("planned:" + id, at).apply();
     }
@@ -69,12 +74,8 @@ public final class TaskRepository {
         return c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getLong("planned:" + id, -1L);
     }
 
-    /** 主线程串行消费。时间回拨可能再次排到已处理的时刻，这次只续排，不重复执行。 */
-    public static boolean consumePlan(Context c, long id, long at) {
-        SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
-        boolean first = prefs.getLong("consumed:" + id, -1L) != at;
-        prefs.edit().remove("planned:" + id).putLong("consumed:" + id, at).apply();
-        return first;
+    public static long consumedAt(Context c, long id) {
+        return c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getLong("consumed:" + id, -1L);
     }
 
     public static JSONObject find(Context c, long id) {
@@ -109,11 +110,14 @@ public final class TaskRepository {
         if (!replaced) {
             out.put(item);
         }
-        setDailyList(c, out);
+        // 编辑或停用后不恢复旧请求，也不能拿旧计划套用新配置。
+        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().putString(K_DAILY, out.toString())
+                .remove("run:" + id).remove("planned:" + id).apply();
     }
 
     public static void delete(Context c, long id) {
-        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().remove("consumed:" + id).remove("planned:" + id).apply();
+        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().remove("consumed:" + id)
+                .remove("planned:" + id).remove("run:" + id).apply();
         JSONArray old = dailyList(c);
         JSONArray out = new JSONArray();
         for (int i = 0; i < old.length(); i++) {

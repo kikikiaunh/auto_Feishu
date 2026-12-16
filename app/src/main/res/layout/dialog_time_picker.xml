@@ -394,6 +394,24 @@
             android:contentDescription="停留分钟数"
             android:visibility="gone" />
 
+        <TextView
+            android:id="@+id/btn_toggle_delay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackground"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+
+        <NumberPicker
+            android:id="@+id/np_delay"
+            android:layout_width="match_parent"
+            android:layout_height="136dp"
+            android:contentDescription="从原计划时间算起允许延迟的分钟数"
+            android:visibility="gone" />
+
         <Switch
             android:id="@+id/sw_enabled"
             android:layout_width="match_parent"

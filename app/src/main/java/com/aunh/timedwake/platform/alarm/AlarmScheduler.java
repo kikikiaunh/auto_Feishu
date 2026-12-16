@@ -42,6 +42,12 @@ public final class AlarmScheduler {
                 .putExtra(EXTRA_DAILY_ID, id);
     }
 
+    /** 令牌缺失可以确认需补排。令牌存在不能证明系统仍会投递，开机和重新授权仍强制登记。 */
+    public static boolean hasToken(Context c, long id) {
+        return PendingIntent.getBroadcast(c, 0, alarmIntent(c, id),
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE) != null;
+    }
+
     /** 覆盖安装后，只查找并取消旧版无 Data 的广播，不创建新的旧闹钟。 */
     public static void cancelLegacy(Context c, long id) {
         Intent old = new Intent(c, AlarmReceiver.class).setAction(ACTION_DAILY);
@@ -76,10 +82,10 @@ public final class AlarmScheduler {
             TaskRepository.setPlan(c, id, at);
             LogBuffer.i("STAGE=DAILY_SCHEDULED id=" + id + " plannedAt=" + at);
             return null;
-        } catch (SecurityException e) {
+        } catch (SecurityException | IllegalStateException e) {
             TaskRepository.clearPlan(c, id);
             LogBuffer.e("STAGE=DAILY_FAIL id=" + id, e);
-            return "未获系统授权";
+            return e instanceof SecurityException ? "未获系统授权" : "系统拒绝登记闹钟";
         }
     }
 

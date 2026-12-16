@@ -6,6 +6,7 @@ import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.aunh.timedwake.common.log.LogBuffer;
+import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.accessibility.AppNavigator;
 import com.aunh.timedwake.platform.accessibility.WindowAccess;
 
@@ -23,15 +24,17 @@ public final class FeishuAccountManager {
     private final Handler handler;
     private final Runnable signal;
     private final FeishuAccountSwitch account;
+    private final TaskRun run;
     private Phase phase = Phase.READY;
     private boolean failed;
     private boolean cancelled;
 
-    public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, String target) {
+    public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, String target, TaskRun run) {
+        this.run = run;
         this.windows = windows;
         this.handler = handler;
         this.signal = signal;
-        this.account = target == null ? null : new FeishuAccountSwitch(target);
+        this.account = target == null ? null : new FeishuAccountSwitch(target, run);
     }
 
     public void cancel() {
@@ -45,7 +48,8 @@ public final class FeishuAccountManager {
 
     public AppNavigator.Result advance(AccessibilityNodeInfo root) {
         if (phase == Phase.READY || phase == Phase.CLOSE_BEFORE_FIRST) {
-            phase = Phase.OPEN_LIST;
+            // 恢复时若曾经发送手势，只能打开侧栏核对，不能再次选择身份。
+            phase = run.phase() == TaskRun.Phase.SWITCH_SENT ? Phase.VERIFY : Phase.OPEN_LIST;
         }
         return inspect(root, false, false);
     }
@@ -116,6 +120,9 @@ public final class FeishuAccountManager {
                 return result;
             }
             if (selecting) {
+                if (!account.saveSelection()) {
+                    return AppNavigator.Result.REJECTED;
+                }
                 phase = Phase.TAPPING_ACCOUNT;
                 dispatchTap(tapBounds.centerX(), tapBounds.centerY());
                 return AppNavigator.Result.WAITING;

@@ -2,10 +2,12 @@ package com.aunh.timedwake;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
+import android.content.Intent;
 import android.provider.Settings;
 import android.view.accessibility.AccessibilityEvent;
 
 import com.aunh.timedwake.application.task.TaskExecutor;
+import com.aunh.timedwake.application.task.TaskHealthChecker;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.platform.accessibility.WindowAccess;
 
@@ -21,25 +23,41 @@ public class ClickAccessibilityService extends AccessibilityService {
         INSTANCE = this;
         access = new WindowAccess(this);
         TaskExecutor.connect(access);
+        TaskHealthChecker.check(this, false);
         LogBuffer.i("STAGE=A11Y_CONNECTED");
+    }
+
+    @Override
+    public boolean onUnbind(Intent intent) {
+        // 解绑早于销毁，不能继续使用已经失效的窗口连接。
+        TaskExecutor.disconnect(access);
+        access = null;
+        return super.onUnbind(intent);
     }
 
     @Override
     public void onDestroy() {
         TaskExecutor.disconnect(access);
-        INSTANCE = null;
+        if (INSTANCE == this) {
+            INSTANCE = null;
+        }
         LogBuffer.i("STAGE=A11Y_DISCONNECTED");
         super.onDestroy();
     }
 
     @Override
     public void onInterrupt() {
-        TaskExecutor.interrupt();
+        if (INSTANCE == this) {
+            TaskExecutor.interrupt();
+        }
         LogBuffer.i("STAGE=A11Y_INTERRUPTED");
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (INSTANCE != this || access == null) {
+            return;
+        }
         int type = event.getEventType();
         if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 && type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
@@ -54,7 +72,7 @@ public class ClickAccessibilityService extends AccessibilityService {
      */
     public static void performAutoExit() {
         ClickAccessibilityService svc = INSTANCE;
-        if (svc == null) {
+        if (svc == null || svc.access == null) {
             LogBuffer.i("STAGE=AUTO_EXIT_FAIL reason=ACCESSIBILITY_NOT_ENABLED");
             return;
         }
@@ -73,6 +91,10 @@ public class ClickAccessibilityService extends AccessibilityService {
         }
     }
 
+    public static boolean isConnected() {
+        return INSTANCE != null && INSTANCE.access != null;
+    }
+
     public static boolean isEnabled(Context c) {
         String enabled = Settings.Secure.getString(c.getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
@@ -83,6 +105,11 @@ public class ClickAccessibilityService extends AccessibilityService {
         // 只比对全名会把已开启的服务误判成未开启，所以两种写法都要认
         String full = c.getPackageName() + "/" + ClickAccessibilityService.class.getName();
         String shortForm = c.getPackageName() + "/." + ClickAccessibilityService.class.getSimpleName();
-        return enabled.contains(full) || enabled.contains(shortForm);
+        for (String component : enabled.split(":")) {
+            if (component.equals(full) || component.equals(shortForm)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -4,6 +4,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.task.TaskRepository;
+import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.accessibility.AppNavigator;
 
 import java.util.ArrayList;
@@ -14,9 +15,10 @@ final class FeishuPunch {
 
     private final String shift;
     private final String buttonText;
-    private boolean submitted;
+    private final TaskRun run;
 
-    FeishuPunch(TaskRepository.PunchType type) {
+    FeishuPunch(TaskRepository.PunchType type, TaskRun run) {
+        this.run = run;
         shift = type == TaskRepository.PunchType.CLOCK_IN ? "上班" : "下班";
         buttonText = shift + "打卡";
     }
@@ -74,7 +76,11 @@ final class FeishuPunch {
                 update = true;
             }
         }
+        boolean submitted = run.phase() == TaskRun.Phase.PUNCH_SENT;
         if (completed) {
+            if (!run.mark(TaskRun.Phase.PUNCH_DONE)) {
+                return AppNavigator.Result.REJECTED;
+            }
             LogBuffer.i(submitted ? "STAGE=PUNCH_CONFIRMED" : "STAGE=PUNCH_ALREADY_RECORDED");
             return AppNavigator.Result.COMPLETE;
         }
@@ -91,11 +97,14 @@ final class FeishuPunch {
         if (!targetText.isEmpty() && !buttonText.equals(targetText)) {
             return AppNavigator.Result.WAITING;
         }
+        // 在触摸前落盘。即便刚写完进程就被终止，也只能核实记录，不能再次提交。
+        if (run.phase() != TaskRun.Phase.ATTENDANCE || !run.mark(TaskRun.Phase.PUNCH_SENT)) {
+            return AppNavigator.Result.REJECTED;
+        }
         if (!target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
             LogBuffer.i("STAGE=PUNCH_STOP reason=CLICK_REJECTED");
             return AppNavigator.Result.REJECTED;
         }
-        submitted = true;
         LogBuffer.i("STAGE=PUNCH_REQUESTED");
         return AppNavigator.Result.WAITING;
     }

@@ -7,6 +7,7 @@ import android.content.Intent;
 
 import com.aunh.timedwake.application.schedule.ScheduleManager;
 import com.aunh.timedwake.application.task.TaskScheduler;
+import com.aunh.timedwake.application.task.TaskHealthChecker;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.feature.holiday.HolidaySync;
 import com.aunh.timedwake.platform.alarm.AlarmScheduler;
@@ -32,10 +33,15 @@ public class BootReceiver extends BroadcastReceiver {
         if (!bootLike && !clockChanged && !granted) {
             return;
         }
+        // BOOT_COMPLETED 在首次解锁可访问应用配置后处理。只有校时和时区变化废弃旧等待请求。
+        int n;
         if (clockChanged) {
             TaskScheduler.clearPending();
+            n = ScheduleManager.scheduleAll(context);
+            TaskHealthChecker.updateJob(context);
+        } else {
+            n = TaskHealthChecker.check(context, true);
         }
-        int n = ScheduleManager.scheduleAll(context);
         LogBuffer.i("STAGE=TASKS_RESCHEDULED action=" + action + " count=" + n);
 
         if (!bootLike) {

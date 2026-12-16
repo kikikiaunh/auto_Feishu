@@ -70,8 +70,8 @@ public final class MiuiCompat {
 
     /** 日志用：一次把两个开关的实际状态取出来。 */
     public static String state(Context c) {
-        return "miuiBgPopup=" + (isBgPopupBlocked(c) ? "ignore" : "allow")
-                + " miuiShowOnLock=" + (isShowOnLockBlocked(c) ? "ignore" : "allow");
+        return "miuiBgPopup=" + (isBgPopupBlocked(c) ? "ignore" : "unknown_or_allowed")
+                + " miuiShowOnLock=" + (isShowOnLockBlocked(c) ? "ignore" : "unknown_or_allowed");
     }
 
     /** 跳 MIUI 的应用权限编辑页（后台弹出界面 / 锁屏显示都在这一页）；失败则退回应用详情。 */

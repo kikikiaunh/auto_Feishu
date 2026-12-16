@@ -21,7 +21,8 @@ public final class TaskContext {
         this.scheduledAt = request.scheduledAt;
         this.executionId = request.executionId;
         this.stayMinutes = request.stayMinutes;
-        this.expiresAtUptimeMs = SystemClock.uptimeMillis() + stayMinutes * 60000L;
+        long remaining = Math.min(stayMinutes * 60000L, request.run.until() - System.currentTimeMillis());
+        this.expiresAtUptimeMs = SystemClock.uptimeMillis() + Math.max(0L, remaining);
     }
 
     public Status status() {
