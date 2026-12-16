@@ -33,12 +33,13 @@
                 android:textStyle="bold" />
 
             <Button
-                android:id="@+id/btn_settings"
+                android:id="@+id/btn_about"
                 style="@style/GhostButton"
+                android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:minWidth="60dp"
-                android:text="设置" />
+                android:text="@string/about" />
         </LinearLayout>
 
         <!-- 目标应用和最近执行时间共用一张卡，只有异常或执行中才显示额外操作。 -->

@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace 'com.demo.autoclick'
+    namespace 'com.aunh.timedwake'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.demo.autoclick"
+        applicationId "com.aunh.timedwake"
         minSdk 24
         targetSdk 34
         versionCode 1
-        versionName "1.0"
+        versionName "2026-1216-01"
     }
 
     buildTypes {
