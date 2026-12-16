@@ -83,6 +83,9 @@
 ### 构建与安装
 
 ```powershell
+# 进入工程根目录
+Set-Location D:\code\autoclick 
+
 # 检查 JAVA_HOME 指向的 Java 版本
 & "$env:JAVA_HOME\bin\java.exe" -version
 
