@@ -66,7 +66,8 @@ public final class PermissionPanel {
                     color = activity.getColor(R.color.ok);
                     break;
                 case CONFIRMED:
-                    label = "手动确认";
+                    label = "已手动确认";
+                    color = activity.getColor(R.color.ok);
                     break;
                 case WAITING:
                     label = "等待连接";
