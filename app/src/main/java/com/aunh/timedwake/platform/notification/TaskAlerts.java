@@ -10,6 +10,7 @@ import android.os.Build;
 
 import com.aunh.timedwake.MainActivity;
 import com.aunh.timedwake.common.log.LogBuffer;
+import com.aunh.timedwake.data.config.Config;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -26,7 +27,7 @@ public final class TaskAlerts {
         show(c, id, at, reason, 0);
     }
 
-    /** 顺序任务按序号保留各账号的异常，后续告警不能覆盖前一项，也不展示身份资料。 */
+    /** 按配置列表中的位置分别保留异常，后续告警不能覆盖前一项，也不展示身份资料。 */
     public static void show(Context c, long id, long at, String reason, int accountNumber) {
         String message;
         switch (reason) {
@@ -73,7 +74,12 @@ public final class TaskAlerts {
             PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
             String title = at > 0 ? new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(new Date(at)) + " 任务异常" : "任务运行条件异常";
             if (accountNumber > 0) {
-                title += " · 第 " + accountNumber + " 个账号";
+                // 旧版单目标界面只有一个输入框，两个处理对象分别是原账号和切换后的账号。
+                if (Config.legacySwitch(c)) {
+                    title += accountNumber == 1 ? " · 原账号" : " · 目标账号";
+                } else {
+                    title += " · 账号列表第 " + accountNumber + " 项";
+                }
             }
             Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
             Notification notification = builder.setSmallIcon(android.R.drawable.stat_notify_error)

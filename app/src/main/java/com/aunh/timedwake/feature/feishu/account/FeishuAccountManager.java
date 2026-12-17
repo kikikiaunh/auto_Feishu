@@ -31,12 +31,12 @@ public final class FeishuAccountManager {
     private boolean cancelled;
     private boolean restoreReady;
 
-    public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, boolean legacy, TaskRun run, Config.FeishuIdentity expected) {
+    public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, boolean legacy, TaskRun run, List<Config.FeishuIdentity> remaining) {
         this.run = run;
         this.windows = windows;
         this.handler = handler;
         this.signal = signal;
-        this.account = expected == null && !run.restoring() ? null : new FeishuAccountSwitch(legacy, run, expected);
+        this.account = remaining == null ? null : new FeishuAccountSwitch(legacy, run, remaining);
     }
 
     public void cancel() {
@@ -128,7 +128,7 @@ public final class FeishuAccountManager {
             boolean selecting = phase == Phase.OPEN_LIST || phase == Phase.SELECT;
             Rect tapBounds = new Rect();
             AppNavigator.Result result = account.inspect(list, panel, listBounds, selecting, tapBounds);
-            // 试切到了其他身份时保留侧栏，交给新的核验步骤重新读表。不能进入正式完成流程。
+            // 只有未命中任何待办身份时才继续试切。已核实的目标交给执行计划处理。
             if (result != AppNavigator.Result.COMPLETE || account.nextCandidate) {
                 return result;
             }

@@ -139,10 +139,28 @@ public final class TaskRun {
         return false;
     }
 
-    /** 已完成记录按顺序追加。结果数就是下一个配置下标，恢复时不再单独猜测队列位置。 */
+    /** 已处理项数只表示本轮进度，也用于隔离迟到的手势回调，不能当作配置行号。 */
     public int accountIndex() {
         JSONArray results = record.optJSONArray("accountResults");
         return results == null ? 0 : results.length();
+    }
+
+    public String accountId() {
+        return record.optString("accountId", "");
+    }
+
+    /** 成功、已跳过及有明确结果的失败都算已处理。试切不写入此列表。 */
+    public boolean accountDone(String id) {
+        JSONArray results = record.optJSONArray("accountResults");
+        if (results != null) {
+            for (int i = 0; i < results.length(); i++) {
+                JSONObject result = results.optJSONObject(i);
+                if (result != null && id.equals(result.optString("id"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public boolean accountFailed() {
@@ -203,7 +221,12 @@ public final class TaskRun {
         return order;
     }
 
-    /** 只记录寻找当前目标时已经离开的身份。它们仍可作为后续配置项的正式目标。 */
+    /** 试切只锁定候选所在的同名组，组内任意尚未完成的真实身份均可命中。 */
+    public String probeGroup() {
+        return record.optString("probeGroup", "");
+    }
+
+    /** 只记录本次查找已经离开的身份，不作为正式执行结果。 */
     public List<String> probeSources() {
         JSONArray saved = record.optJSONArray("probeSources");
         List<String> sources = new ArrayList<>();
@@ -232,6 +255,7 @@ public final class TaskRun {
             List<String> sources = probeSources();
             sources.add(source);
             record.put("order:" + group, new JSONArray(order));
+            record.put("probeGroup", group);
             record.put("probeSources", new JSONArray(sources)).put("probeRank", rank).put("probeLimit", limit);
             return mark(restoring() ? Phase.RESTORE_SENT : Phase.SWITCH_SENT);
         } catch (JSONException e) {
@@ -258,7 +282,7 @@ public final class TaskRun {
         }
     }
 
-    /** 在换号前落盘本项 ID。中断时保留 SWITCH_SENT 或 PUNCH_SENT，恢复只能验证已有动作。 */
+    /** 旧版单目标仍按原顺序预登记。无序列表在读到实际身份后才绑定 ID，试切中断只读回已发送的动作。 */
     public boolean beginAccount(String accountId) {
         // 升级前已切换或已核实的轮次没有可靠起点，禁止把当前账号当作原始账号。
         if ((accountIndex() > 0 || phase != Phase.LAUNCHING) && (originalNameDigest().isEmpty() || originalIdentityDigest().isEmpty())) {
@@ -272,6 +296,9 @@ public final class TaskRun {
             }
             return accountId.equals(record.optString("accountId")) && matches();
         }
+        if (accountId.isEmpty()) {
+            return !verifiedAccount() && (phase == Phase.LAUNCHING || (phase == Phase.SWITCH_SENT && !probeGroup().isEmpty()));
+        }
         if (phase != Phase.LAUNCHING) {
             return false;
         }
@@ -283,25 +310,27 @@ public final class TaskRun {
         }
     }
 
-    public boolean confirmAccount(String accountId, String identity) {
-        if (!accountId.equals(record.optString("accountId")) || visited(identity)) {
+    public boolean confirmAccount(String matchedId, String identity) {
+        if (accountDone(matchedId) || visited(identity)) {
             return false;
         }
         if (verifiedAccount()) {
-            return identity.equals(record.optString("verifiedIdentity")) && matches();
+            // 包括 PUNCH_SENT 和 PUNCH_DONE，恢复时必须同时命中原配置 ID 和原身份。
+            return matchedId.equals(accountId()) && identity.equals(record.optString("verifiedIdentity")) && matches();
         }
         if (phase != Phase.LAUNCHING && phase != Phase.SWITCH_SENT) {
             return false;
         }
         try {
-            record.put("verifiedIdentity", identity);
+            // 已验证的配置 ID 和身份摘要一起提交，覆盖旧版本可能提前登记的候选 ID。
+            record.put("accountId", matchedId).put("verifiedIdentity", identity);
             return mark(Phase.ACCOUNT_CONFIRMED);
         } catch (JSONException e) {
             return false;
         }
     }
 
-    /** 结果和游标一次提交。失败账号也算已访问，后续账号绝不能复用本项打卡阶段。 */
+    /** 实际匹配项的结果和下一阶段一次提交，后续账号绝不能复用本项打卡阶段。 */
     public boolean finishAccount(String accountId, String outcome, String reason, boolean last) {
         if (!verifiedAccount() || !accountId.equals(record.optString("accountId"))) {
             return false;
@@ -320,6 +349,7 @@ public final class TaskRun {
             record.remove("accountId");
             record.remove("verifiedIdentity");
             // 下一个目标（包括回切）重新计算试切限额，本轮已核实的顺序提示继续保留。
+            record.remove("probeGroup");
             record.remove("probeSources");
             record.remove("probeLimit");
             record.remove("probeRank");

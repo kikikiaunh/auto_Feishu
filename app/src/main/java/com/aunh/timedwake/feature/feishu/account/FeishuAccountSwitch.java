@@ -28,7 +28,7 @@ final class FeishuAccountSwitch {
     private int selectedPosition;
 
     private final TaskRun run;
-    private final Config.FeishuIdentity expected;
+    private final List<Config.FeishuIdentity> remaining;
     private final boolean legacy;
     private final boolean restoring;
 
@@ -48,12 +48,16 @@ final class FeishuAccountSwitch {
     boolean nextCandidate;
     String problem;
 
-    FeishuAccountSwitch(boolean legacy, TaskRun run, Config.FeishuIdentity expected) {
-        this.expected = expected;
+    FeishuAccountSwitch(boolean legacy, TaskRun run, List<Config.FeishuIdentity> remaining) {
+        this.remaining = remaining;
         this.restoring = run.restoring();
         this.legacy = legacy && !restoring;
-        // 回切目标可能不在配置中，按本轮首次读取的名称摘要筛选。
-        this.targetAccount = restoring ? run.originalNameDigest() : expected.name;
+        // 回切目标可以在配置之外。普通列表在读取当前身份后再决定本次目标。
+        if (restoring) {
+            targetAccount = run.originalNameDigest();
+        } else if (this.legacy) {
+            targetAccount = remaining.get(0).name;
+        }
         this.run = run;
     }
 
@@ -202,21 +206,6 @@ final class FeishuAccountSwitch {
             return AppNavigator.Result.WAITING;
         }
         String currentName = names[current];
-        // 只把无异常标记的同行纳入试切顺序。判定是否重名时仍统计全部匹配行。
-        int matchingRows = 0;
-        List<Integer> eligible = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            boolean match = restoring ? digest(names[i]).equals(targetAccount) : names[i].equals(targetAccount);
-            if (match) {
-                matchingRows++;
-                if (!warnings[i]) {
-                    eligible.add(i);
-                }
-            }
-        }
-        int currentRank = eligible.indexOf(current);
-        int candidates = eligible.size() - (currentRank >= 0 ? 1 : 0);
-        int candidate = -1;
         List<AccessibilityNodeInfo> profiles = panel.findAccessibilityNodeInfosByViewId(prefix + "name");
         String profile = "";
         if (profiles.size() == 1 && profiles.get(0).isVisibleToUser() && profiles.get(0).getText() != null) {
@@ -260,11 +249,88 @@ final class FeishuAccountSwitch {
             }
             LogBuffer.i("STAGE=FEISHU_ORIGINAL_SAVED");
         }
+        Config.FeishuIdentity expected = legacy ? remaining.get(0) : null;
         // 旧模式第一项是当前身份。已核实的项中断后只复核身份摘要，不再发起切换。
         if (legacy && (run.accountIndex() == 0 || run.verifiedAccount())) {
             String identity = digest(currentName.length() + ":" + currentName + profile);
             return run.confirmAccount(expected.id, identity) ? AppNavigator.Result.COMPLETE : AppNavigator.Result.REJECTED;
         }
+        if (!legacy && !restoring) {
+            // 已确认身份时只允许复核原 ID。未确认的试切只限定同名组，不能把候选行当作已匹配身份。
+            String groupHint = run.probeGroup();
+            boolean sent = run.phase() == TaskRun.Phase.SWITCH_SENT;
+            boolean pinned = run.verifiedAccount() || (sent && run.pendingRank() < 0 && !run.accountId().isEmpty());
+            if (pinned || (groupHint.isEmpty() && !run.accountId().isEmpty())) {
+                for (Config.FeishuIdentity item : remaining) {
+                    if (item.id.equals(run.accountId())) {
+                        if (pinned) {
+                            expected = item;
+                        } else if (sent || !run.probeSources().isEmpty()) {
+                            // 升级前的试切记录用预选 ID 表示正在查找的组。
+                            groupHint = digest(item.name);
+                        }
+                        break;
+                    }
+                }
+            }
+            if (sent && !groupHint.isEmpty() && !groupHint.equals(digest(currentName))) {
+                return AppNavigator.Result.WAITING;
+            }
+            if (!pinned) {
+                // 先核对屏幕上已选中的身份。试到另一个待办项时当场处理，不再切走后重新查找。
+                for (Config.FeishuIdentity item : remaining) {
+                    if (!currentName.equals(item.name)) {
+                        continue;
+                    }
+                    if (!item.profile.isEmpty() && profile.isEmpty()) {
+                        return AppNavigator.Result.WAITING;
+                    }
+                    if (item.profile.isEmpty() || item.profile.equals(profile)) {
+                        if (expected != null) {
+                            return AppNavigator.Result.REJECTED;
+                        }
+                        expected = item;
+                    }
+                }
+                if (expected == null) {
+                    // 只寻找仍有待办的组。按侧栏查找可用名称，当前组内的下一次试切继续沿用原限额。
+                    for (int i = 0; i < count && expected == null; i++) {
+                        if (warnings[i] || (i == current && groupHint.isEmpty())) {
+                            continue;
+                        }
+                        if (!groupHint.isEmpty() && !groupHint.equals(digest(names[i]))) {
+                            continue;
+                        }
+                        for (Config.FeishuIdentity item : remaining) {
+                            if (names[i].equals(item.name)) {
+                                expected = item;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            if (expected == null) {
+                problem = "PROBE_EXHAUSTED";
+                return AppNavigator.Result.REJECTED;
+            }
+            targetAccount = expected.name;
+        }
+        // 只把无异常标记的同行纳入试切顺序。判定是否重名时仍统计全部匹配行。
+        int matchingRows = 0;
+        List<Integer> eligible = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            boolean match = restoring ? digest(names[i]).equals(targetAccount) : names[i].equals(targetAccount);
+            if (match) {
+                matchingRows++;
+                if (!warnings[i]) {
+                    eligible.add(i);
+                }
+            }
+        }
+        int currentRank = eligible.indexOf(current);
+        int candidates = eligible.size() - (currentRank >= 0 ? 1 : 0);
+        int candidate = -1;
         if (!legacy) {
             if (matchingRows == 0 || (!restoring && matchingRows > 1 && expected.profile.isEmpty())) {
                 LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=IDENTITY_NOT_UNIQUE");
@@ -312,7 +378,7 @@ final class FeishuAccountSwitch {
                         problem = "PROBE_EXHAUSTED";
                         return AppNavigator.Result.REJECTED;
                     }
-                    // 试到其他账号时只交接本次核验。下一步仍寻找同一目标，不写正式结果、不打开假勤。
+                    // 只有未命中待办集合才继续试切，不写正式结果、不打开假勤。
                     nextCandidate = true;
                     LogBuffer.i("STAGE=FEISHU_PROBE_MISMATCH attempt=" + sources.size() + " restoring=" + restoring);
                     return AppNavigator.Result.COMPLETE;
@@ -327,7 +393,7 @@ final class FeishuAccountSwitch {
                     return AppNavigator.Result.REJECTED;
                 }
                 if (firstConfirmation) {
-                    LogBuffer.i("STAGE=FEISHU_IDENTITY_CONFIRMED index=" + run.accountIndex());
+                    LogBuffer.i("STAGE=FEISHU_IDENTITY_CONFIRMED completed=" + run.accountIndex());
                 }
                 return AppNavigator.Result.COMPLETE;
             }
@@ -351,8 +417,19 @@ final class FeishuAccountSwitch {
                 }
                 order.set(currentRank, identity);
             }
-            // 目标此前已试到时优先用其最新推断位置；否则先试尾部未知项，跳过为本目标已尝试的身份。
-            probeRank = order.indexOf(targetIdentity);
+            // 优先尝试已知的任一待办身份。没有可靠提示时才从组尾探索未知行。
+            probeRank = restoring ? order.indexOf(targetIdentity) : -1;
+            if (!restoring) {
+                for (Config.FeishuIdentity item : remaining) {
+                    if (item.name.equals(targetAccount)) {
+                        int rank = order.indexOf(digest(item.name.length() + ":" + item.name + item.profile));
+                        if (rank >= 0 && rank != currentRank && !sources.contains(order.get(rank))) {
+                            probeRank = rank;
+                            break;
+                        }
+                    }
+                }
+            }
             // 名称唯一且未指定个人显示名时，配置摘要不带个人名，仍可使用唯一的非当前行。
             if (!restoring && matchingRows == 1 && expected.profile.isEmpty() && candidates == 1) {
                 probeRank = 0;

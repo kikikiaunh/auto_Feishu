@@ -247,7 +247,7 @@ public final class TaskExecutor {
         if (status == TaskContext.Status.FAILED || status == TaskContext.Status.TIMEOUT) {
             boolean accountProblem = "IDENTITY".equals(reason) || "ACCOUNT_RECOVERY".equals(reason)
                     || "PROBE_EXHAUSTED".equals(reason) || "ACCOUNT_LIST".equals(reason);
-            int accountNumber = accountProblem ? request.run.accountIndex() + 1 : 0;
+            int accountNumber = plan != null && (accountProblem || request.run.verifiedAccount()) ? plan.accountNumber() : 0;
             TaskAlerts.show(app, context.taskId, context.scheduledAt, reason, accountNumber);
         }
         String stage = step == null ? "" : " step=" + step.name();

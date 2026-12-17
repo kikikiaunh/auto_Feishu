@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** 打卡总开关独立生效。账号列表只负责顺序和身份核对。 */
+/** 打卡总开关独立生效。列表指定目标身份，显示位置仅用于编辑和定位异常。 */
 public final class AdvancedSettings {
     private final Activity activity;
     private final Switch switching;
@@ -72,8 +72,8 @@ public final class AdvancedSettings {
     private void updateVisibility() {
         activity.findViewById(R.id.ll_feishu_account).setVisibility(switching.isChecked() ? View.VISIBLE : View.GONE);
         TextView hint = activity.findViewById(R.id.tv_account_hint);
-        hint.setText(legacy ? "旧配置先处理当前账号，留空切到下一个。添加账号或填写个人显示名后按列表执行。"
-                : "按列表顺序执行。同名账号请填写个人显示名。");
+        hint.setText(legacy ? "旧配置先处理当前账号，留空切到下一个。添加账号或填写个人显示名后改用目标列表。"
+                : "优先处理当前匹配的账号。同名账号请填写个人显示名。");
     }
 
     /** 界面和保存都沿用添加顺序。 */
@@ -88,7 +88,7 @@ public final class AdvancedSettings {
         if (!switching.isChecked()) {
             return;
         }
-        // 旧配置只改侧栏名称时保留旧语义，填写个人显示名或添加账号并保存后使用顺序列表。
+        // 旧配置只改侧栏名称时保留旧语义，填写个人显示名或添加账号并保存后使用目标列表。
         if (legacy && rows.size() == 1 && rows.get(0).profile.getText().toString().trim().isEmpty()) {
             Config.setFeishuSwitch(activity, true, rows.get(0).name.getText().toString().trim());
         } else {

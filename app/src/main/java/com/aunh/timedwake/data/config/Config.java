@@ -101,7 +101,7 @@ public final class Config {
         return !prefs.contains(ACCOUNT_LIST) && (prefs.contains(K_FEISHU_ACCOUNT) || prefs.getBoolean(K_FEISHU_SWITCH, false));
     }
 
-    /** 只在真正保存列表后启用顺序执行。列表损坏时禁止退回旧版“切到下一个”。 */
+    /** 只在保存列表后使用目标集合。列表损坏时禁止退回旧版“切到下一个”。 */
     public static List<FeishuIdentity> identities(Context c) {
         String raw = sp(c).getString(ACCOUNT_LIST, null);
         if (raw == null) {
