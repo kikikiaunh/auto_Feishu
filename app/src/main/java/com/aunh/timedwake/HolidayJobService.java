@@ -7,6 +7,7 @@ import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.OperationCanceledException;
+import android.util.Pair;
 
 import com.aunh.timedwake.application.schedule.ScheduleManager;
 import com.aunh.timedwake.common.log.LogBuffer;
@@ -49,31 +50,42 @@ public class HolidayJobService extends JobService {
         Context app = getApplicationContext();
         run.future = WORKER.submit(() -> {
             try {
-                int updated = HolidaySync.runSync(app, run.signal);
-                main.post(() -> complete(params, run, updated));
+                Pair<Integer, Integer> result = HolidaySync.runSync(app, run.signal);
+                main.post(() -> complete(params, run, result.first, result.second));
             } catch (OperationCanceledException ignored) {
                 // 系统已停止此实例，不再向 JobScheduler 提交完成回调。
             } catch (RuntimeException e) {
                 LogBuffer.e("STAGE=HOLIDAY_JOB_FAIL id=" + id, e);
-                main.post(() -> complete(params, run, -1));
+                main.post(() -> complete(params, run, -1, 0));
             }
         });
         return true;
     }
 
-    private void complete(JobParameters params, Run run, int updated) {
+    private void complete(JobParameters params, Run run, int updated, int unchanged) {
         int id = params.getJobId();
         if (runs.get(id) != run) {
             return;
         }
         runs.remove(id);
         try {
-            // 异常退出不更新同步时间，正常完成但没有写入年份时无需重排。
-            if (updated >= 0) {
-                int count = updated > 0 ? ScheduleManager.rescheduleIfChanged(this) : 0;
-                Config.setHolidayLastSyncAt(this, System.currentTimeMillis());
-                LogBuffer.i("STAGE=HOLIDAY_SYNC_DONE id=" + id + " updatedYears=" + updated + " rescheduled=" + count);
+            // 记录上次尝试的时间，保留原有补同步周期。只有实际替换了文件才触发重排。
+            if (updated < 0) {
+                return;
             }
+            int count = updated > 0 ? ScheduleManager.rescheduleIfChanged(this) : 0;
+            Config.setHolidayLastSyncAt(this, System.currentTimeMillis());
+            int failed = 2 - updated - unchanged;
+            String status;
+            if (failed == 2) {
+                status = "FAILED";
+            } else if (failed > 0) {
+                status = "PARTIAL";
+            } else {
+                status = updated == 0 ? "UNCHANGED" : "DONE";
+            }
+            LogBuffer.i("STAGE=HOLIDAY_SYNC_" + status + " id=" + id + " updatedYears=" + updated
+                    + " unchangedYears=" + unchanged + " failedYears=" + failed + " rescheduled=" + count);
         } finally {
             jobFinished(params, false);
         }

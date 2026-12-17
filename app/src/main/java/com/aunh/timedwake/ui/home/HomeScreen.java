@@ -75,6 +75,7 @@ public final class HomeScreen {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<TaskRow> rows = new ArrayList<>();
+    private boolean taskListUnreadable;
 
     private static class TaskRow {
         JSONObject item;
@@ -197,6 +198,12 @@ public final class HomeScreen {
             return;
         }
 
+        // 倒计时刷新沿用最近一次读取结果，损坏的列表不能提示为尚未添加任务。
+        if (taskListUnreadable) {
+            setHeadline("任务列表读取失败");
+            setDetail("已保留原数据");
+            return;
+        }
         if (!AlarmScheduler.canScheduleExact(activity)) {
             setHeadline("需要开启闹钟和提醒");
             setDetail("请允许「闹钟和提醒」，以便准时执行。");
@@ -335,6 +342,7 @@ public final class HomeScreen {
         rows.clear();
 
         JSONArray arr = TaskRepository.dailyList(activity);
+        taskListUnreadable = arr == null;
         List<JSONObject> list = new ArrayList<>();
         if (arr != null) {
             for (int i = 0; i < arr.length(); i++) {
@@ -355,7 +363,7 @@ public final class HomeScreen {
 
         if (list.isEmpty()) {
             TextView empty = new TextView(activity);
-            empty.setText(arr == null ? "任务列表读取失败，已保留原数据" : "点「＋ 添加」设置第一个任务");
+            empty.setText(taskListUnreadable ? "暂时无法显示任务" : "点「＋ 添加」设置第一个任务");
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(12), dp(24), dp(12), dp(24));
             empty.setTextSize(13);

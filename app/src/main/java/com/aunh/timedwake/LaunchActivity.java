@@ -74,7 +74,7 @@ public class LaunchActivity extends Activity {
         if (keyguardLocked && !keyguardSecure && Build.VERSION.SDK_INT >= 26) {
             km.requestDismissKeyguard(this, null);
             LogBuffer.i("STAGE=KEYGUARD_DISMISS_REQUESTED");
-        } else if (keyguardSecure) {
+        } else if (keyguardLocked && keyguardSecure) {
             LogBuffer.i("STAGE=KEYGUARD_SECURE_SKIPPED reason=secure_lock_cannot_be_bypassed");
         }
 

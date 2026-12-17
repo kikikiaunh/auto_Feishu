@@ -17,7 +17,7 @@ public final class PermissionState {
     public enum Item {
         ALARM("闹钟和提醒"),
         APPS("读取全部已安装应用"),
-        NOTIFICATIONS("执行通知"),
+        NOTIFICATIONS("执行与异常通知"),
         OVERLAY("悬浮窗（后台打开应用）"),
         BATTERY("忽略电池优化"),
         FULL_SCREEN("全屏通知"),

@@ -5,6 +5,7 @@ import android.app.job.JobScheduler;
 import android.content.ComponentName;
 import android.content.Context;
 import android.os.CancellationSignal;
+import android.util.Pair;
 
 import com.aunh.timedwake.HolidayJobService;
 import com.aunh.timedwake.common.log.LogBuffer;
@@ -125,10 +126,11 @@ public final class HolidaySync {
 
     // ---------------- 同步主体 ----------------
 
-    /** 在后台工作线程更新当年和下一年的数据，按年份独立校验和替换。 */
-    public static int runSync(Context c, CancellationSignal signal) {
+    /** 逐年校验并替换当年和下一年的数据，返回实际更新、内容未变的年份数。 */
+    public static Pair<Integer, Integer> runSync(Context c, CancellationSignal signal) {
         int y0 = Calendar.getInstance().get(Calendar.YEAR);
         int updatedYears = 0;
+        int unchangedYears = 0;
 
         for (int y = y0; y <= y0 + 1; y++) {
             signal.throwIfCanceled();
@@ -141,15 +143,18 @@ public final class HolidaySync {
                 LogBuffer.i("STAGE=HOLIDAY_SYNC_YEAR_INVALID year=" + y + " action=keep_old");
                 continue;
             }
-            if (HolidayRepo.writeLocal(c, y, body, signal)) {
+            int result = HolidayRepo.writeLocal(c, y, body, signal);
+            if (result > 0) {
                 // 各年份独立提交。在下一次可取消操作前刷新缓存，避免后续年份取消后仍沿用旧日历。
                 HolidayRepo.reload(c);
                 updatedYears++;
+            } else if (result == 0) {
+                unchangedYears++;
             }
         }
 
         signal.throwIfCanceled();
-        return updatedYears;
+        return Pair.create(updatedYears, unchangedYears);
     }
 
     // ---------------- 网络读取 ----------------

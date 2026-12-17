@@ -126,41 +126,69 @@ public final class Config {
         }
     }
 
-    public static void disableSwitch(Context c) {
-        if (feishuSwitchEnabled(c)) {
-            sp(c).edit().putBoolean(K_FEISHU_SWITCH, false).putLong("action_revision", actionRevision(c) + 1).apply();
-        }
-    }
-
-    /** 仅保存从上到下的身份信息，新增和删除账号均不改变全局打卡开关。 */
-    public static boolean saveIdentities(Context c, List<FeishuIdentity> accounts) {
-        JSONArray array = new JSONArray();
-        try {
-            for (FeishuIdentity identity : accounts) {
-                array.put(new JSONObject().put("id", identity.id).put("name", identity.name).put("profile", identity.profile));
-            }
-        } catch (JSONException e) {
-            return false;
-        }
-        String raw = array.toString();
-        SharedPreferences.Editor edit = sp(c).edit().remove("feishu_punch_ids").remove("feishu_punch_current");
-        if (feishuSwitchEnabled(c) && raw.equals(sp(c).getString(ACCOUNT_LIST, null))) {
-            return edit.commit();
-        }
-        return edit.putString(ACCOUNT_LIST, raw).putBoolean(K_FEISHU_SWITCH, true)
-                .remove(K_FEISHU_ACCOUNT).putLong("action_revision", actionRevision(c) + 1).commit();
-    }
-
     /** 空名称按侧栏顺序选下一项，名称不作为身份的唯一标识。 */
     public static String feishuAccount(Context c) {
         return sp(c).getString(K_FEISHU_ACCOUNT, "");
     }
 
-    public static void setFeishuSwitch(Context c, boolean enabled, String account) {
-        if (enabled != feishuSwitchEnabled(c) || !account.equals(feishuAccount(c))) {
-            sp(c).edit().putBoolean(K_FEISHU_SWITCH, enabled).putString(K_FEISHU_ACCOUNT, account)
-                    .putLong("action_revision", actionRevision(c) + 1).apply();
+    /** 启用时只提供旧目标或完整列表，关闭时保留原配置。三条路径共用一次提交，不改全局打卡开关。 */
+    public static boolean setFeishuSwitch(Context c, boolean enabled, String legacyAccount, List<FeishuIdentity> accounts) {
+        SharedPreferences prefs = sp(c);
+        boolean previous = feishuSwitchEnabled(c);
+        boolean changed = enabled != previous;
+        SharedPreferences.Editor edit = prefs.edit();
+        SharedPreferences.Editor rollback = prefs.edit();
+        if (enabled && accounts != null) {
+            JSONArray array = new JSONArray();
+            try {
+                for (FeishuIdentity identity : accounts) {
+                    array.put(new JSONObject().put("id", identity.id).put("name", identity.name).put("profile", identity.profile));
+                }
+            } catch (JSONException e) {
+                return false;
+            }
+            String raw = array.toString();
+            String oldList = prefs.getString(ACCOUNT_LIST, null);
+            changed |= !raw.equals(oldList);
+            if (!changed && !prefs.contains("feishu_punch_ids") && !prefs.contains("feishu_punch_current")) {
+                return true;
+            }
+            edit.putString(ACCOUNT_LIST, raw).remove(K_FEISHU_ACCOUNT).remove("feishu_punch_ids").remove("feishu_punch_current");
+            rollback.putString(ACCOUNT_LIST, oldList).putStringSet("feishu_punch_ids", prefs.getStringSet("feishu_punch_ids", null));
+            if (prefs.contains("feishu_punch_current")) {
+                rollback.putBoolean("feishu_punch_current", prefs.getBoolean("feishu_punch_current", false));
+            }
+        } else if (enabled) {
+            changed |= !legacyAccount.equals(feishuAccount(c));
+            edit.putString(K_FEISHU_ACCOUNT, legacyAccount);
         }
+        if (!changed && accounts == null) {
+            return true;
+        }
+
+        // commit 失败时内存可能已被修改。只还原受影响的键，保留旧模式与“从未设置”的区别。
+        if (enabled) {
+            rollback.putString(K_FEISHU_ACCOUNT, prefs.getString(K_FEISHU_ACCOUNT, null));
+        }
+        if (changed) {
+            long revision = actionRevision(c);
+            edit.putBoolean(K_FEISHU_SWITCH, enabled).putLong("action_revision", revision + 1);
+            if (prefs.contains(K_FEISHU_SWITCH)) {
+                rollback.putBoolean(K_FEISHU_SWITCH, previous);
+            } else {
+                rollback.remove(K_FEISHU_SWITCH);
+            }
+            if (prefs.contains("action_revision")) {
+                rollback.putLong("action_revision", revision);
+            } else {
+                rollback.remove("action_revision");
+            }
+        }
+        if (edit.commit()) {
+            return true;
+        }
+        rollback.apply();
+        return false;
     }
 
     /** 新增时间点时的默认停留分钟数。 */

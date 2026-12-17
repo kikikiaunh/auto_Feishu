@@ -12,12 +12,16 @@ import com.aunh.timedwake.platform.notification.TaskAlerts;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /** 主线程检查最近一轮与下一次计划。只补登记过的到期计划，不能根据当前时间凭空补做。 */
 public final class TaskRecovery {
     private TaskRecovery() {
     }
 
-    public static int reconcile(Context c, boolean rebuild) {
+    /** handledId 是本次广播已处理的任务。其他恢复入口传 null，返回成功登记的闹钟总数。 */
+    public static int reconcile(Context c, boolean rebuild, Long handledId) {
         JSONArray tasks = TaskRepository.dailyList(c);
         if (tasks == null) {
             TaskAlerts.show(c, 0, 0, "TASK_LIST");
@@ -26,24 +30,32 @@ public final class TaskRecovery {
         boolean exact = AlarmScheduler.canScheduleExact(c);
         boolean alarmBlocked = false;
         int count = 0;
+        // 兼容旧列表的重复 ID。一次检查内同一计划即使消费或登记失败，也不再重复处理。
+        Set<Long> handled = new HashSet<>();
+        if (handledId != null) {
+            handled.add(handledId);
+        }
         for (int i = 0; i < tasks.length(); i++) {
             JSONObject task = tasks.optJSONObject(i);
-            if (!task.optBoolean("on", true)) {
+            long id = task.optLong("id");
+            // 与 TaskRepository.find 一致，旧数据出现重复 ID 时以第一条记录为准。
+            if (!handled.add(id) || !task.optBoolean("on", true)) {
                 continue;
             }
-            long id = task.optLong("id");
+            // 已到期计划由 consume 统一恢复、消费并续排。未获精确闹钟权限时仍可恢复已入队的轮次。
+            long planned = TaskRepository.plannedAt(c, id);
+            if (exact && planned > 0 && planned <= System.currentTimeMillis()) {
+                if (TaskScheduler.consume(c, task, planned)) {
+                    count++;
+                }
+                continue;
+            }
             TaskRun run = TaskRun.read(c, id);
             if (run != null) {
                 TaskScheduler.restore(c, task, run);
             }
             if (!exact) {
                 alarmBlocked = true;
-                continue;
-            }
-            // 先检查原计划再判断是否续排。开机和任务广播先后到达都只能消费一次。
-            long planned = TaskRepository.plannedAt(c, id);
-            if (planned > 0 && planned <= System.currentTimeMillis()) {
-                TaskScheduler.consume(c, task, planned);
                 continue;
             }
             long next = DailySchedule.nextOccurrence(c, task);

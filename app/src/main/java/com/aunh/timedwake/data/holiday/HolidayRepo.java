@@ -222,16 +222,19 @@ public final class HolidayRepo {
         return new String(bos.toByteArray(), "UTF-8");
     }
 
-    /** 先写临时文件再 rename；任何一步失败都不会破坏已有的正式文件。 */
-    public static boolean writeLocal(Context c, int year, String body, CancellationSignal signal) {
+    /** 返回 1 表示替换成功，0 表示内容未变，-1 表示未写入。失败时保留原文件。 */
+    public static int writeLocal(Context c, int year, String body, CancellationSignal signal) {
         signal.throwIfCanceled();
         File dir = new File(c.getFilesDir(), HolidayRepo.LOCAL_DIR);
         if (!dir.exists() && !dir.mkdirs()) {
             LogBuffer.i("STAGE=HOLIDAY_WRITE_FAIL year=" + year + " reason=CREATE_DIRECTORY_FAILED");
-            return false;
+            return -1;
         }
         File tmp = new File(dir, year + ".json.tmp");
         File dst = new File(dir, year + ".json");
+        if (body.equals(readFile(dst))) {
+            return 0;
+        }
         try {
             try (FileOutputStream fos = new FileOutputStream(tmp)) {
                 fos.write(body.getBytes("UTF-8"));
@@ -241,7 +244,7 @@ public final class HolidayRepo {
             synchronized (signal) {
                 if (!signal.isCanceled()) {
                     if (tmp.renameTo(dst)) {
-                        return true;
+                        return 1;
                     }
                     LogBuffer.i("STAGE=HOLIDAY_WRITE_FAIL year=" + year + " reason=RENAME_FAILED");
                 }
@@ -249,14 +252,14 @@ public final class HolidayRepo {
             // 替换失败时只清理临时文件，保留原文件供离线排程使用，等待下次自动更新。
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
-            return false;
+            return -1;
         } catch (Exception e) {
             if (!signal.isCanceled()) {
                 LogBuffer.e("STAGE=HOLIDAY_WRITE_FAIL year=" + year, e);
             }
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
-            return false;
+            return -1;
         }
     }
 }

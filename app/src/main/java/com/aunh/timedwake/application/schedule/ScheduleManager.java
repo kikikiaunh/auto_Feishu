@@ -14,6 +14,9 @@ import com.aunh.timedwake.platform.notification.TaskAlerts;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /** 决定下一次执行时间和是否重排，Android 闹钟注册由平台层负责。 */
 public final class ScheduleManager {
     private ScheduleManager() {
@@ -46,24 +49,19 @@ public final class ScheduleManager {
         return AlarmScheduler.scheduleDaily(c, item, at);
     }
 
-    /** 先清理所有旧请求码，再批量注册，避免两个旧 ID 相撞时误删刚登记的闹钟。 */
-    public static void migrateIfNeeded(Context c) {
-        if (!c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getBoolean("alarm_data_id", false)) {
-            // 迁移后紧接着执行恢复检查，由恢复检查统一报告缺少的权限。
-            scheduleAll(c, false);
-        }
+    public static boolean needsMigration(Context c) {
+        return !c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getBoolean("alarm_data_id", false);
     }
 
     /** 首次迁移与系统时间、时区变更后重新计算未来计划。 */
-    public static int scheduleAll(Context c, boolean reportConditions) {
+    public static int scheduleAll(Context c) {
         JSONArray arr = TaskRepository.dailyList(c);
         if (arr == null) {
-            if (reportConditions) {
-                TaskAlerts.show(c, 0, 0, "TASK_LIST");
-            }
+            TaskAlerts.show(c, 0, 0, "TASK_LIST");
             return 0;
         }
-        if (!c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getBoolean("alarm_data_id", false)) {
+        // 先清理全部旧请求码，避免 ID 相撞时误删刚登记的闹钟。
+        if (needsMigration(c)) {
             for (int i = 0; i < arr.length(); i++) {
                 AlarmScheduler.cancelLegacy(c, arr.optJSONObject(i).optLong("id"));
             }
@@ -72,13 +70,14 @@ public final class ScheduleManager {
         int n = 0;
         boolean exact = AlarmScheduler.canScheduleExact(c);
         boolean alarmBlocked = false;
+        Set<Long> handled = new HashSet<>();
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
-            if (!o.optBoolean("on", true)) {
+            long id = o.optLong("id");
+            if (!handled.add(id) || !o.optBoolean("on", true)) {
                 continue;
             }
             // 校时或旧版迁移时丢弃未执行的旧时间点，正在前台的实例仍由原计时器交接。
-            long id = o.optLong("id");
             TaskContext active = TaskExecutor.runningTask();
             if (active == null || active.taskId != id) {
                 c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().remove("run:" + id).apply();
@@ -95,21 +94,26 @@ public final class ScheduleManager {
                 TaskAlerts.show(c, id, 0, "ALARM");
             }
         }
-        if (alarmBlocked && reportConditions) {
+        if (alarmBlocked) {
             TaskAlerts.show(c, 0, 0, "ALARM");
         }
         return n;
     }
 
     /** 在主线程消费任务后，沿用本次已核实的任务配置续排下一次。 */
-    public static void rescheduleAfterFire(Context c, JSONObject task) {
-        if (scheduleDaily(c, task, DailySchedule.nextOccurrence(c, task)) != null) {
+    public static boolean rescheduleAfterFire(Context c, JSONObject task) {
+        long next = DailySchedule.nextOccurrence(c, task);
+        if (scheduleDaily(c, task, next) == null) {
+            return true;
+        }
+        if (next > 0) {
             TaskAlerts.show(c, task.optLong("id"), 0, "ALARM");
         }
+        return false;
     }
 
     /** 同步完成时先核对到期任务，再按新日历和最新配置重排未来计划。 */
     public static int rescheduleIfChanged(Context c) {
-        return TaskRecovery.reconcile(c, false);
+        return TaskRecovery.reconcile(c, false, null);
     }
 }

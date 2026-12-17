@@ -63,7 +63,7 @@ final class TaskPlan {
         if (switching) {
             // 恢复时按已写入结果的配置 ID 排除，不假设列表前几项已经处理完。
             for (Config.FeishuIdentity item : identities) {
-                if (!run.accountDone(item.id)) {
+                if (!run.accountDone(item.id, null)) {
                     remaining.add(item);
                 }
             }
@@ -105,6 +105,10 @@ final class TaskPlan {
         if (!seenWindow) {
             return "LAUNCH_FAILED";
         }
+        // 纯计时步骤没有待识别的页面，整轮在等待中到期时按超时报告。
+        if (listening == null) {
+            return "TIMEOUT";
+        }
         return accounts != null ? "PAGE" : "TIMEOUT";
     }
 
@@ -113,14 +117,13 @@ final class TaskPlan {
         if (remaining.isEmpty() || run.restoring()) {
             return 0;
         }
-        if (!run.verifiedAccount() && !legacy && remaining.size() == 1 && run.accountId().isEmpty()) {
-            return identities.indexOf(remaining.get(0)) + 1;
+        String id = run.accountId();
+        if (!run.verifiedAccount() && !legacy) {
+            return remaining.size() == 1 && id.isEmpty() ? identities.indexOf(remaining.get(0)) + 1 : 0;
         }
-        if (run.verifiedAccount() || legacy) {
-            for (Config.FeishuIdentity item : remaining) {
-                if (item.id.equals(run.accountId())) {
-                    return identities.indexOf(item) + 1;
-                }
+        for (Config.FeishuIdentity item : remaining) {
+            if (item.id.equals(id)) {
+                return identities.indexOf(item) + 1;
             }
         }
         return 0;
@@ -179,8 +182,7 @@ final class TaskPlan {
                 steps.add(new BeforeSwitch(handler));
             }
             // 正式核实后需要进入假勤时必须收起侧栏。试切不匹配时由账号模块保持侧栏展开。
-            boolean closeDrawer = attendance != null;
-            steps.add(new WindowStep("VERIFY_ACCOUNT", root -> accounts.advance(root, closeDrawer)));
+            steps.add(new WindowStep("VERIFY_ACCOUNT", root -> accounts.advance(root, attendance != null)));
         }
         return steps.poll();
     }
@@ -193,24 +195,24 @@ final class TaskPlan {
         if (!run.matches()) {
             return TaskResult.CANCELLED;
         }
+        boolean verifying = "VERIFY_ACCOUNT".equals(owner.name());
+        boolean restoringAccount = "RESTORE_ACCOUNT".equals(owner.name());
+        boolean success = result.status == TaskContext.Status.SUCCESS;
         // 试到列表外或已处理的身份时不消耗目标，保留原始身份并给下一次尝试分配独立时限。
-        if (result.status == TaskContext.Status.SUCCESS && ("VERIFY_ACCOUNT".equals(owner.name()) || "RESTORE_ACCOUNT".equals(owner.name()))
-                && accounts.needsCandidate()) {
+        if (success && (verifying || restoringAccount) && accounts.needsCandidate()) {
             return TaskResult.SUCCESS;
         }
         if (run.restoring()) {
             // 回切成功后只提交恢复进度，不追加考勤结果，也不清除已有账号的失败状态。
-            if ("RESTORE_ACCOUNT".equals(owner.name()) && result.status == TaskContext.Status.SUCCESS) {
+            if (restoringAccount && success) {
                 if (!run.mark(TaskRun.Phase.RESTORED)) {
                     return TaskResult.failed("STORAGE");
                 }
-                LogBuffer.i("STAGE=FEISHU_ORIGINAL_RESTORED");
+                LogBuffer.i("STAGE=FEISHU_ORIGINAL_RESTORED id=" + run.id);
             }
             return result;
         }
-        boolean verifying = "VERIFY_ACCOUNT".equals(owner.name());
         boolean punching = "ATTENDANCE".equals(owner.name());
-        boolean success = result.status == TaskContext.Status.SUCCESS;
         // 登录、版本、账号或存储异常必须停止。网络异常仅在身份已核实的考勤步骤中按单项失败处理。
         if ("LOGIN".equals(result.reason) || "ACCOUNT".equals(result.reason) || "UPDATE".equals(result.reason)
                 || "STORAGE".equals(result.reason)) {
@@ -254,7 +256,7 @@ final class TaskPlan {
         remaining.removeIf(item -> item.id.equals(matchedId));
         LogBuffer.i("STAGE=ACCOUNT_END accountNumber=" + number + " outcome=" + outcome + " reason=" + reason);
         if (!success) {
-            TaskAlerts.show(app, run.id, run.at, reason, number);
+            TaskAlerts.show(app, run.id, run.at, reason, number, null);
         }
         return TaskResult.SUCCESS;
     }
@@ -454,8 +456,7 @@ final class TaskPlan {
         if (switching || accounts == null) {
             return AppNavigator.Result.COMPLETE;
         }
-        boolean pageReady = attendance != null && attendance.canStart(root);
-        return accounts.prepare(root, attendance != null, pageReady);
+        return accounts.prepare(root, true, attendance.canStart(root));
     }
 
     /** 计时步骤仅由时钟完成，不受飞书界面连续刷新的影响。 */

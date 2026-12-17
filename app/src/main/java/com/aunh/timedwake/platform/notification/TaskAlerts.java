@@ -18,17 +18,17 @@ import java.util.Locale;
 
 /** 使用独立通知渠道，点击只打开准点，不重新启动任务或触发飞书操作。 */
 public final class TaskAlerts {
-    private static final String CHANNEL = "task_problems";
+    public static final String CHANNEL_ID = "task_problems";
 
     private TaskAlerts() {
     }
 
     public static void show(Context c, long id, long at, String reason) {
-        show(c, id, at, reason, 0);
+        show(c, id, at, reason, 0, null);
     }
 
     /** 按配置列表中的位置分别保留异常，后续告警不能覆盖前一项，也不展示身份资料。 */
-    public static void show(Context c, long id, long at, String reason, int accountNumber) {
+    public static void show(Context c, long id, long at, String reason, int accountNumber, String restorePhase) {
         String message;
         switch (reason) {
             case "EXPIRED": message = "已超过允许延迟，本次已跳过。"; break;
@@ -36,6 +36,10 @@ public final class TaskAlerts {
             case "DISCONNECTED": message = "无障碍服务未连接，无法继续操作。"; break;
             case "NO_LAUNCH_INTENT": message = "目标应用不可用，请检查是否已安装并启用。"; break;
             case "LAUNCH_PAGE_FAILED": case "LAUNCH_FAILED": message = "无法打开应用，请检查后台启动和锁屏限制。"; break;
+            case "TARGET_CHANGED": message = "目标应用已更换，已停止本轮任务。"; break;
+            case "STEP_START_FAILED": message = "任务步骤启动失败，请检查目标应用和无障碍服务。"; break;
+            case "WINDOW_OPERATION_FAILED": message = "读取或操作目标窗口时发生异常。"; break;
+            case "ACTION_REJECTED": message = "当前页面无法完成指定操作，请核对目标应用。"; break;
             case "LOGIN": message = "飞书要求登录，请手动登录。"; break;
             case "UPDATE": message = "飞书要求更新，请手动处理。"; break;
             case "NETWORK": message = "飞书提示网络异常，请检查连接。"; break;
@@ -46,7 +50,6 @@ public final class TaskAlerts {
             case "ORIGINAL_IDENTITY": message = "无法确认任务开始时的飞书账号，已停止本轮。请核对侧栏和个人显示名。"; break;
             case "ACCOUNT_RECOVERY": message = "无法核实中断前的飞书身份，已停止本轮。请核对当前身份及打卡记录。"; break;
             case "RESTORING": message = "未能恢复任务开始前的飞书账号，请手动核对当前身份。"; break;
-            case "RESTORE_SENT": message = "已尝试切回原始账号，但无法确认结果。请手动核对，本轮不会重复切换。"; break;
             case "ACCOUNT_PARTIAL": message = "账号列表已处理完，部分账号考勤未完成，请核对对应通知。"; break;
             case "PAGE": message = "未识别预期的飞书页面，请核对页面和版本。"; break;
             case "PUNCH_SHIFT": message = "已打开假勤，无法唯一识别任务对应的上下班班次。"; break;
@@ -62,6 +65,14 @@ public final class TaskAlerts {
             default: message = "任务未完成，请检查权限和目标应用。";
         }
         String details = " id=" + id + " reason=" + reason + " accountNumber=" + accountNumber;
+        if (restorePhase != null) {
+            details += " restorePhase=" + restorePhase;
+            if ("RESTORE_SENT".equals(restorePhase)) {
+                message = "切回原账号的结果未确认，本轮不会重复切换。" + message;
+            } else if (!"RESTORING".equals(reason)) {
+                message = "未能恢复原账号，请核对当前身份。" + message;
+            }
+        }
         try {
             NotificationManager manager = c.getSystemService(NotificationManager.class);
             if (manager == null || !manager.areNotificationsEnabled()) {
@@ -69,7 +80,16 @@ public final class TaskAlerts {
                 return;
             }
             if (Build.VERSION.SDK_INT >= 26) {
-                manager.createNotificationChannel(new NotificationChannel(CHANNEL, "任务异常", NotificationManager.IMPORTANCE_DEFAULT));
+                NotificationChannel channel = manager.getNotificationChannel(CHANNEL_ID);
+                if (channel == null) {
+                    manager.createNotificationChannel(new NotificationChannel(CHANNEL_ID, "任务异常", NotificationManager.IMPORTANCE_DEFAULT));
+                    channel = manager.getNotificationChannel(CHANNEL_ID);
+                }
+                if (channel == null || channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                    String state = channel == null ? "CHANNEL_UNAVAILABLE" : "CHANNEL_DISABLED";
+                    LogBuffer.i("STAGE=TASK_ALERT_SKIPPED" + details + " notification=" + state);
+                    return;
+                }
             }
             PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
             String title = at > 0 ? new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(new Date(at)) + " 任务异常" : "任务运行条件异常";
@@ -81,7 +101,7 @@ public final class TaskAlerts {
                     title += " · 账号列表第 " + accountNumber + " 项";
                 }
             }
-            Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
+            Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL_ID) : new Notification.Builder(c);
             Notification notification = builder.setSmallIcon(android.R.drawable.stat_notify_error)
                     .setContentTitle(title).setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
                     .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true).build();

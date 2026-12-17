@@ -47,20 +47,27 @@ public final class TaskScheduler {
         }
 
         consume(context, task, plannedAt);
-        // 进程可能由本次闹钟重新拉起，先恢复更早的等待项，再统一交给前台执行。
-        TaskRecovery.reconcile(context, false);
+        // 只恢复其他任务。本次消费或续排失败也不能在同一广播中再次尝试。
+        TaskRecovery.reconcile(context, false, id);
     }
 
-    static void consume(Context c, JSONObject task, long plannedAt) {
+    /** 返回是否成功登记了下一次闹钟。消费失败保留原计划，后续独立检查仍按原计划判断有效期。 */
+    static boolean consume(Context c, JSONObject task, long plannedAt) {
         long id = task.optLong("id");
+        TaskRun run;
         if (TaskRepository.consumedAt(c, id) != plannedAt) {
-            TaskRun run = TaskRun.consume(c, id, plannedAt);
-            if (run != null) {
-                restore(c, task, run);
+            run = TaskRun.consume(c, id, plannedAt);
+            if (run == null) {
+                return false;
             }
+        } else {
+            // 已经消费的时间点只恢复原记录，不能重新创建执行实例或重置停留时间。
+            run = TaskRun.read(c, id);
         }
-        // 包括已过期或回拨后重复投递的轮次，始终续排下一次。
-        ScheduleManager.rescheduleAfterFire(c, task);
+        if (run != null) {
+            restore(c, task, run);
+        }
+        return ScheduleManager.rescheduleAfterFire(c, task);
     }
 
     static void restore(Context c, JSONObject task, TaskRun run) {

@@ -61,9 +61,14 @@ public final class TaskHealthChecker extends JobService {
     }
 
     public static int check(Context c, boolean rebuild) {
-        ScheduleManager.migrateIfNeeded(c);
         updateJob(c);
-        return TaskRecovery.reconcile(c, rebuild);
+        // 迁移本身就会重排全部任务，不再对同一批任务执行第二次登记。
+        if (ScheduleManager.needsMigration(c)) {
+            int scheduled = ScheduleManager.scheduleAll(c);
+            TaskScheduler.dispatch(c);
+            return scheduled;
+        }
+        return TaskRecovery.reconcile(c, rebuild, null);
     }
 
     @Override
@@ -73,7 +78,7 @@ public final class TaskHealthChecker extends JobService {
         } else if (!ClickAccessibilityService.isConnected()) {
             TaskAlerts.show(this, 0, 0, "DISCONNECTED");
         }
-        TaskRecovery.reconcile(this, false);
+        TaskRecovery.reconcile(this, false, null);
         return false;
     }
 

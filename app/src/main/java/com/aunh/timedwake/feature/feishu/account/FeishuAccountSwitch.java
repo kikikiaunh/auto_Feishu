@@ -235,8 +235,10 @@ final class FeishuAccountSwitch {
         if ((capture || restoring || legacy) && profile.isEmpty()) {
             return AppNavigator.Result.WAITING;
         }
+        // 同一次侧栏快照只计算一次当前身份，首次记录、试切回读和旧版校验共用这一结果。
+        String identity = digest(currentName.length() + ":" + currentName + profile);
+        String currentGroup = digest(currentName);
         if (capture) {
-            String identity = digest(currentName.length() + ":" + currentName + profile);
             // 第一个目标可能来自其他同名组。先记录原始身份在自己组内的顺序，方便跨组回切。
             List<String> initialOrder = new ArrayList<>();
             for (int i = 0; i < count; i++) {
@@ -244,16 +246,15 @@ final class FeishuAccountSwitch {
                     initialOrder.add(i == current ? identity : "");
                 }
             }
-            if (!run.rememberOriginal(digest(currentName), identity, initialOrder)) {
+            if (!run.rememberOriginal(currentGroup, identity, initialOrder)) {
                 return AppNavigator.Result.REJECTED;
             }
-            LogBuffer.i("STAGE=FEISHU_ORIGINAL_SAVED");
+            LogBuffer.i("STAGE=FEISHU_ORIGINAL_SAVED id=" + run.id);
         }
         Config.FeishuIdentity expected = legacy ? remaining.get(0) : null;
         // 旧模式第一项是当前身份。已核实的项中断后只复核身份摘要，不再发起切换。
         if (legacy && (run.accountIndex() == 0 || run.verifiedAccount())) {
-            String identity = digest(currentName.length() + ":" + currentName + profile);
-            return run.confirmAccount(expected.id, identity) ? AppNavigator.Result.COMPLETE : AppNavigator.Result.REJECTED;
+            return run.confirmAccount(expected.id, identity, null, null) ? AppNavigator.Result.COMPLETE : AppNavigator.Result.REJECTED;
         }
         if (!legacy && !restoring) {
             // 已确认身份时只允许复核原 ID。未确认的试切只限定同名组，不能把候选行当作已匹配身份。
@@ -273,7 +274,7 @@ final class FeishuAccountSwitch {
                     }
                 }
             }
-            if (sent && !groupHint.isEmpty() && !groupHint.equals(digest(currentName))) {
+            if (sent && !groupHint.isEmpty() && !groupHint.equals(currentGroup)) {
                 return AppNavigator.Result.WAITING;
             }
             if (!pinned) {
@@ -337,13 +338,22 @@ final class FeishuAccountSwitch {
                 return AppNavigator.Result.REJECTED;
             }
             // 同名候选只有选中后才能读取个人资料。位置和推断顺序永远不能通过身份核验。
-            if (profile.isEmpty() && (matchingRows > 1 || restoring || !expected.profile.isEmpty())) {
+            if (!restoring && profile.isEmpty() && (matchingRows > 1 || !expected.profile.isEmpty())) {
                 return AppNavigator.Result.WAITING;
             }
-            String identity = digest(currentName.length() + ":" + currentName + profile);
-            String targetIdentity = restoring ? run.originalIdentityDigest() : digest(expected.name.length() + ":" + expected.name + expected.profile);
+            String targetIdentity;
+            if (restoring) {
+                targetIdentity = run.originalIdentityDigest();
+            } else if (currentRank >= 0 && expected.profile.equals(profile)) {
+                targetIdentity = identity;
+            } else {
+                targetIdentity = digest(expected.name.length() + ":" + expected.name + expected.profile);
+            }
             boolean matched = currentRank >= 0 && (identity.equals(targetIdentity) || (!restoring && expected.profile.isEmpty()));
-            String group = restoring ? targetAccount : digest(targetAccount);
+            String group = currentGroup;
+            if (currentRank < 0) {
+                group = restoring ? targetAccount : digest(targetAccount);
+            }
             List<String> order = run.candidateOrder(group, eligible.size());
             List<String> sources = run.probeSources();
             int pending = run.pendingRank();
@@ -369,7 +379,8 @@ final class FeishuAccountSwitch {
                     Collections.fill(order, "");
                     order.set(currentRank, identity);
                 }
-                if (!run.finishProbe(group, order, matched)) {
+                // 命中普通目标时保留已发送证据，直到下面的 confirmAccount 连同身份和排序一起提交。
+                if ((!matched || restoring) && !run.finishProbe(group, order, matched)) {
                     problem = "STORAGE";
                     return AppNavigator.Result.REJECTED;
                 }
@@ -380,7 +391,7 @@ final class FeishuAccountSwitch {
                     }
                     // 只有未命中待办集合才继续试切，不写正式结果、不打开假勤。
                     nextCandidate = true;
-                    LogBuffer.i("STAGE=FEISHU_PROBE_MISMATCH attempt=" + sources.size() + " restoring=" + restoring);
+                    LogBuffer.i("STAGE=FEISHU_PROBE_MISMATCH id=" + run.id + " attempt=" + sources.size() + " restoring=" + restoring);
                     return AppNavigator.Result.COMPLETE;
                 }
             }
@@ -389,11 +400,13 @@ final class FeishuAccountSwitch {
                     return AppNavigator.Result.COMPLETE;
                 }
                 boolean firstConfirmation = !run.verifiedAccount();
-                if (!run.confirmAccount(expected.id, targetIdentity)) {
+                boolean switched = run.phase() == TaskRun.Phase.SWITCH_SENT;
+                if (!run.confirmAccount(expected.id, targetIdentity, group, order)) {
                     return AppNavigator.Result.REJECTED;
                 }
                 if (firstConfirmation) {
-                    LogBuffer.i("STAGE=FEISHU_IDENTITY_CONFIRMED completed=" + run.accountIndex());
+                    String stage = switched ? "FEISHU_SWITCH_CONFIRMED" : "FEISHU_IDENTITY_CONFIRMED";
+                    LogBuffer.i("STAGE=" + stage + " id=" + run.id + " completed=" + run.accountIndex());
                 }
                 return AppNavigator.Result.COMPLETE;
             }
@@ -401,7 +414,7 @@ final class FeishuAccountSwitch {
                 // 兼容升级前没有试切证据的已发出动作，中断恢复也只能读回。
                 return AppNavigator.Result.WAITING;
             }
-            if (!restoring && run.visited(targetIdentity)) {
+            if (!restoring && run.accountDone(expected.id, targetIdentity)) {
                 LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=ALREADY_VISITED");
                 return AppNavigator.Result.REJECTED;
             }
@@ -422,7 +435,8 @@ final class FeishuAccountSwitch {
             if (!restoring) {
                 for (Config.FeishuIdentity item : remaining) {
                     if (item.name.equals(targetAccount)) {
-                        int rank = order.indexOf(digest(item.name.length() + ":" + item.name + item.profile));
+                        String hint = item == expected ? targetIdentity : digest(item.name.length() + ":" + item.name + item.profile);
+                        int rank = order.indexOf(hint);
                         if (rank >= 0 && rank != currentRank && !sources.contains(order.get(rank))) {
                             probeRank = rank;
                             break;
@@ -506,7 +520,7 @@ final class FeishuAccountSwitch {
 
         // 重建后没有原始个人资料。只有名称摘要匹配且同名时选中位置确实移动才认可。
         if (originalAccount == null) {
-            if (!run.switched(digest(currentName), current)) {
+            if (!run.switched(currentGroup, current)) {
                 return AppNavigator.Result.WAITING;
             }
         } else if (!currentName.equals(targetAccount)) {
@@ -515,19 +529,17 @@ final class FeishuAccountSwitch {
         // 飞书可能把选中身份移到首位。同名且位置不变时，必须看到资料区的个人显示名变化。
         if (currentName.equals(originalAccount)) {
             boolean markerMoved = current != originalPosition && current == selectedPosition;
-            boolean profileChanged = !originalProfile.isEmpty() && !profile.isEmpty() && !profile.equals(originalProfile);
+            // 旧版在选择前和回读时均已要求个人资料非空。
+            boolean profileChanged = !profile.equals(originalProfile);
             if (!markerMoved && !profileChanged) {
                 return AppNavigator.Result.WAITING;
             }
         }
-        String identity = digest(currentName.length() + ":" + currentName + profile);
-        if (run.visited(identity)) {
-            return AppNavigator.Result.WAITING;
+        if (!run.confirmAccount(expected.id, identity, null, null)) {
+            // 旧版同名切换时资料可能尚未刷新，仍是上一身份就继续等候，不重发手势。
+            return run.accountDone(null, identity) ? AppNavigator.Result.WAITING : AppNavigator.Result.REJECTED;
         }
-        if (!run.confirmAccount(expected.id, identity)) {
-            return AppNavigator.Result.REJECTED;
-        }
-        LogBuffer.i("STAGE=FEISHU_SWITCH_CONFIRMED");
+        LogBuffer.i("STAGE=FEISHU_SWITCH_CONFIRMED id=" + run.id + " completed=" + run.accountIndex());
         return AppNavigator.Result.COMPLETE;
     }
 }

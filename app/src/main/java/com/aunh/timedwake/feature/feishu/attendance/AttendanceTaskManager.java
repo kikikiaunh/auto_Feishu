@@ -46,7 +46,8 @@ public final class AttendanceTaskManager {
         if (type == TaskRepository.PunchType.NONE) {
             return null;
         }
-        LogBuffer.i("STAGE=ATTENDANCE_CONFIGURED type=" + type + " index=" + run.accountIndex());
+        // 此时 B3 尚未绑定实际身份，只有已处理数量，不能把它当作配置行号。
+        LogBuffer.i("STAGE=ATTENDANCE_CONFIGURED id=" + run.id + " type=" + type + " completed=" + run.accountIndex());
         return new AttendanceTaskManager(type, run);
     }
 

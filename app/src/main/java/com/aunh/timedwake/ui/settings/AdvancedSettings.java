@@ -54,8 +54,9 @@ public final class AdvancedSettings {
         punch.setOnCheckedChangeListener((button, checked) -> Config.setFeishuPunch(activity, checked));
         switching.setOnCheckedChangeListener((button, checked) -> {
             // 关闭立即生效，保留账号顺序。重新启用需点保存。
-            if (!checked) {
-                Config.disableSwitch(activity);
+            if (!checked && !Config.setFeishuSwitch(activity, false, null, null)) {
+                switching.setChecked(true);
+                Toast.makeText(activity, "关闭账号切换失败，已保留原设置", Toast.LENGTH_SHORT).show();
             }
             updateVisibility();
         });
@@ -89,14 +90,16 @@ public final class AdvancedSettings {
             return;
         }
         // 旧配置只改侧栏名称时保留旧语义，填写个人显示名或添加账号并保存后使用目标列表。
+        String legacyAccount = null;
+        List<Config.FeishuIdentity> accounts = null;
         if (legacy && rows.size() == 1 && rows.get(0).profile.getText().toString().trim().isEmpty()) {
-            Config.setFeishuSwitch(activity, true, rows.get(0).name.getText().toString().trim());
+            legacyAccount = rows.get(0).name.getText().toString().trim();
         } else {
             if (rows.isEmpty()) {
                 Toast.makeText(activity, "请至少添加一个账号", Toast.LENGTH_SHORT).show();
                 return;
             }
-            List<Config.FeishuIdentity> accounts = new ArrayList<>();
+            accounts = new ArrayList<>();
             for (Row row : rows) {
                 String name = row.name.getText().toString().trim();
                 String profile = row.profile.getText().toString().trim();
@@ -120,13 +123,14 @@ public final class AdvancedSettings {
                 }
                 accounts.add(new Config.FeishuIdentity(row.id, name, profile));
             }
-            if (!Config.saveIdentities(activity, accounts)) {
-                Toast.makeText(activity, "保存账号配置失败", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            legacy = false;
-            updateVisibility();
         }
+        if (!Config.setFeishuSwitch(activity, true, legacyAccount, accounts)) {
+            switching.setChecked(Config.feishuSwitchEnabled(activity));
+            Toast.makeText(activity, "保存账号配置失败，已保留原设置", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        legacy = legacyAccount != null;
+        updateVisibility();
         String message = FeishuAccountManager.PACKAGE.equals(Config.targetPackage(activity))
                 ? "已保存账号设置" : "已保存，仅在目标应用为飞书时生效";
         Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();

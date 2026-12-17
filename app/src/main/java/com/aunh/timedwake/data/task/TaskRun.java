@@ -149,13 +149,13 @@ public final class TaskRun {
         return record.optString("accountId", "");
     }
 
-    /** 成功、已跳过及有明确结果的失败都算已处理。试切不写入此列表。 */
-    public boolean accountDone(String id) {
+    /** 同一次遍历核对配置 ID 和身份摘要，未提供的字段不参与。试切不写入正式结果列表。 */
+    public boolean accountDone(String id, String identity) {
         JSONArray results = record.optJSONArray("accountResults");
         if (results != null) {
             for (int i = 0; i < results.length(); i++) {
                 JSONObject result = results.optJSONObject(i);
-                if (result != null && id.equals(result.optString("id"))) {
+                if (result != null && (result.optString("id").equals(id) || result.optString("identity").equals(identity))) {
                     return true;
                 }
             }
@@ -165,19 +165,6 @@ public final class TaskRun {
 
     public boolean accountFailed() {
         return record.optBoolean("accountFailed", false);
-    }
-
-    public boolean visited(String identity) {
-        JSONArray results = record.optJSONArray("accountResults");
-        if (results != null) {
-            for (int i = 0; i < results.length(); i++) {
-                JSONObject result = results.optJSONObject(i);
-                if (result != null && identity.equals(result.optString("identity"))) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     public boolean verifiedAccount() {
@@ -264,7 +251,7 @@ public final class TaskRun {
         }
     }
 
-    /** 已证实换到了其他身份才允许下一次选择。目标匹配时保持只读阶段，直到完成正式核验。 */
+    /** 仅处理未命中的试切和独立回切。普通命中由 confirmAccount 连同身份一次写入。 */
     public boolean finishProbe(String group, List<String> order, boolean matched) {
         if (phase != Phase.SWITCH_SENT && phase != Phase.RESTORE_SENT) {
             return false;
@@ -310,22 +297,28 @@ public final class TaskRun {
         }
     }
 
-    public boolean confirmAccount(String matchedId, String identity) {
-        if (accountDone(matchedId) || visited(identity)) {
-            return false;
-        }
+    public boolean confirmAccount(String matchedId, String identity, String group, List<String> order) {
         if (verifiedAccount()) {
             // 包括 PUNCH_SENT 和 PUNCH_DONE，恢复时必须同时命中原配置 ID 和原身份。
             return matchedId.equals(accountId()) && identity.equals(record.optString("verifiedIdentity")) && matches();
         }
-        if (phase != Phase.LAUNCHING && phase != Phase.SWITCH_SENT) {
+        if ((phase != Phase.LAUNCHING && phase != Phase.SWITCH_SENT) || accountDone(matchedId, identity)) {
             return false;
         }
         try {
+            // 试切命中时，排序、候选位置清理和正式身份必须同一次落盘。中断只会读到发送前后的完整阶段。
+            if (pendingRank() >= 0) {
+                if (phase != Phase.SWITCH_SENT || group == null || order == null) {
+                    return false;
+                }
+                record.put("order:" + group, new JSONArray(order));
+                record.remove("probeRank");
+            }
             // 已验证的配置 ID 和身份摘要一起提交，覆盖旧版本可能提前登记的候选 ID。
             record.put("accountId", matchedId).put("verifiedIdentity", identity);
             return mark(Phase.ACCOUNT_CONFIRMED);
         } catch (JSONException e) {
+            storageFailed = true;
             return false;
         }
     }
@@ -381,10 +374,7 @@ public final class TaskRun {
         if (storageFailed || "STORAGE".equals(reason)) {
             return "STORAGE";
         }
-        // 超时、服务中断和进程恢复过期都要提示回切未完成，不能误报为另一个配置账号失败。
-        if (restoring()) {
-            return phase.name();
-        }
+        // 回切阶段单独传给通知和日志，不能覆盖登录、列表、网络等具体失败原因。
         if ("IDENTITY".equals(reason) || "ACCOUNT_RECOVERY".equals(reason) || "PROBE_EXHAUSTED".equals(reason)
                 || "ACCOUNT_LIST".equals(reason) || "LOGIN".equals(reason)
                 || "ACCOUNT".equals(reason) || "UPDATE".equals(reason) || "NETWORK".equals(reason)) {
@@ -395,12 +385,13 @@ public final class TaskRun {
 
     public void expire() {
         if (matches() && !terminal()) {
+            String restorePhase = restoring() ? phase.name() : null;
             String reason = failure(phase == Phase.WAITING ? "EXPIRED" : "TIMEOUT");
             record.remove("until");
             if (!mark(Phase.EXPIRED)) {
                 reason = "STORAGE";
             }
-            TaskAlerts.show(app, id, at, reason);
+            TaskAlerts.show(app, id, at, reason, 0, restorePhase);
         }
     }
 

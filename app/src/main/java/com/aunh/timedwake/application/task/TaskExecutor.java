@@ -66,9 +66,14 @@ public final class TaskExecutor {
         if (context.status() != TaskContext.Status.PENDING) {
             return;
         }
-        lifecycle.postDelayed(show, 400);
+        // 全屏通知可能已在延迟期间打开中介页。两个启动入口都以实际绑定结果为准。
         lifecycle.postDelayed(() -> {
-            if (!launchPageSeen) {
+            if (!launchPageSeen && context.status() == TaskContext.Status.PENDING) {
+                show.run();
+            }
+        }, 400);
+        lifecycle.postDelayed(() -> {
+            if (!launchPageSeen && context.status() == TaskContext.Status.PENDING) {
                 retry.run();
             }
         }, 2500);
@@ -225,6 +230,8 @@ public final class TaskExecutor {
         suspended = false;
         TaskContext.Status status = result.status;
         String reason = result.reason;
+        // 写入终态会改变阶段，先保存回切信息，供通知和结束日志共同使用。
+        String restorePhase = request.run.restoring() ? request.run.phase().name() : null;
         // 任务被编辑、停用或删除时，旧轮次已失效，不能用旧终态覆盖新配置。
         if (!request.run.matches()) {
             status = TaskContext.Status.CANCELLED;
@@ -248,9 +255,12 @@ public final class TaskExecutor {
             boolean accountProblem = "IDENTITY".equals(reason) || "ACCOUNT_RECOVERY".equals(reason)
                     || "PROBE_EXHAUSTED".equals(reason) || "ACCOUNT_LIST".equals(reason);
             int accountNumber = plan != null && (accountProblem || request.run.verifiedAccount()) ? plan.accountNumber() : 0;
-            TaskAlerts.show(app, context.taskId, context.scheduledAt, reason, accountNumber);
+            TaskAlerts.show(app, context.taskId, context.scheduledAt, reason, accountNumber, restorePhase);
         }
         String stage = step == null ? "" : " step=" + step.name();
+        if (restorePhase != null) {
+            stage += " restorePhase=" + restorePhase;
+        }
         LogBuffer.i("STAGE=TASK_END id=" + context.taskId + " status=" + status + " reason=" + reason + stage);
         clearSteps();
     }

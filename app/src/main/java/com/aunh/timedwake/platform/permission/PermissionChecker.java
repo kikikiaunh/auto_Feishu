@@ -24,6 +24,7 @@ import com.aunh.timedwake.feature.launcher.AppLauncher;
 import com.aunh.timedwake.platform.alarm.AlarmScheduler;
 import com.aunh.timedwake.platform.compat.DeviceCompat;
 import com.aunh.timedwake.platform.compat.MiuiCompat;
+import com.aunh.timedwake.platform.notification.TaskAlerts;
 import com.aunh.timedwake.platform.permission.PermissionState.Item;
 import com.aunh.timedwake.platform.permission.PermissionState.Status;
 
@@ -115,8 +116,10 @@ public final class PermissionChecker {
                     }
                     // 首次执行前渠道可能尚未创建，已创建且被禁用时不能只看应用通知总开关。
                     if (Build.VERSION.SDK_INT >= 26) {
-                        NotificationChannel channel = nm.getNotificationChannel(WakeupService.CHANNEL_ID);
-                        if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                        NotificationChannel execution = nm.getNotificationChannel(WakeupService.CHANNEL_ID);
+                        NotificationChannel alerts = nm.getNotificationChannel(TaskAlerts.CHANNEL_ID);
+                        if ((execution != null && execution.getImportance() == NotificationManager.IMPORTANCE_NONE)
+                                || (alerts != null && alerts.getImportance() == NotificationManager.IMPORTANCE_NONE)) {
                             return Status.OFF;
                         }
                     }
