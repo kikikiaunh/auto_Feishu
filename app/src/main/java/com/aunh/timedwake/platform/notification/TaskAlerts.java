@@ -40,7 +40,10 @@ public final class TaskAlerts {
             case "NETWORK": message = "飞书提示网络异常，请检查连接。"; break;
             case "ACCOUNT": message = "飞书身份异常或找不到目标账号，请核对。"; break;
             case "IDENTITY": message = "无法唯一确认飞书身份，已停止本轮。请核对侧栏名称、个人显示名及当前身份。"; break;
+            case "ORIGINAL_IDENTITY": message = "无法确认任务开始时的飞书账号，已停止本轮。请核对侧栏和个人显示名。"; break;
             case "ACCOUNT_RECOVERY": message = "无法核实中断前的飞书身份，已停止本轮。请核对当前身份及打卡记录。"; break;
+            case "RESTORING": message = "未能恢复任务开始前的飞书账号，请手动核对当前身份。"; break;
+            case "RESTORE_SENT": message = "已尝试切回原始账号，但无法确认结果。请手动核对，本轮不会重复切换。"; break;
             case "ACCOUNT_PARTIAL": message = "账号列表已处理完，部分账号考勤未完成，请核对对应通知。"; break;
             case "PAGE": message = "未识别预期的飞书页面，请核对页面和版本。"; break;
             case "PUNCH_SHIFT": message = "已打开假勤，无法唯一识别任务对应的上下班班次。"; break;

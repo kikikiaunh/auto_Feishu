@@ -18,7 +18,7 @@ public final class FeishuAccountManager {
     public static final String PACKAGE = "com.ss.android.lark";
 
     private enum Phase {
-        READY, CLOSE_BEFORE_FIRST, OPEN_LIST, SELECT, TAPPING_ACCOUNT, WAIT_AFTER_TAP, VERIFY, READ_BACK, CLOSE_AFTER_VERIFY
+        READY, CLOSE_BEFORE_FIRST, OPEN_LIST, SELECT, WAIT_BEFORE_RESTORE, TAPPING_ACCOUNT, WAIT_AFTER_TAP, VERIFY, READ_BACK, CLOSE_AFTER_VERIFY
     }
 
     private final WindowAccess windows;
@@ -29,13 +29,14 @@ public final class FeishuAccountManager {
     private Phase phase = Phase.READY;
     private boolean failed;
     private boolean cancelled;
+    private boolean restoreReady;
 
     public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, boolean legacy, TaskRun run, Config.FeishuIdentity expected) {
         this.run = run;
         this.windows = windows;
         this.handler = handler;
         this.signal = signal;
-        this.account = expected == null ? null : new FeishuAccountSwitch(legacy, run, expected);
+        this.account = expected == null && !run.restoring() ? null : new FeishuAccountSwitch(legacy, run, expected);
     }
 
     public void cancel() {
@@ -50,7 +51,7 @@ public final class FeishuAccountManager {
     public AppNavigator.Result advance(AccessibilityNodeInfo root, boolean closeDrawer) {
         if (phase == Phase.READY || phase == Phase.CLOSE_BEFORE_FIRST) {
             // 恢复时若曾经发送手势，只能打开侧栏核对，不能再次选择身份。
-            boolean verifyOnly = run.phase() == TaskRun.Phase.SWITCH_SENT || run.verifiedAccount();
+            boolean verifyOnly = run.phase() == TaskRun.Phase.SWITCH_SENT || run.phase() == TaskRun.Phase.RESTORE_SENT || run.verifiedAccount();
             phase = verifyOnly ? Phase.VERIFY : Phase.OPEN_LIST;
         }
         return inspect(root, closeDrawer, false);
@@ -60,7 +61,7 @@ public final class FeishuAccountManager {
         if (failed || cancelled) {
             return AppNavigator.Result.REJECTED;
         }
-        if (root == null || phase == Phase.TAPPING_ACCOUNT || phase == Phase.WAIT_AFTER_TAP) {
+        if (root == null || phase == Phase.WAIT_BEFORE_RESTORE || phase == Phase.TAPPING_ACCOUNT || phase == Phase.WAIT_AFTER_TAP) {
             return AppNavigator.Result.WAITING;
         }
         String prefix = PACKAGE + ":id/";
@@ -123,6 +124,19 @@ public final class FeishuAccountManager {
             }
             // 完整匹配当前身份时没有待触摸的行，直接收起侧栏。
             if (selecting && !tapBounds.isEmpty()) {
+                // 已在原账号时不增加等待。确需回切才等待五秒，随后按最新列表重新选行，不复用旧坐标。
+                if (run.phase() == TaskRun.Phase.RESTORING && !restoreReady) {
+                    phase = Phase.WAIT_BEFORE_RESTORE;
+                    handler.postDelayed(() -> {
+                        if (cancelled || phase != Phase.WAIT_BEFORE_RESTORE) {
+                            return;
+                        }
+                        restoreReady = true;
+                        phase = Phase.OPEN_LIST;
+                        signal.run();
+                    }, 5000L);
+                    return AppNavigator.Result.WAITING;
+                }
                 if (!account.saveSelection()) {
                     return AppNavigator.Result.REJECTED;
                 }

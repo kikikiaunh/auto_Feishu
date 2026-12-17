@@ -59,8 +59,8 @@ final class TaskPlan {
             identities = ordered ? Config.identities(app) : Collections.emptyList();
         }
         if (ordered) {
-            // 恢复时最后一项可能已落盘，但整轮终态还未写入，此时不再重新打开飞书。
-            if (run.accountIndex() < identities.size()) {
+            // 中断后待回切或待回读仍需要飞书窗口。已核实回切的轮次只汇总，不再打开飞书。
+            if (run.accountIndex() < identities.size() || run.restoring()) {
                 steps.add(new LaunchStep(activity));
             }
             return;
@@ -108,12 +108,17 @@ final class TaskPlan {
                 stopReason = "IDENTITY";
                 return null;
             }
-            if (index == identities.size()) {
-                // 已完成最后一项，不排入回切或退出假勤动作。
+            boolean restoring = index == identities.size();
+            if (restoring && run.phase() == TaskRun.Phase.RESTORED) {
                 return null;
             }
-            Config.FeishuIdentity expected = identities.get(index);
-            if (!run.beginAccount(expected.id)) {
+            // 回切不占用账号下标。旧轮次缺失起点、或阶段与已完成项数不符时不能猜测目标。
+            if (restoring != run.restoring() || (restoring && (run.originalNameDigest().isEmpty() || run.originalIdentityDigest().isEmpty()))) {
+                stopReason = "RESTORING";
+                return null;
+            }
+            Config.FeishuIdentity expected = restoring ? null : identities.get(index);
+            if (!restoring && !run.beginAccount(expected.id)) {
                 // 旧版中途记录可能没有账号 ID。不能猜测身份或重新发送已提交的动作。
                 stopReason = run.failure("ACCOUNT_RECOVERY");
                 return null;
@@ -122,7 +127,8 @@ final class TaskPlan {
                 accounts.cancel();
             }
             accounts = new FeishuAccountManager(windows, handler, this::signal, legacy, run, expected);
-            attendance = run.phase() == TaskRun.Phase.PUNCH_DONE ? null : AttendanceTaskManager.forTask(app, run);
+            // 回切完全跳过考勤模块，避免把原始账号当作新配置项再次提交。
+            attendance = restoring || run.phase() == TaskRun.Phase.PUNCH_DONE ? null : AttendanceTaskManager.forTask(app, run);
             // 首次启动、上一项考勤结束及中断恢复都可能停在假勤。只关闭确认为假勤的页面。
             AppNavigator back = FeishuAttendance.close();
             steps.add(new WindowStep("ACCOUNT_HOME", root -> {
@@ -131,12 +137,20 @@ final class TaskPlan {
                 }
                 return accounts.prepare(root, false, false);
             }));
+            if (restoring) {
+                // 回切前的等待由账号模块在确认确需切换后启动。重连时已发出手势则先等待再只读核验。
+                if (run.phase() == TaskRun.Phase.RESTORE_SENT) {
+                    steps.add(new BeforeSwitch(handler));
+                }
+                steps.add(new WindowStep("RESTORE_ACCOUNT", root -> accounts.advance(root, true)));
+                return steps.poll();
+            }
             boolean legacyCurrent = legacy && index == 0;
             if (!legacyCurrent) {
                 steps.add(new BeforeSwitch(handler));
             }
-            // 旧版仅切换时先核对并记录当前身份，保留展开的侧栏供下一项重新读表选人。
-            boolean closeDrawer = !legacyCurrent || attendance != null;
+            // 无需考勤时，旧版首项和末项可保留侧栏，供下一次选择或回切重新读表，避免立即关开。
+            boolean closeDrawer = attendance != null || (!legacyCurrent && index + 1 < identities.size());
             steps.add(new WindowStep("VERIFY_ACCOUNT", root -> accounts.advance(root, closeDrawer)));
         }
         return steps.poll();
@@ -150,6 +164,16 @@ final class TaskPlan {
         if (!run.matches()) {
             return TaskResult.CANCELLED;
         }
+        if (run.restoring()) {
+            // 回切成功后只提交恢复进度，不追加考勤结果，也不清除已有账号的失败状态。
+            if ("RESTORE_ACCOUNT".equals(owner.name()) && result.status == TaskContext.Status.SUCCESS) {
+                if (!run.mark(TaskRun.Phase.RESTORED)) {
+                    return TaskResult.failed("STORAGE");
+                }
+                LogBuffer.i("STAGE=FEISHU_ORIGINAL_RESTORED");
+            }
+            return result;
+        }
         boolean verifying = "VERIFY_ACCOUNT".equals(owner.name());
         boolean punching = "ATTENDANCE".equals(owner.name());
         boolean success = result.status == TaskContext.Status.SUCCESS;
@@ -161,6 +185,9 @@ final class TaskPlan {
         if (!success && !punching) {
             if ((verifying || "ACCOUNT_HOME".equals(owner.name()))
                     && ("PAGE".equals(result.reason) || "ACTION_REJECTED".equals(result.reason))) {
+                if (verifying && run.originalIdentityDigest().isEmpty()) {
+                    return TaskResult.failed("ORIGINAL_IDENTITY");
+                }
                 return TaskResult.failed("IDENTITY");
             }
             return result;
@@ -184,7 +211,7 @@ final class TaskPlan {
             outcome = "FAILED";
             reason = run.failure(reason);
         }
-        if (!run.finishAccount(expected.id, outcome, reason)) {
+        if (!run.finishAccount(expected.id, outcome, reason, index + 1 == identities.size())) {
             return TaskResult.failed("STORAGE");
         }
         LogBuffer.i("STAGE=ACCOUNT_END index=" + index + " outcome=" + outcome + " reason=" + reason);
@@ -340,7 +367,7 @@ final class TaskPlan {
                 super.start(context, callback);
                 return;
             }
-            if (windows == null && (run.phase() == TaskRun.Phase.PUNCH_SENT || run.phase() == TaskRun.Phase.SWITCH_SENT)) {
+            if (windows == null && (run.restoring() || run.phase() == TaskRun.Phase.PUNCH_SENT || run.phase() == TaskRun.Phase.SWITCH_SENT)) {
                 // 缺少读回条件时不重新唤起可能自行触发业务的应用。
                 callback.complete(TaskResult.failed("ACCESSIBILITY_NOT_ENABLED"));
                 return;

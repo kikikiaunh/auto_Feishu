@@ -24,11 +24,14 @@ final class FeishuAccountSwitch {
     private final TaskRun run;
     private final Config.FeishuIdentity expected;
     private final boolean legacy;
+    private final boolean restoring;
 
     FeishuAccountSwitch(boolean legacy, TaskRun run, Config.FeishuIdentity expected) {
         this.expected = expected;
-        this.legacy = legacy;
-        this.targetAccount = expected.name;
+        this.restoring = run.restoring();
+        this.legacy = legacy && !restoring;
+        // 回切目标可能不在配置中，按本轮首次读取的名称摘要筛选。
+        this.targetAccount = restoring ? run.originalNameDigest() : expected.name;
         this.run = run;
     }
 
@@ -44,6 +47,10 @@ final class FeishuAccountSwitch {
     }
 
     boolean saveSelection() {
+        if (restoring) {
+            // 只有准备阶段允许提交一次回切手势。中断后即使没收到回调也只能读回。
+            return run.phase() == TaskRun.Phase.RESTORING && run.mark(TaskRun.Phase.RESTORE_SENT);
+        }
         if (!legacy) {
             // 顺序任务已记录配置 ID，恢复时重新读回身份，无需保存易变的列表位置。
             return !run.verifiedAccount() && run.phase() == TaskRun.Phase.LAUNCHING && run.mark(TaskRun.Phase.SWITCH_SENT);
@@ -80,7 +87,7 @@ final class FeishuAccountSwitch {
                 return AppNavigator.Result.WAITING;
             }
             List<AccessibilityNodeInfo> markers = row.findAccessibilityNodeInfosByViewId(prefix + "indicator");
-            boolean match = name.equals(targetAccount);
+            boolean match = restoring ? digest(name).equals(targetAccount) : name.equals(targetAccount);
             if (match) {
                 matchingRows++;
             }
@@ -112,21 +119,43 @@ final class FeishuAccountSwitch {
         if (profiles.size() == 1 && profiles.get(0).isVisibleToUser() && profiles.get(0).getText() != null) {
             profile = profiles.get(0).getText().toString().trim();
         }
-        if (legacy && currentWarning) {
+        if (currentWarning) {
+            LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=CURRENT_ACCOUNT_WARNING");
             return AppNavigator.Result.REJECTED;
         }
-        if (legacy && profile.isEmpty()) {
-            // 旧配置没有预设个人显示名，必须读到当前资料才能区分同名身份及恢复上轮进度。
+        // 首次读表和回切都用当前个人资料核验身份。沿用本轮摘要，不保存侧栏位置或姓名原文。
+        boolean capture = run.originalIdentityDigest().isEmpty();
+        if ((capture || restoring || legacy) && profile.isEmpty()) {
             return AppNavigator.Result.WAITING;
+        }
+        if (capture) {
+            String identity = digest(currentName.length() + ":" + currentName + profile);
+            if (!run.rememberOriginal(digest(currentName), identity)) {
+                return AppNavigator.Result.REJECTED;
+            }
+            LogBuffer.i("STAGE=FEISHU_ORIGINAL_SAVED");
         }
         // 旧模式第一项是当前身份。已核实的项中断后只复核身份摘要，不再发起切换。
         if (legacy && (run.accountIndex() == 0 || run.verifiedAccount())) {
             String identity = digest(currentName.length() + ":" + currentName + profile);
             return run.confirmAccount(expected.id, identity) ? AppNavigator.Result.COMPLETE : AppNavigator.Result.REJECTED;
         }
-        if (!legacy) {
+        if (restoring) {
+            // 只对回切豁免已访问检查。选中行与个人资料同时匹配才算恢复，禁止按上一次位置回切。
+            String identity = digest(currentName.length() + ":" + currentName + profile);
+            if (digest(currentName).equals(targetAccount) && identity.equals(run.originalIdentityDigest())) {
+                return AppNavigator.Result.COMPLETE;
+            }
+            if (!selecting || run.phase() == TaskRun.Phase.RESTORE_SENT) {
+                return AppNavigator.Result.WAITING;
+            }
+            if (candidates != 1) {
+                LogBuffer.i("STAGE=FEISHU_RESTORE_STOP reason=NO_UNIQUE_CANDIDATE");
+                return AppNavigator.Result.REJECTED;
+            }
+        } else if (!legacy) {
             // 每次读回重新枚举。位置只用于眼前这次点击，不作为目标身份或访问记录。
-            if (currentWarning || matchingRows == 0 || (matchingRows > 1 && expected.profile.isEmpty())) {
+            if (matchingRows == 0 || (matchingRows > 1 && expected.profile.isEmpty())) {
                 LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=IDENTITY_NOT_UNIQUE");
                 return AppNavigator.Result.REJECTED;
             }
@@ -166,7 +195,7 @@ final class FeishuAccountSwitch {
                 LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AMBIGUOUS_CANDIDATE");
                 return AppNavigator.Result.REJECTED;
             }
-            if (targetAccount.isEmpty() && count > 1) {
+            if (legacy && targetAccount.isEmpty() && count > 1) {
                 candidate = (current + 1) % count;
             }
             if (candidate < 0) {
@@ -187,7 +216,8 @@ final class FeishuAccountSwitch {
                 return AppNavigator.Result.WAITING;
             }
             String selectedName = labels.get(0).getText().toString().trim();
-            if (selectedName.isEmpty() || (!targetAccount.isEmpty() && !targetAccount.equals(selectedName))) {
+            String selectedTarget = restoring ? digest(selectedName) : selectedName;
+            if (selectedName.isEmpty() || (!targetAccount.isEmpty() && !targetAccount.equals(selectedTarget))) {
                 return AppNavigator.Result.WAITING;
             }
             // 按当前可见账号行的屏幕中心触摸，避免列表动画或裁剪期间点到相邻身份。
@@ -196,11 +226,13 @@ final class FeishuAccountSwitch {
             if (rowBounds.isEmpty() || !listBounds.contains(rowBounds)) {
                 return AppNavigator.Result.WAITING;
             }
-            targetAccount = selectedName;
-            originalAccount = currentName;
-            originalProfile = profile;
-            originalPosition = current;
-            selectedPosition = candidate;
+            if (legacy) {
+                targetAccount = selectedName;
+                originalAccount = currentName;
+                originalProfile = profile;
+                originalPosition = current;
+                selectedPosition = candidate;
+            }
             tapBounds.set(rowBounds);
             return AppNavigator.Result.COMPLETE;
         }

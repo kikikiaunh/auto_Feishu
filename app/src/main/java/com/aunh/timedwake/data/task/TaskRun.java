@@ -14,7 +14,8 @@ import org.json.JSONObject;
 /** 每个任务保留最近一次执行。主线程串行写，敏感动作只有在核验标志落盘后才能发出。 */
 public final class TaskRun {
     public enum Phase {
-        WAITING, LAUNCHING, ACCOUNT_CONFIRMED, ATTENDANCE, PUNCH_SENT, PUNCH_DONE, SWITCH_SENT, SUCCESS, FAILED, CANCELLED, EXPIRED
+        WAITING, LAUNCHING, ACCOUNT_CONFIRMED, ATTENDANCE, PUNCH_SENT, PUNCH_DONE, SWITCH_SENT,
+        RESTORING, RESTORE_SENT, RESTORED, SUCCESS, FAILED, CANCELLED, EXPIRED
     }
 
     public final long id;
@@ -162,8 +163,38 @@ public final class TaskRun {
         return record.has("verifiedIdentity");
     }
 
+    public String originalNameDigest() {
+        return record.optString("originalNameDigest", "");
+    }
+
+    public String originalIdentityDigest() {
+        return record.optString("originalIdentityDigest", "");
+    }
+
+    /** 仅在首项尚未选择、核实或考勤时记录一次。恢复时不能用中途身份覆盖起点。 */
+    public boolean rememberOriginal(String nameDigest, String identityDigest) {
+        if (phase != Phase.LAUNCHING || accountIndex() != 0 || record.has("originalNameDigest") || record.has("originalIdentityDigest")) {
+            return false;
+        }
+        try {
+            record.put("originalNameDigest", nameDigest).put("originalIdentityDigest", identityDigest);
+            return mark(Phase.LAUNCHING);
+        } catch (JSONException e) {
+            storageFailed = true;
+            return false;
+        }
+    }
+
+    public boolean restoring() {
+        return phase == Phase.RESTORING || phase == Phase.RESTORE_SENT;
+    }
+
     /** 在换号前落盘本项 ID。中断时保留 SWITCH_SENT 或 PUNCH_SENT，恢复只能验证已有动作。 */
     public boolean beginAccount(String accountId) {
+        // 升级前已切换或已核实的轮次没有可靠起点，禁止把当前账号当作原始账号。
+        if ((accountIndex() > 0 || phase != Phase.LAUNCHING) && (originalNameDigest().isEmpty() || originalIdentityDigest().isEmpty())) {
+            return false;
+        }
         if (record.has("accountId")) {
             // 已进入考勤的中断记录还必须携带原来的身份摘要，只能复核该身份。
             if ((phase == Phase.ACCOUNT_CONFIRMED || phase == Phase.ATTENDANCE || phase == Phase.PUNCH_SENT || phase == Phase.PUNCH_DONE)
@@ -202,7 +233,7 @@ public final class TaskRun {
     }
 
     /** 结果和游标一次提交。失败账号也算已访问，后续账号绝不能复用本项打卡阶段。 */
-    public boolean finishAccount(String accountId, String outcome, String reason) {
+    public boolean finishAccount(String accountId, String outcome, String reason, boolean last) {
         if (!verifiedAccount() || !accountId.equals(record.optString("accountId"))) {
             return false;
         }
@@ -219,7 +250,8 @@ public final class TaskRun {
             }
             record.remove("accountId");
             record.remove("verifiedIdentity");
-            return mark(Phase.LAUNCHING);
+            // 末项和待回切状态同时落盘，即使此刻进程结束也不会重做末项考勤。
+            return mark(last ? Phase.RESTORING : Phase.LAUNCHING);
         } catch (JSONException e) {
             return false;
         }
@@ -243,10 +275,14 @@ public final class TaskRun {
     }
 
     public String failure(String reason) {
-        if (storageFailed) {
+        if (storageFailed || "STORAGE".equals(reason)) {
             return "STORAGE";
         }
-        if ("IDENTITY".equals(reason) || "ACCOUNT_RECOVERY".equals(reason) || "STORAGE".equals(reason) || "LOGIN".equals(reason)
+        // 超时、服务中断和进程恢复过期都要提示回切未完成，不能误报为另一个配置账号失败。
+        if (restoring()) {
+            return phase.name();
+        }
+        if ("IDENTITY".equals(reason) || "ACCOUNT_RECOVERY".equals(reason) || "LOGIN".equals(reason)
                 || "ACCOUNT".equals(reason) || "UPDATE".equals(reason) || "NETWORK".equals(reason)) {
             return reason;
         }
