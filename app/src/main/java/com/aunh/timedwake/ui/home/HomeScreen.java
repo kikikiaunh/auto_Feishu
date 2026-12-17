@@ -8,7 +8,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -182,16 +181,24 @@ public final class HomeScreen {
             // 以本轮实际登记的时间为准，避免在停留期间编辑任务后显示下一轮的时间。
             String time = new SimpleDateFormat("HH:mm", Locale.CHINA).format(new Date(running.scheduledAt));
             setHeadline(stateText);
-            long left = running.expiresAtUptimeMs - SystemClock.uptimeMillis();
+            long left = running.remainingMs();
             boolean queued = TaskScheduler.hasPending();
-            if (running.status() == TaskContext.Status.PENDING || running.status() == TaskContext.Status.RUNNING) {
-                String suffix = queued ? "后结束本轮" : "后熄屏";
-                setDetail(time + " 的任务 · " + human(left) + suffix);
+            String stopText;
+            if (running.staying()) {
+                String suffix = queued ? "后交接下一项" : "后自动熄屏";
+                setDetail(time + " · " + human(left) + suffix);
+                stopText = queued ? "结束停留并交接" : "立即结束并熄屏";
             } else {
-                String waiting = queued ? "等待下一项" : "等待熄屏";
-                setDetail(time + " · " + waiting + " · " + human(left));
+                // 执行上限是异常保护，不能作为熄屏倒计时。账号进度只统计已完成处理的正式目标。
+                String progress = "";
+                int total = running.totalAccounts();
+                if (total > 0) {
+                    int completed = running.completedAccounts();
+                    progress = completed == total ? "正在恢复原账号 · " : "已处理 " + completed + " 个账号，共 " + total + " 个 · ";
+                }
+                setDetail(time + " · " + progress + "执行剩余 " + human(left));
+                stopText = "结束当前任务";
             }
-            String stopText = queued ? "结束当前任务" : "立即结束并熄屏";
             if (!stopText.contentEquals(btnStatusAction.getText())) {
                 btnStatusAction.setText(stopText);
             }
@@ -396,8 +403,9 @@ public final class HomeScreen {
                 rule = "周末";
             }
             int stay = item.optInt("stay", Config.defaultStay(activity));
-            r.rule.setText(rule + " · 停留 " + stay + " 分钟");
-            r.rule.setContentDescription(DailySchedule.ruleSummary(item) + " · 停留 " + stay + " 分钟");
+            String after = stay == 0 ? "完成后不额外停留" : "完成后停留 " + stay + " 分钟";
+            r.rule.setText(rule + " · " + after);
+            r.rule.setContentDescription(DailySchedule.ruleSummary(item) + " · " + after);
             r.sw.setContentDescription(r.time.getText() + " 任务");
             r.sw.setChecked(item.optBoolean("on", true));
             r.sw.setOnCheckedChangeListener((button, checked) -> setTaskEnabled(r, checked));
@@ -420,7 +428,7 @@ public final class HomeScreen {
                 case PENDING -> "等待启动";
                 case RUNNING -> "正在执行";
                 case SUCCESS -> "执行成功";
-                case FAILED -> "执行失败";
+                case FAILED -> running.staying() ? "部分未完成" : "执行失败";
                 case TIMEOUT -> "执行超时";
                 case CANCELLED -> "已取消";
                 case SKIPPED -> "已跳过";

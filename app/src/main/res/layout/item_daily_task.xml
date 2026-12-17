@@ -54,7 +54,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
-            android:text="工作日 · 停留 10 分钟"
+            android:text="工作日 · 完成后停留 1 分钟"
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
     </LinearLayout>

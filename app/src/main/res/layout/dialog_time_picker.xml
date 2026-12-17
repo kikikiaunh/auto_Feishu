@@ -365,7 +365,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="熄屏前停留"
+                android:text="完成后停留"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
 
@@ -391,7 +391,7 @@
             android:id="@+id/np_stay"
             android:layout_width="match_parent"
             android:layout_height="136dp"
-            android:contentDescription="停留分钟数"
+            android:contentDescription="完成后停留分钟数，0 表示不额外停留"
             android:visibility="gone" />
 
         <TextView

@@ -45,7 +45,7 @@ final class TaskPlan {
     private String problem;
     private boolean seenWindow;
 
-    TaskPlan(Context app, Activity activity, TaskRequest request, WindowAccess windows, Handler handler) {
+    TaskPlan(Context app, Activity activity, TaskRequest request, TaskContext context, WindowAccess windows, Handler handler) {
         this.app = app;
         run = request.run;
         this.windows = windows;
@@ -61,6 +61,7 @@ final class TaskPlan {
             identities = switching ? Config.identities(app) : Collections.emptyList();
         }
         if (switching) {
+            context.accountTotal = identities.size();
             // 恢复时按已写入结果的配置 ID 排除，不假设列表前几项已经处理完。
             for (Config.FeishuIdentity item : identities) {
                 if (!run.accountDone(item.id, null)) {
@@ -73,6 +74,10 @@ final class TaskPlan {
             }
             return;
         }
+        // 单账号已核实打卡但总结果尚未提交时，只收尾，避免恢复时再次启动飞书。
+        if (run.phase() == TaskRun.Phase.PUNCH_DONE) {
+            return;
+        }
         // 未开启切换时只处理当前身份。是否考勤统一由总开关和任务班次决定。
         steps.add(new LaunchStep(activity));
         attendance = AttendanceTaskManager.forTask(app, run);
@@ -80,9 +85,7 @@ final class TaskPlan {
             return;
         }
         accounts = new FeishuAccountManager(windows, handler, this::signal, false, run, null);
-        if (run.phase() != TaskRun.Phase.PUNCH_DONE) {
-            steps.add(new WindowStep("ATTENDANCE", this::punch));
-        }
+        steps.add(new WindowStep("ATTENDANCE", this::punch));
     }
 
     private AppNavigator.Result punch(AccessibilityNodeInfo root) {
@@ -306,7 +309,7 @@ final class TaskPlan {
         @Override
         public void start(TaskContext context, TaskCallback callback) {
             this.callback = callback;
-            expiresAt = context.expiresAtUptimeMs;
+            expiresAt = context.executionDeadlineElapsedMs;
             problem = null;
             listening = this;
             signal();
@@ -325,7 +328,7 @@ final class TaskPlan {
         }
 
         private void advance() {
-            if (listening != this || callback == null || SystemClock.uptimeMillis() >= expiresAt) {
+            if (listening != this || callback == null || SystemClock.elapsedRealtime() >= expiresAt) {
                 return;
             }
             AppNavigator.Result result;

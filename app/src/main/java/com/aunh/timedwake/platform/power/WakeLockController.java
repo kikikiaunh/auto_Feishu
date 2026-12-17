@@ -9,9 +9,8 @@ import com.aunh.timedwake.common.log.LogBuffer;
 public final class WakeLockController {
     private PowerManager.WakeLock wakeLock;
 
-    public void acquire(Context context, int stayMinutes) {
+    public void acquire(Context context, long durationMs) {
         release("REPLACED");
-        long stayMs = stayMinutes * 60000L;
         PowerManager pm = context.getSystemService(PowerManager.class);
         if (pm != null) {
             wakeLock = pm.newWakeLock(
@@ -21,8 +20,8 @@ public final class WakeLockController {
                     "AlarmClickDemo:wakeup");
             wakeLock.setReferenceCounted(false);
             try {
-                // 停留期间保持亮屏，否则屏幕超时会先熄灭，停留就没有意义了
-                wakeLock.acquire(stayMs + 60000L);
+                // 包含剩余执行和停留，额外一分钟只作系统自动释放保险，正常交接立即主动释放。
+                wakeLock.acquire(durationMs + 60000L);
                 LogBuffer.i("STAGE=WAKE_WAKELOCK_ACQUIRED screenOnNow=" + pm.isInteractive());
             } catch (Exception e) {
                 LogBuffer.e("STAGE=WAKE_WAKELOCK_FAIL", e);

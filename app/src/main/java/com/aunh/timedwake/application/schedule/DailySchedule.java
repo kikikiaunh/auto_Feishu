@@ -14,7 +14,7 @@ import java.util.Locale;
  *
  * 数据存在 TaskRepository.dailyList：[{id,h,m,stay,on,rep,skipHoliday,includeMakeup,punchType}]
  *  - h/m：24 小时制，本机时区；
- *  - stay：本次唤醒后停留分钟数，到点用无障碍 GLOBAL_ACTION_LOCK_SCREEN 退出并熄屏；
+ *  - stay：任务完成后的停留分钟数，到期无其他待执行任务时尝试熄屏；
  *  - on：是否启用；
  *  - rep：星期位图，bit0=周一 … bit6=周日（127=每天）；
  *  - skipHoliday：法定放假日（isOffDay=true）不执行；

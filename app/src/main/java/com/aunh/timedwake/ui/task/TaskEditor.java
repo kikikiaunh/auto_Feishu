@@ -16,6 +16,7 @@ import com.aunh.timedwake.application.schedule.DailySchedule;
 import com.aunh.timedwake.application.task.TaskManager;
 import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRepository;
+import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.feature.feishu.account.FeishuAccountManager;
 
 import org.json.JSONObject;
@@ -78,14 +79,14 @@ public final class TaskEditor {
         npMinute.setMaxValue(59);
         npMinute.setFormatter(v -> String.format(Locale.US, "%02d", v));
 
-        npStay.setMinValue(1);
+        npStay.setMinValue(0);
         npStay.setMaxValue(120);
         npStay.setFormatter(v -> String.valueOf(v));
 
         int h = existing != null ? existing.optInt("h", 8) : 8;
         int m = existing != null ? existing.optInt("m", 0) : 0;
         int stay = existing != null ? existing.optInt("stay", Config.defaultStay(activity))
-                : Config.defaultStay(activity);
+                : Config.DEFAULT_STAY_MINUTES;
         boolean on = existing == null || existing.optBoolean("on", true);
 
         // 新任务默认「每天」预设（含跳过节假日 + 含调休）；老任务没有规则字段时保持原有每天行为
@@ -95,24 +96,25 @@ public final class TaskEditor {
 
         npHour.setValue(clamp(h, 0, 23));
         npMinute.setValue(clamp(m, 0, 59));
-        npStay.setValue(clamp(stay, 1, 120));
+        npStay.setValue(clamp(stay, 0, 120));
         swEnabled.setChecked(on);
 
-        // 停留时长只在展开时显示滚轮，收起不改变当前选择。
-        stayValue.setText(npStay.getValue() + " 分钟");
-        npStay.setOnValueChangedListener((picker, oldValue, newValue) -> stayValue.setText(newValue + " 分钟"));
+        // 零分钟只省略完成后的等待，不会停用任务。
+        stayValue.setText(npStay.getValue() == 0 ? "不额外停留" : npStay.getValue() + " 分钟");
+        npStay.setOnValueChangedListener((picker, oldValue, newValue) ->
+                stayValue.setText(newValue == 0 ? "不额外停留" : newValue + " 分钟"));
         content.findViewById(R.id.btn_toggle_stay).setOnClickListener(v -> {
             boolean showing = npStay.getVisibility() == View.VISIBLE;
             npStay.clearFocus();
             npStay.setVisibility(showing ? View.GONE : View.VISIBLE);
             content.findViewById(R.id.tv_stay_arrow).setRotation(showing ? 0f : 90f);
-            stayValue.setText(npStay.getValue() + " 分钟");
+            stayValue.setText(npStay.getValue() == 0 ? "不额外停留" : npStay.getValue() + " 分钟");
             if (!showing) {
                 npStay.post(() -> ((ScrollView) content).smoothScrollTo(0, npStay.getBottom()));
             }
         });
 
-        // 允许延迟从原计划时间计算，与开始执行后的停留时间分别保存。
+        // 允许延迟从原计划时间计算，与执行上限和完成后停留分别计算。
         NumberPicker delay = content.findViewById(R.id.np_delay);
         TextView delayLabel = content.findViewById(R.id.btn_toggle_delay);
         delay.setMinValue(1);
@@ -215,13 +217,13 @@ public final class TaskEditor {
                 toast("无法读写任务列表，任务未保存");
                 return;
             }
-            // 完整候选数只有执行时才能读取。此处只估算每项目标和回切各换号一次的等待时间。
+            // 账号切换与回切占用业务时间，与完成后的停留配置无关。
             if (swEnabled.isChecked() && Config.feishuSwitchEnabled(activity)
                     && FeishuAccountManager.PACKAGE.equals(Config.targetPackage(activity))) {
                 int count = Config.legacySwitch(activity) ? 1 : Config.identities(activity).size();
                 int waitSeconds = (count + 1) * 10;
-                if (count > 0 && npStay.getValue() * 60 <= waitSeconds) {
-                    message += "\n每个账号和回切各切换一次需等待 " + waitSeconds + " 秒，同名试切还需额外时间，停留可能不足。";
+                if (count > 0 && waitSeconds * 1000L >= TaskRun.EXECUTION_LIMIT_MS) {
+                    message += "\n若每个账号和回切各切换一次，仅等待就需 " + waitSeconds + " 秒，可能超过 5 分钟执行上限。";
                 }
             }
             toast(message);

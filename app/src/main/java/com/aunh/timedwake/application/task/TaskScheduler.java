@@ -16,6 +16,7 @@ import com.aunh.timedwake.data.task.TaskRepository;
 import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.alarm.AlarmScheduler;
 import com.aunh.timedwake.platform.notification.TaskAlerts;
+import com.aunh.timedwake.platform.power.WakeLockController;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -75,11 +76,12 @@ public final class TaskScheduler {
         if (active != null && active.taskId == run.id && active.scheduledAt == run.at) {
             return;
         }
-        if (!run.matches() || (run.terminal() && run.until() <= System.currentTimeMillis())) {
+        if (!run.matches() || (run.terminal() && run.deadlineAt() <= System.currentTimeMillis())) {
             return;
         }
         TaskRequest request = new TaskRequest(c, task, run);
-        if (request.stayMinutes <= 0) {
+        // 0 只跳过完成后的停留，仍需要完整执行任务。
+        if (request.stayMinutes < 0 || request.stayMinutes > 120) {
             if (!run.mark(TaskRun.Phase.CANCELLED)) {
                 TaskAlerts.show(c, run.id, run.at, "STORAGE");
             }
@@ -101,7 +103,7 @@ public final class TaskScheduler {
             return;
         }
         timer.postDelayed(() -> dispatch(app), Math.max(1L, end - now));
-        if (TaskExecutor.current() == null && !waitingForService(app)) {
+        if (TaskExecutor.current() == null && (queue.restoringStay() || !waitingForService(app))) {
             startService(app);
         }
     }
@@ -112,7 +114,8 @@ public final class TaskScheduler {
 
     /** 所有启动途径在获得前台资源之前再次核对配置、有效期和连接状态。 */
     public static TaskRequest next(Context c) {
-        if (waitingForService(c)) {
+        boolean stayOnly = waitingForService(c);
+        if (stayOnly && !queue.restoringStay()) {
             dispatch(c);
             return null;
         }
@@ -122,12 +125,12 @@ public final class TaskScheduler {
             return null;
         }
         TaskRequest request;
-        while ((request = queue.poll()) != null) {
+        while ((request = queue.poll(stayOnly)) != null) {
             JSONObject task = TaskRepository.find(tasks, request.taskId);
             if (task == null || !task.optBoolean("on", true)) {
                 continue;
             }
-            if (request.run.start(request.stayMinutes)) {
+            if (request.run.start()) {
                 return request;
             }
             TaskAlerts.show(c, request.taskId, request.scheduledAt, "STORAGE");
@@ -175,7 +178,11 @@ public final class TaskScheduler {
             return;
         }
         TaskExecutor execution = TaskExecutor.begin(app, request);
+        // 直接启动路径没有前台服务持锁，同样需要覆盖业务与后续停留，并在本轮结束时归还。
+        WakeLockController power = new WakeLockController();
+        power.acquire(app, execution.context().wakeDurationMs());
         execution.scheduleExpiry(() -> {
+            power.release("DIRECT_HANDOFF");
             queue.prune(System.currentTimeMillis());
             if (hasPending()) {
                 startService(app);

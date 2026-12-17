@@ -70,13 +70,23 @@ public class WakeupService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
+        TaskContext task = execution == null ? null : execution.context();
+        if (task == null) {
+            b.setContentTitle("正在检查定时任务");
+        } else if (task.staying()) {
+            // 停留阶段更新同一条通知，移除全屏入口，交给系统显示剩余时间。
+            b.setContentTitle(task.status() == TaskContext.Status.SUCCESS ? "任务执行成功" : "部分账号考勤未完成")
+                    .setContentText("完成后停留中，到期后执行下一项或熄屏")
+                    .setWhen(System.currentTimeMillis() + task.remainingMs())
+                    .setUsesChronometer(true).setChronometerCountDown(true).setOnlyAlertOnce(true);
+        } else {
+            String detail = task.stayMinutes == 0 ? "完成后立即执行下一项或熄屏" : "完成后停留 " + task.stayMinutes + " 分钟";
+            b.setContentTitle("正在执行定时任务").setContentText(detail);
+        }
         b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("正在执行定时任务")
-                .setContentText(execution == null ? "正在检查定时任务" :
-                        "本轮停留 " + execution.context().stayMinutes + " 分钟，队列结束后自动熄屏")
                 .setOngoing(true)
                 .setContentIntent(contentPi);
-        if (execution != null && execution.context().status() == TaskContext.Status.PENDING) {
+        if (task != null && task.status() == TaskContext.Status.PENDING) {
             PendingIntent fullScreen = PendingIntent.getActivity(this, 12, launchIntent(),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             b.setFullScreenIntent(fullScreen, true);
@@ -105,8 +115,8 @@ public class WakeupService extends Service {
         shutdown.removeCallbacksAndMessages(null);
         execution = TaskExecutor.begin(this, request);
         startForegroundWithNotification();
-        power.acquire(this, request.stayMinutes);
-        execution.scheduleWakeup(this::startLaunchActivity, this::retryLaunchActivity, this::handoff);
+        power.acquire(this, execution.context().wakeDurationMs());
+        execution.scheduleWakeup(this::startLaunchActivity, this::retryLaunchActivity, this::startForegroundWithNotification, this::handoff);
         return true;
     }
 
@@ -133,7 +143,7 @@ public class WakeupService extends Service {
         startLaunchActivity();
     }
 
-    /** 严格停留到期再交接。下一轮开始前不执行锁屏，只有队列为空时才熄屏。 */
+    /** 停留到期或无需停留时交接。下一轮开始前不执行锁屏，只有队列为空时才熄屏。 */
     private void handoff() {
         execution = null;
         if (startNext()) {
@@ -141,7 +151,9 @@ public class WakeupService extends Service {
         }
         ClickAccessibilityService.performAutoExit();
         power.release("AFTER_AUTO_EXIT");
-        shutdown.postDelayed(this::finishJob, 5000L);
+        // 到期立即撤掉倒计时，保留原有服务退出缓冲，下一轮接管时会取消该回调。
+        stopForeground(true);
+        shutdown.postDelayed(() -> stopSelf(), 5000L);
     }
 
     private void finishJob() {

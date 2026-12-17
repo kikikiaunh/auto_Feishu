@@ -24,7 +24,7 @@ public final class TaskRequest implements Comparable<TaskRequest> {
 
     TaskRequest(Context c, JSONObject task, TaskRun run) {
         this.run = run;
-        resuming = run.until() > 0;
+        resuming = run.phase() != TaskRun.Phase.WAITING;
         taskId = run.id;
         scheduledAt = run.at;
         stayMinutes = task.optInt("stay", Config.defaultStay(c));
@@ -34,19 +34,16 @@ public final class TaskRequest implements Comparable<TaskRequest> {
 
     /** 从原计划时刻到允许延迟的最后一毫秒均可开始。 */
     boolean canStart(long now) {
-        // 已经出队的轮次只能使用原先剩余的停留时间，不能再取得完整一轮。
-        if (run.phase() == TaskRun.Phase.EXPIRED || run.phase() == TaskRun.Phase.CANCELLED) {
-            return false;
+        // 只允许新请求使用启动宽限期。已出队的执行或停留到期即失效，不能退回等待阶段。
+        if (resuming) {
+            return now >= scheduledAt && now < run.deadlineAt();
         }
-        if (run.until() > 0) {
-            return now >= scheduledAt && now < run.until();
-        }
-        return !run.terminal() && now >= scheduledAt && now - scheduledAt <= maxDelayMs;
+        return now >= scheduledAt && now - scheduledAt <= maxDelayMs;
     }
 
     @Override
     public int compareTo(TaskRequest other) {
-        // 中断前已取得前台的轮次优先恢复剩余停留，其余请求仍按原计划、入队顺序排列。
+        // 已经取得过前台的轮次优先恢复剩余执行或停留，其余请求仍按原计划、入队顺序排列。
         if (resuming != other.resuming) {
             return resuming ? -1 : 1;
         }

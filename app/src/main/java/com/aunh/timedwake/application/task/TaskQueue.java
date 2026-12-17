@@ -5,7 +5,7 @@ import com.aunh.timedwake.common.log.LogBuffer;
 import java.util.Iterator;
 import java.util.PriorityQueue;
 
-/** 主线程独占等待队列。正在执行的任务已出队，等待时间不占用该任务的停留时间。 */
+/** 主线程独占等待队列。等待出队不占用执行时间和完成后的停留时间。 */
 final class TaskQueue {
     private final PriorityQueue<TaskRequest> pending = new PriorityQueue<>();
 
@@ -20,9 +20,19 @@ final class TaskQueue {
         return pending.offer(request);
     }
 
-    TaskRequest poll() {
+    /** 停留只需恢复亮屏计时，不能因为无障碍尚未重连而错过整个停留阶段。 */
+    boolean restoringStay() {
+        TaskRequest first = pending.peek();
+        return first != null && first.run.terminal();
+    }
+
+    TaskRequest poll(boolean stayOnly) {
         long now = System.currentTimeMillis();
         while (!pending.isEmpty()) {
+            // 如果恢复项刚好失效，不能顺带取走仍需等待无障碍的下一条业务任务。
+            if (stayOnly && !restoringStay()) {
+                return null;
+            }
             TaskRequest request = pending.remove();
             if (!request.run.matches()) {
                 continue;
@@ -62,7 +72,7 @@ final class TaskQueue {
                 request.run.expire();
                 continue;
             }
-            long end = request.run.until() > 0 ? request.run.until() : request.scheduledAt + request.maxDelayMs + 1;
+            long end = request.resuming ? request.run.deadlineAt() : request.scheduledAt + request.maxDelayMs + 1;
             earliest = Math.min(earliest, end);
         }
         return earliest;

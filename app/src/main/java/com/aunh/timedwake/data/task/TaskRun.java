@@ -16,6 +16,9 @@ import java.util.List;
 
 /** 每个任务保留最近一次执行。主线程串行写，敏感动作只有在核验标志落盘后才能发出。 */
 public final class TaskRun {
+    /** 从实际出队算起，包含启动、所有账号、回切和等待重连。 */
+    public static final long EXECUTION_LIMIT_MS = 5 * 60000L;
+
     public enum Phase {
         WAITING, LAUNCHING, ACCOUNT_CONFIRMED, ATTENDANCE, PUNCH_SENT, PUNCH_DONE, SWITCH_SENT,
         RESTORING, RESTORE_SENT, RESTORED, SUCCESS, FAILED, CANCELLED, EXPIRED
@@ -95,8 +98,16 @@ public final class TaskRun {
         return phase == Phase.SUCCESS || phase == Phase.FAILED || phase == Phase.CANCELLED || phase == Phase.EXPIRED;
     }
 
-    public long until() {
-        return record.optLong("until", 0);
+    /** 返回当前阶段的绝对截止时刻。旧版已开始的轮次沿用原有 until，终态不能退回业务执行。 */
+    public long deadlineAt() {
+        if (phase == Phase.WAITING || phase == Phase.CANCELLED || phase == Phase.EXPIRED) {
+            return 0;
+        }
+        long legacy = record.optLong("until", 0);
+        if (terminal()) {
+            return record.optLong("stayUntil", phase == Phase.SUCCESS ? legacy : 0);
+        }
+        return record.optLong("executionUntil", legacy);
     }
 
     public boolean matches() {
@@ -104,13 +115,35 @@ public final class TaskRun {
                 && record.optLong("revision", -1) == Config.actionRevision(app) && pkg.equals(Config.targetPackage(app));
     }
 
-    public boolean start(int minutes) {
-        if (phase != Phase.WAITING) {
+    public boolean start() {
+        // 已开始的新轮次及恢复中的停留只读取原截止时间，不从恢复时重新起算。
+        if (terminal() || record.has("executionUntil")) {
             return matches();
         }
         try {
-            record.put("until", System.currentTimeMillis() + minutes * 60000L);
-            return mark(Phase.LAUNCHING);
+            long limit = System.currentTimeMillis() + EXECUTION_LIMIT_MS;
+            if (phase != Phase.WAITING) {
+                // 旧版中断记录没有独立执行时限。首次恢复时取较早截止点，并保留旧总时限供收尾。
+                limit = Math.min(limit, deadlineAt());
+            }
+            record.put("executionUntil", limit);
+            return mark(phase == Phase.WAITING ? Phase.LAUNCHING : phase);
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
+    /** 业务结果与停留期限一次提交。零停留、取消、严重失败均不留下可恢复的停留。 */
+    public boolean finish(Phase result, int stayMinutes) {
+        try {
+            long legacy = record.optLong("until", 0);
+            record.remove("until");
+            record.remove("executionUntil");
+            if (stayMinutes > 0) {
+                long until = System.currentTimeMillis() + stayMinutes * 60000L;
+                record.put("stayUntil", legacy > 0 ? Math.min(legacy, until) : until);
+            }
+            return mark(result);
         } catch (JSONException e) {
             return false;
         }
@@ -388,6 +421,7 @@ public final class TaskRun {
             String restorePhase = restoring() ? phase.name() : null;
             String reason = failure(phase == Phase.WAITING ? "EXPIRED" : "TIMEOUT");
             record.remove("until");
+            record.remove("executionUntil");
             if (!mark(Phase.EXPIRED)) {
                 reason = "STORAGE";
             }
@@ -397,11 +431,12 @@ public final class TaskRun {
 
     /** 离开本轮后保留结果防重，不再恢复已主动结束的停留。 */
     public void release() {
-        if (!terminal() || !matches() || until() == 0) {
+        if (!terminal() || !matches() || deadlineAt() == 0) {
             return;
         }
         boolean reported = storageFailed;
         record.remove("until");
+        record.remove("stayUntil");
         if (!mark(phase) && !reported) {
             TaskAlerts.show(app, id, at, "STORAGE");
         }

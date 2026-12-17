@@ -7,5 +7,5 @@
     <string name="about_message">版本　%1$s\n邮箱　%2$s</string>
     <string name="about_version_unknown">未知</string>
     <string name="a11y_label">准点 · 无障碍服务</string>
-    <string name="a11y_desc">按定时任务配置读取飞书界面，执行假勤打卡和账号切换，停留结束后退出并熄屏。</string>
+    <string name="a11y_desc">按定时任务配置读取飞书界面，执行假勤打卡和账号切换。完成后按设置停留，队列结束后熄屏。</string>
 </resources>

@@ -17,7 +17,7 @@ public final class TaskRepository {
 
     /**
      * 每日定时列表：[{id,h,m,stay,delayMinutes,on,rep,skipHoliday,includeMakeup,punchType}]。
-     * h/m 为 24 小时制；stay 为停留分钟数；
+     * h/m 为 24 小时制，stay 为完成后停留分钟数（0 至 120，0 表示立即交接）；
      * rep 为星期位图（bit0=周一 … bit6=周日，127=每天），旧数据缺省按每天处理；
      * skipHoliday=true 表示法定放假日不执行；includeMakeup=true 表示调休上班日照常执行。
      */

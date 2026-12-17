@@ -26,6 +26,7 @@ public final class Config {
     public static final String K_FEISHU_ACCOUNT = "feishu_account";
     private static final String ACCOUNT_LIST = "feishu_ordered_accounts";
     public static final String K_DEFAULT_STAY = "default_stay";
+    public static final int DEFAULT_STAY_MINUTES = 1;
     /** 上次尝试同步节假日数据的时间，用于判断启动时是否需要补同步。 */
     public static final String K_HOLIDAY_SYNC_AT = "holiday_sync_at";
 
@@ -191,7 +192,7 @@ public final class Config {
         return false;
     }
 
-    /** 新增时间点时的默认停留分钟数。 */
+    /** 仅供缺少 stay 字段的旧任务读取其历史默认值。 */
     public static int defaultStay(Context c) {
         return sp(c).getInt(K_DEFAULT_STAY, 10);
     }
