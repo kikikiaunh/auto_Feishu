@@ -91,7 +91,6 @@ public final class HomeScreen {
         @Override
         public void run() {
             refreshTaskStates();
-            refreshStatusCard();
             ui.postDelayed(this, 1000);
         }
     };
@@ -167,29 +166,30 @@ public final class HomeScreen {
         btnStatusAction.setOnClickListener(v -> {
             WakeupService.requestStopEarly();
             refreshTaskStates();
-            refreshStatusCard();
         });
     }
 
     // ---------------- 状态卡 ----------------
 
-    private void refreshStatusCard() {
+    private void refreshStatusCard(TaskContext running, String stateText) {
         if (tvStatusHeadline == null) {
             return;
         }
-        TaskContext running = TaskExecutor.runningTask();
-        // 首页只在任务运行时提供结束按钮，权限申请统一放在权限管理中。
+        // 业务结束后仍可提前结束剩余停留，按钮一直保留到本轮交接。
         btnStatusAction.setVisibility(running == null ? View.GONE : View.VISIBLE);
         if (running != null) {
-            long id = running.taskId;
-            JSONObject item = id > 0 ? TaskRepository.find(TaskRepository.dailyList(activity), id) : null;
-            String time = item == null ? ""
-                    : String.format(Locale.CHINA, "%02d:%02d", item.optInt("h"), item.optInt("m"));
-            setHeadline("正在执行");
+            // 以本轮实际登记的时间为准，避免在停留期间编辑任务后显示下一轮的时间。
+            String time = new SimpleDateFormat("HH:mm", Locale.CHINA).format(new Date(running.scheduledAt));
+            setHeadline(stateText);
             long left = running.expiresAtUptimeMs - SystemClock.uptimeMillis();
             boolean queued = TaskScheduler.hasPending();
-            String suffix = queued ? "后结束本轮" : "后熄屏";
-            setDetail((time.isEmpty() ? "自动任务" : time + " 的任务") + " · " + human(left) + suffix);
+            if (running.status() == TaskContext.Status.PENDING || running.status() == TaskContext.Status.RUNNING) {
+                String suffix = queued ? "后结束本轮" : "后熄屏";
+                setDetail(time + " 的任务 · " + human(left) + suffix);
+            } else {
+                String waiting = queued ? "等待下一项" : "等待熄屏";
+                setDetail(time + " · " + waiting + " · " + human(left));
+            }
             String stopText = queued ? "结束当前任务" : "立即结束并熄屏";
             if (!stopText.contentEquals(btnStatusAction.getText())) {
                 btnStatusAction.setText(stopText);
@@ -401,17 +401,28 @@ public final class HomeScreen {
         }
 
         refreshTaskStates();
-        refreshStatusCard();
     }
 
-    /** 普通任务只显示时间、规则和开关。剩余时间统一在顶部显示。 */
+    /** 顶部与对应任务行共用本轮结果。执行器仍持有前台时，业务可能已经结束。 */
     private void refreshTaskStates() {
         TaskContext running = TaskExecutor.runningTask();
+        String stateText = "";
+        if (running != null) {
+            stateText = switch (running.status()) {
+                case PENDING -> "等待启动";
+                case RUNNING -> "正在执行";
+                case SUCCESS -> "执行成功";
+                case FAILED -> "执行失败";
+                case TIMEOUT -> "执行超时";
+                case CANCELLED -> "已取消";
+                case SKIPPED -> "已跳过";
+            };
+        }
         long now = System.currentTimeMillis();
         for (TaskRow r : rows) {
             boolean on = r.item.optBoolean("on", true);
             long id = r.item.optLong("id");
-            boolean executing = running != null && running.taskId == id;
+            boolean current = running != null && running.taskId == id;
             long planned = on ? TaskRepository.plannedAt(activity, id) : 0;
             // 只更新显示。过期记录仍留给广播消费或同步重排，首页不修改排程。
             if (planned > 0 && now - planned > TaskRepository.delayMinutes(r.item) * 60000L) {
@@ -422,15 +433,22 @@ public final class HomeScreen {
                 r.plannedAt = planned;
                 r.noMatch = on && planned <= 0 && DailySchedule.nextOccurrence(activity, r.item) <= 0;
             }
-            r.card.setAlpha(on || executing ? 1f : 0.62f);
-            if (executing) {
-                chip(r, "正在执行", R.drawable.bg_chip_run, 0xFFB91C1C);
+            r.card.setAlpha(on || current ? 1f : 0.62f);
+            if (current) {
+                if (running.status() == TaskContext.Status.SUCCESS) {
+                    chip(r, stateText, R.drawable.bg_chip_wait, activity.getColor(R.color.ok));
+                } else if (running.status() == TaskContext.Status.FAILED || running.status() == TaskContext.Status.TIMEOUT) {
+                    chip(r, stateText, R.drawable.bg_chip_run, 0xFFB91C1C);
+                } else {
+                    chip(r, stateText, R.drawable.bg_chip_off, activity.getColor(R.color.brand_dark));
+                }
             } else if (on && planned <= 0) {
                 chip(r, r.noMatch ? "无匹配日期" : "未排程", R.drawable.bg_chip_off, 0xFFB45309);
             } else {
                 r.chip.setVisibility(View.GONE);
             }
         }
+        refreshStatusCard(running, stateText);
     }
 
     private void chip(TaskRow r, String text, int bgRes, int color) {
