@@ -76,6 +76,7 @@ public class ClickAccessibilityService extends AccessibilityService {
         }
         int type = event.getEventType();
         if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                && type != AccessibilityEvent.TYPE_VIEW_SCROLLED
                 && type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
             return;
         }

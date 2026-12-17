@@ -215,13 +215,13 @@ public final class TaskEditor {
                 toast("无法读写任务列表，任务未保存");
                 return;
             }
-            // 最坏情况按首项需要切换、末尾还需回切计算。旧版先处理当前账号，只需一次换号和一次回切。
+            // 完整候选数只有执行时才能读取。此处只估算每项目标和回切各换号一次的等待时间。
             if (swEnabled.isChecked() && Config.feishuSwitchEnabled(activity)
                     && FeishuAccountManager.PACKAGE.equals(Config.targetPackage(activity))) {
                 int count = Config.legacySwitch(activity) ? 1 : Config.identities(activity).size();
                 int waitSeconds = (count + 1) * 10;
                 if (count > 0 && npStay.getValue() * 60 <= waitSeconds) {
-                    message += "\n包含切回原账号，最多需切换 " + (count + 1) + " 次，仅等待就要 " + waitSeconds + " 秒，停留可能不足。";
+                    message += "\n每个账号和回切各切换一次需等待 " + waitSeconds + " 秒，同名试切还需额外时间，停留可能不足。";
                 }
             }
             toast(message);

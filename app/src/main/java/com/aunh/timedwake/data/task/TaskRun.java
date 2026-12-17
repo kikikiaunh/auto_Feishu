@@ -11,6 +11,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** 每个任务保留最近一次执行。主线程串行写，敏感动作只有在核验标志落盘后才能发出。 */
 public final class TaskRun {
     public enum Phase {
@@ -172,12 +175,13 @@ public final class TaskRun {
     }
 
     /** 仅在首项尚未选择、核实或考勤时记录一次。恢复时不能用中途身份覆盖起点。 */
-    public boolean rememberOriginal(String nameDigest, String identityDigest) {
+    public boolean rememberOriginal(String nameDigest, String identityDigest, List<String> order) {
         if (phase != Phase.LAUNCHING || accountIndex() != 0 || record.has("originalNameDigest") || record.has("originalIdentityDigest")) {
             return false;
         }
         try {
             record.put("originalNameDigest", nameDigest).put("originalIdentityDigest", identityDigest);
+            record.put("order:" + nameDigest, new JSONArray(order));
             return mark(Phase.LAUNCHING);
         } catch (JSONException e) {
             storageFailed = true;
@@ -187,6 +191,71 @@ public final class TaskRun {
 
     public boolean restoring() {
         return phase == Phase.RESTORING || phase == Phase.RESTORE_SENT;
+    }
+
+    /** 每个同名组在本轮内独立推断顺序。空串表示未知身份，候选数量改变时放弃旧位置。 */
+    public List<String> candidateOrder(String group, int count) {
+        JSONArray saved = record.optJSONArray("order:" + group);
+        List<String> order = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            order.add(saved != null && saved.length() == count ? saved.optString(i, "") : "");
+        }
+        return order;
+    }
+
+    /** 只记录寻找当前目标时已经离开的身份。它们仍可作为后续配置项的正式目标。 */
+    public List<String> probeSources() {
+        JSONArray saved = record.optJSONArray("probeSources");
+        List<String> sources = new ArrayList<>();
+        if (saved != null) {
+            for (int i = 0; i < saved.length(); i++) {
+                sources.add(saved.optString(i));
+            }
+        }
+        return sources;
+    }
+
+    public int probeLimit() {
+        return record.optInt("probeLimit", 0);
+    }
+
+    public int pendingRank() {
+        return record.optInt("probeRank", -1);
+    }
+
+    /** 在发出手势前同时保存排序、来源和发送阶段。限额以第一次可尝试的候选数为准，重连不重置。 */
+    public boolean beforeProbe(String group, List<String> order, int rank, String source, int limit) {
+        if ((phase != Phase.LAUNCHING && phase != Phase.RESTORING) || verifiedAccount()) {
+            return false;
+        }
+        try {
+            List<String> sources = probeSources();
+            sources.add(source);
+            record.put("order:" + group, new JSONArray(order));
+            record.put("probeSources", new JSONArray(sources)).put("probeRank", rank).put("probeLimit", limit);
+            return mark(restoring() ? Phase.RESTORE_SENT : Phase.SWITCH_SENT);
+        } catch (JSONException e) {
+            storageFailed = true;
+            return false;
+        }
+    }
+
+    /** 已证实换到了其他身份才允许下一次选择。目标匹配时保持只读阶段，直到完成正式核验。 */
+    public boolean finishProbe(String group, List<String> order, boolean matched) {
+        if (phase != Phase.SWITCH_SENT && phase != Phase.RESTORE_SENT) {
+            return false;
+        }
+        try {
+            record.put("order:" + group, new JSONArray(order));
+            record.remove("probeRank");
+            if (matched) {
+                return mark(phase);
+            }
+            return mark(restoring() ? Phase.RESTORING : Phase.LAUNCHING);
+        } catch (JSONException e) {
+            storageFailed = true;
+            return false;
+        }
     }
 
     /** 在换号前落盘本项 ID。中断时保留 SWITCH_SENT 或 PUNCH_SENT，恢复只能验证已有动作。 */
@@ -250,6 +319,10 @@ public final class TaskRun {
             }
             record.remove("accountId");
             record.remove("verifiedIdentity");
+            // 下一个目标（包括回切）重新计算试切限额，本轮已核实的顺序提示继续保留。
+            record.remove("probeSources");
+            record.remove("probeLimit");
+            record.remove("probeRank");
             // 末项和待回切状态同时落盘，即使此刻进程结束也不会重做末项考勤。
             return mark(last ? Phase.RESTORING : Phase.LAUNCHING);
         } catch (JSONException e) {
@@ -282,7 +355,8 @@ public final class TaskRun {
         if (restoring()) {
             return phase.name();
         }
-        if ("IDENTITY".equals(reason) || "ACCOUNT_RECOVERY".equals(reason) || "LOGIN".equals(reason)
+        if ("IDENTITY".equals(reason) || "ACCOUNT_RECOVERY".equals(reason) || "PROBE_EXHAUSTED".equals(reason)
+                || "ACCOUNT_LIST".equals(reason) || "LOGIN".equals(reason)
                 || "ACCOUNT".equals(reason) || "UPDATE".equals(reason) || "NETWORK".equals(reason)) {
             return reason;
         }

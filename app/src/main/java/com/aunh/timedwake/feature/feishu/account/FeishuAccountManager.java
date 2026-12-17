@@ -43,6 +43,14 @@ public final class FeishuAccountManager {
         cancelled = true;
     }
 
+    public boolean needsCandidate() {
+        return account != null && account.nextCandidate;
+    }
+
+    public String problem() {
+        return account == null ? null : account.problem;
+    }
+
     /** 进入工作台前需要收好侧栏，仅切换账号则可直接使用已展开的列表。 */
     public AppNavigator.Result prepare(AccessibilityNodeInfo root, boolean closeDrawer, boolean pageReady) {
         return inspect(root, closeDrawer, pageReady);
@@ -91,6 +99,7 @@ public final class FeishuAccountManager {
                     return AppNavigator.Result.WAITING;
                 }
                 phase = phase == Phase.OPEN_LIST ? Phase.SELECT : Phase.READ_BACK;
+                account.resetRows();
                 if (!avatar.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
                     LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AVATAR_CLICK_REJECTED");
                     return AppNavigator.Result.REJECTED;
@@ -119,7 +128,8 @@ public final class FeishuAccountManager {
             boolean selecting = phase == Phase.OPEN_LIST || phase == Phase.SELECT;
             Rect tapBounds = new Rect();
             AppNavigator.Result result = account.inspect(list, panel, listBounds, selecting, tapBounds);
-            if (result != AppNavigator.Result.COMPLETE) {
+            // 试切到了其他身份时保留侧栏，交给新的核验步骤重新读表。不能进入正式完成流程。
+            if (result != AppNavigator.Result.COMPLETE || account.nextCandidate) {
                 return result;
             }
             // 完整匹配当前身份时没有待触摸的行，直接收起侧栏。
@@ -132,14 +142,18 @@ public final class FeishuAccountManager {
                             return;
                         }
                         restoreReady = true;
+                        account.resetRows();
                         phase = Phase.OPEN_LIST;
                         signal.run();
                     }, 5000L);
                     return AppNavigator.Result.WAITING;
                 }
                 if (!account.saveSelection()) {
+                    account.problem = "STORAGE";
                     return AppNavigator.Result.REJECTED;
                 }
+                // 切换后飞书可能重排，即使侧栏没有关闭，也不能复用切换前的行或选中标记。
+                account.resetRows();
                 phase = Phase.TAPPING_ACCOUNT;
                 dispatchTap(tapBounds.centerX(), tapBounds.centerY());
                 return AppNavigator.Result.WAITING;

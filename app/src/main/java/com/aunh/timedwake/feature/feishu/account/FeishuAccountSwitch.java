@@ -1,7 +1,9 @@
 package com.aunh.timedwake.feature.feishu.account;
 
 import android.graphics.Rect;
+import android.os.Bundle;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
 
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.config.Config;
@@ -11,7 +13,11 @@ import com.aunh.timedwake.platform.accessibility.AppNavigator;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** 只在内存中读取侧栏资料，执行记录用本轮摘要，日志不打印姓名。 */
 final class FeishuAccountSwitch {
@@ -25,6 +31,22 @@ final class FeishuAccountSwitch {
     private final Config.FeishuIdentity expected;
     private final boolean legacy;
     private final boolean restoring;
+
+    // 跨页只保留本次读表的行内容，不持有已滚出窗口的控件和坐标。
+    private String[] names;
+    private boolean[] warnings;
+    private String selectedProfile;
+    private int current = -1;
+    private int scrollFirst = -1;
+    private int scrollLast = -1;
+    private int scrollCount;
+    private String probeGroup;
+    private String probeSource;
+    private List<String> probeOrder;
+    private int probeRank;
+    private int probeLimit;
+    boolean nextCandidate;
+    String problem;
 
     FeishuAccountSwitch(boolean legacy, TaskRun run, Config.FeishuIdentity expected) {
         this.expected = expected;
@@ -47,90 +69,193 @@ final class FeishuAccountSwitch {
     }
 
     boolean saveSelection() {
-        if (restoring) {
-            // 只有准备阶段允许提交一次回切手势。中断后即使没收到回调也只能读回。
-            return run.phase() == TaskRun.Phase.RESTORING && run.mark(TaskRun.Phase.RESTORE_SENT);
-        }
         if (!legacy) {
-            // 顺序任务已记录配置 ID，恢复时重新读回身份，无需保存易变的列表位置。
-            return !run.verifiedAccount() && run.phase() == TaskRun.Phase.LAUNCHING && run.mark(TaskRun.Phase.SWITCH_SENT);
+            return run.beforeProbe(probeGroup, probeOrder, probeRank, probeSource, probeLimit);
         }
         return run.phase() != TaskRun.Phase.SWITCH_SENT
                 && run.beforeSwitch(digest(targetAccount), targetAccount.equals(originalAccount), originalPosition, selectedPosition);
     }
 
+    void resetRows() {
+        names = null;
+        warnings = null;
+        selectedProfile = null;
+        problem = null;
+        current = -1;
+        scrollFirst = -1;
+        scrollLast = -1;
+        scrollCount = 0;
+    }
+
+    /** 只在身份列表内滚动。相同窗口事件可能重复到达，等可见区变化再发下一次滚动。 */
+    private AppNavigator.Result scroll(AccessibilityNodeInfo list, int first, int last, int target) {
+        problem = "ACCOUNT_LIST";
+        if (first == scrollFirst && last == scrollLast) {
+            return AppNavigator.Result.WAITING;
+        }
+        // 从中间向上、再向下扫完整表、最后定位目标，每趟最多经过总行数个窗口。
+        if (++scrollCount > 3L * names.length) {
+            return AppNavigator.Result.REJECTED;
+        }
+        scrollFirst = first;
+        scrollLast = last;
+        List<AccessibilityAction> actions = list.getActionList();
+        boolean accepted;
+        if (actions.contains(AccessibilityAction.ACTION_SCROLL_TO_POSITION)) {
+            Bundle args = new Bundle();
+            args.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_ROW_INT, target);
+            args.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_COLUMN_INT, 0);
+            accepted = list.performAction(AccessibilityAction.ACTION_SCROLL_TO_POSITION.getId(), args);
+        } else {
+            AccessibilityAction action = target <= first ? AccessibilityAction.ACTION_SCROLL_BACKWARD : AccessibilityAction.ACTION_SCROLL_FORWARD;
+            accepted = actions.contains(action) && list.performAction(action.getId());
+        }
+        return accepted ? AppNavigator.Result.WAITING : AppNavigator.Result.REJECTED;
+    }
+
     AppNavigator.Result inspect(AccessibilityNodeInfo list, AccessibilityNodeInfo panel, Rect listBounds,
                                 boolean selecting, Rect tapBounds) {
         String prefix = FeishuAccountManager.PACKAGE + ":id/";
-        // 只枚举账号列表的直接子项，排除聊天头像和列表下方的加入团队入口。
-        int count = list.getChildCount();
-        if (count == 0 || list.isScrollable()) {
+        int visibleCount = list.getChildCount();
+        if (visibleCount == 0) {
             return AppNavigator.Result.WAITING;
         }
-        int current = -1;
-        int candidate = -1;
-        int matchingRows = 0;
-        int candidates = 0;
-        boolean currentWarning = false;
-        String currentName = "";
-        for (int i = 0; i < count; i++) {
+        AccessibilityNodeInfo.CollectionInfo info = list.getCollectionInfo();
+        boolean paged = list.isScrollable() || (info != null && info.getRowCount() > visibleCount);
+        if (paged && (info == null || info.getRowCount() <= 0)) {
+            problem = "ACCOUNT_LIST";
+            return AppNavigator.Result.REJECTED;
+        }
+        int count = paged ? info.getRowCount() : visibleCount;
+        if (!paged || names == null) {
+            resetRows();
+            names = new String[count];
+            warnings = new boolean[count];
+        } else if (count != names.length) {
+            // 同一次扫描不能拼接不同版本的列表。
+            problem = "ACCOUNT_LIST";
+            return AppNavigator.Result.REJECTED;
+        }
+        Map<Integer, AccessibilityNodeInfo> visible = new HashMap<>();
+        int first = count;
+        int last = -1;
+        for (int i = 0; i < visibleCount; i++) {
             AccessibilityNodeInfo row = list.getChild(i);
             if (row == null || !row.isVisibleToUser()) {
-                return AppNavigator.Result.WAITING;
+                continue;
             }
+            int position = i;
+            if (paged) {
+                AccessibilityNodeInfo.CollectionItemInfo item = row.getCollectionItemInfo();
+                if (item == null || item.getRowIndex() < 0 || item.getRowIndex() >= count || item.getRowSpan() != 1) {
+                    problem = "ACCOUNT_LIST";
+                    return AppNavigator.Result.REJECTED;
+                }
+                position = item.getRowIndex();
+            }
+            if (position <= last) {
+                problem = "ACCOUNT_LIST";
+                return AppNavigator.Result.REJECTED;
+            }
+            last = position;
+            first = Math.min(first, position);
             List<AccessibilityNodeInfo> labels = row.findAccessibilityNodeInfosByViewId(prefix + "tv_tenant_name");
             if (labels.size() != 1 || !labels.get(0).isVisibleToUser() || labels.get(0).getText() == null) {
+                if (paged) {
+                    continue;
+                }
                 return AppNavigator.Result.WAITING;
             }
             String name = labels.get(0).getText().toString().trim();
-            if (name.isEmpty()) {
-                return AppNavigator.Result.WAITING;
-            }
             List<AccessibilityNodeInfo> markers = row.findAccessibilityNodeInfosByViewId(prefix + "indicator");
-            boolean match = restoring ? digest(name).equals(targetAccount) : name.equals(targetAccount);
-            if (match) {
-                matchingRows++;
-            }
-            if (markers.size() > 1) {
+            if (name.isEmpty() || markers.size() > 1) {
                 return AppNavigator.Result.WAITING;
             }
-            if (!markers.isEmpty() && markers.get(0).isVisibleToUser()) {
-                if (current >= 0) {
-                    return AppNavigator.Result.WAITING;
-                }
-                current = i;
-                currentName = name;
-                currentWarning = !row.findAccessibilityNodeInfosByViewId(prefix + "iv_unvalid_tip").isEmpty();
-                continue;
+            boolean selected = !markers.isEmpty() && markers.get(0).isVisibleToUser();
+            boolean warning = !row.findAccessibilityNodeInfosByViewId(prefix + "iv_unvalid_tip").isEmpty();
+            if (names[position] != null && (!name.equals(names[position]) || warnings[position] != warning || selected != (position == current))) {
+                problem = "ACCOUNT_LIST";
+                return AppNavigator.Result.REJECTED;
             }
-            // 先遍历完整列表再选择，不能用列表位置代替身份核验。
-            if (match) {
-                candidates++;
-                if (candidate < 0) {
-                    candidate = i;
+            if (selected) {
+                if (current >= 0 && current != position) {
+                    problem = "ACCOUNT_LIST";
+                    return AppNavigator.Result.REJECTED;
                 }
+                current = position;
             }
+            names[position] = name;
+            warnings[position] = warning;
+            visible.put(position, row);
         }
-        if (current < 0) {
+        if (last < 0) {
             return AppNavigator.Result.WAITING;
         }
+        for (int i = 0; i < count; i++) {
+            if (names[i] == null) {
+                return paged ? scroll(list, first, last, i) : AppNavigator.Result.WAITING;
+            }
+        }
+        problem = null;
+        if (current < 0) {
+            resetRows();
+            return AppNavigator.Result.WAITING;
+        }
+        String currentName = names[current];
+        // 只把无异常标记的同行纳入试切顺序。判定是否重名时仍统计全部匹配行。
+        int matchingRows = 0;
+        List<Integer> eligible = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            boolean match = restoring ? digest(names[i]).equals(targetAccount) : names[i].equals(targetAccount);
+            if (match) {
+                matchingRows++;
+                if (!warnings[i]) {
+                    eligible.add(i);
+                }
+            }
+        }
+        int currentRank = eligible.indexOf(current);
+        int candidates = eligible.size() - (currentRank >= 0 ? 1 : 0);
+        int candidate = -1;
         List<AccessibilityNodeInfo> profiles = panel.findAccessibilityNodeInfosByViewId(prefix + "name");
         String profile = "";
         if (profiles.size() == 1 && profiles.get(0).isVisibleToUser() && profiles.get(0).getText() != null) {
             profile = profiles.get(0).getText().toString().trim();
         }
-        if (currentWarning) {
+        if (warnings[current]) {
             LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=CURRENT_ACCOUNT_WARNING");
             return AppNavigator.Result.REJECTED;
         }
-        // 首次读表和回切都用当前个人资料核验身份。沿用本轮摘要，不保存侧栏位置或姓名原文。
+        if (paged) {
+            // 滚动时选中行可能不在当前页。先回到选中行核对资料，再定位候选；跨页期间资料变化则停止。
+            if (selectedProfile == null) {
+                if (!visible.containsKey(current)) {
+                    return scroll(list, first, last, current);
+                }
+                if (profile.isEmpty()) {
+                    return AppNavigator.Result.WAITING;
+                }
+                selectedProfile = profile;
+            } else if (!selectedProfile.equals(profile)) {
+                problem = "ACCOUNT_LIST";
+                return AppNavigator.Result.REJECTED;
+            }
+        }
+        // 首次读表和回切都用当前个人资料核验身份。只保存本轮同名组内的摘要顺序。
         boolean capture = run.originalIdentityDigest().isEmpty();
         if ((capture || restoring || legacy) && profile.isEmpty()) {
             return AppNavigator.Result.WAITING;
         }
         if (capture) {
             String identity = digest(currentName.length() + ":" + currentName + profile);
-            if (!run.rememberOriginal(digest(currentName), identity)) {
+            // 第一个目标可能来自其他同名组。先记录原始身份在自己组内的顺序，方便跨组回切。
+            List<String> initialOrder = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                if (!warnings[i] && names[i].equals(currentName)) {
+                    initialOrder.add(i == current ? identity : "");
+                }
+            }
+            if (!run.rememberOriginal(digest(currentName), identity, initialOrder)) {
                 return AppNavigator.Result.REJECTED;
             }
             LogBuffer.i("STAGE=FEISHU_ORIGINAL_SAVED");
@@ -140,60 +265,122 @@ final class FeishuAccountSwitch {
             String identity = digest(currentName.length() + ":" + currentName + profile);
             return run.confirmAccount(expected.id, identity) ? AppNavigator.Result.COMPLETE : AppNavigator.Result.REJECTED;
         }
-        if (restoring) {
-            // 只对回切豁免已访问检查。选中行与个人资料同时匹配才算恢复，禁止按上一次位置回切。
-            String identity = digest(currentName.length() + ":" + currentName + profile);
-            if (digest(currentName).equals(targetAccount) && identity.equals(run.originalIdentityDigest())) {
-                return AppNavigator.Result.COMPLETE;
-            }
-            if (!selecting || run.phase() == TaskRun.Phase.RESTORE_SENT) {
-                return AppNavigator.Result.WAITING;
-            }
-            if (candidates != 1) {
-                LogBuffer.i("STAGE=FEISHU_RESTORE_STOP reason=NO_UNIQUE_CANDIDATE");
-                return AppNavigator.Result.REJECTED;
-            }
-        } else if (!legacy) {
-            // 每次读回重新枚举。位置只用于眼前这次点击，不作为目标身份或访问记录。
-            if (matchingRows == 0 || (matchingRows > 1 && expected.profile.isEmpty())) {
+        if (!legacy) {
+            if (matchingRows == 0 || (!restoring && matchingRows > 1 && expected.profile.isEmpty())) {
                 LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=IDENTITY_NOT_UNIQUE");
                 return AppNavigator.Result.REJECTED;
             }
-            boolean sameName = currentName.equals(expected.name);
-            if (sameName && !expected.profile.isEmpty() && profile.isEmpty()) {
+            // 同名候选只有选中后才能读取个人资料。位置和推断顺序永远不能通过身份核验。
+            if (profile.isEmpty() && (matchingRows > 1 || restoring || !expected.profile.isEmpty())) {
                 return AppNavigator.Result.WAITING;
             }
-            if (sameName && (expected.profile.isEmpty() || expected.profile.equals(profile))) {
-                // 当前已是目标时只收起侧栏。恢复打卡阶段时核实身份但保留已发送标志。
-                String verifiedProfile = expected.profile.isEmpty() ? "" : profile;
-                String identity = digest(currentName.length() + ":" + currentName + verifiedProfile);
-                boolean firstConfirmation = !run.verifiedAccount();
-                if (!run.confirmAccount(expected.id, identity)) {
+            String identity = digest(currentName.length() + ":" + currentName + profile);
+            String targetIdentity = restoring ? run.originalIdentityDigest() : digest(expected.name.length() + ":" + expected.name + expected.profile);
+            boolean matched = currentRank >= 0 && (identity.equals(targetIdentity) || (!restoring && expected.profile.isEmpty()));
+            String group = restoring ? targetAccount : digest(targetAccount);
+            List<String> order = run.candidateOrder(group, eligible.size());
+            List<String> sources = run.probeSources();
+            int pending = run.pendingRank();
+            if (pending >= 0) {
+                // 已发出手势时先验证当前组和身份确实改变。仍是来源、资料尚未刷新时不消耗下一次尝试。
+                if (selecting || sources.isEmpty() || currentRank < 0 || identity.equals(sources.get(sources.size() - 1))) {
+                    return AppNavigator.Result.WAITING;
+                }
+                if (sources.contains(identity)) {
+                    problem = "PROBE_EXHAUSTED";
                     return AppNavigator.Result.REJECTED;
                 }
-                // 收起侧栏前可能多次读回同一身份。每次都核验，只有首次落盘才记录成功。
+                // 实测切换会让所选行前移。若回读位置、已知身份或名单与推断冲突，丢弃旧位置再按实况建立提示。
+                boolean consistent = pending < order.size() && (currentRank == 0 || currentRank == pending);
+                if (consistent) {
+                    String guess = order.get(pending);
+                    consistent = (guess.isEmpty() || guess.equals(identity)) && (!order.contains(identity) || identity.equals(guess));
+                }
+                if (consistent) {
+                    order.remove(pending);
+                    order.add(currentRank, identity);
+                } else {
+                    Collections.fill(order, "");
+                    order.set(currentRank, identity);
+                }
+                if (!run.finishProbe(group, order, matched)) {
+                    problem = "STORAGE";
+                    return AppNavigator.Result.REJECTED;
+                }
+                if (!matched) {
+                    if (sources.size() >= run.probeLimit() || candidates == 0) {
+                        problem = "PROBE_EXHAUSTED";
+                        return AppNavigator.Result.REJECTED;
+                    }
+                    // 试到其他账号时只交接本次核验。下一步仍寻找同一目标，不写正式结果、不打开假勤。
+                    nextCandidate = true;
+                    LogBuffer.i("STAGE=FEISHU_PROBE_MISMATCH attempt=" + sources.size() + " restoring=" + restoring);
+                    return AppNavigator.Result.COMPLETE;
+                }
+            }
+            if (matched) {
+                if (restoring) {
+                    return AppNavigator.Result.COMPLETE;
+                }
+                boolean firstConfirmation = !run.verifiedAccount();
+                if (!run.confirmAccount(expected.id, targetIdentity)) {
+                    return AppNavigator.Result.REJECTED;
+                }
                 if (firstConfirmation) {
                     LogBuffer.i("STAGE=FEISHU_IDENTITY_CONFIRMED index=" + run.accountIndex());
                 }
                 return AppNavigator.Result.COMPLETE;
             }
-            if (!selecting || run.verifiedAccount() || run.phase() == TaskRun.Phase.SWITCH_SENT) {
-                // 资料区可能稍晚于选中标记刷新。仅等待读回，绝不重发手势。
+            if (!selecting || run.verifiedAccount() || run.phase() == TaskRun.Phase.SWITCH_SENT || run.phase() == TaskRun.Phase.RESTORE_SENT) {
+                // 兼容升级前没有试切证据的已发出动作，中断恢复也只能读回。
                 return AppNavigator.Result.WAITING;
             }
-            if (candidates != 1) {
-                LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AMBIGUOUS_CANDIDATE");
-                return AppNavigator.Result.REJECTED;
-            }
-            if (run.visited(digest(expected.name.length() + ":" + expected.name + expected.profile))) {
+            if (!restoring && run.visited(targetIdentity)) {
                 LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=ALREADY_VISITED");
                 return AppNavigator.Result.REJECTED;
             }
+            probeLimit = sources.isEmpty() ? candidates : run.probeLimit();
+            if (sources.size() >= probeLimit || sources.contains(identity) || candidates == 0) {
+                problem = "PROBE_EXHAUSTED";
+                return AppNavigator.Result.REJECTED;
+            }
+            if (currentRank >= 0) {
+                String guess = order.get(currentRank);
+                if ((!guess.isEmpty() && !guess.equals(identity)) || (order.contains(identity) && !guess.equals(identity))) {
+                    Collections.fill(order, "");
+                }
+                order.set(currentRank, identity);
+            }
+            // 目标此前已试到时优先用其最新推断位置；否则先试尾部未知项，跳过为本目标已尝试的身份。
+            probeRank = order.indexOf(targetIdentity);
+            // 名称唯一且未指定个人显示名时，配置摘要不带个人名，仍可使用唯一的非当前行。
+            if (!restoring && matchingRows == 1 && expected.profile.isEmpty() && candidates == 1) {
+                probeRank = 0;
+            }
+            if (probeRank < 0) {
+                for (int i = order.size() - 1; i >= 0; i--) {
+                    if (i != currentRank && order.get(i).isEmpty()) {
+                        probeRank = i;
+                        break;
+                    }
+                }
+            }
+            if (probeRank < 0 || probeRank == currentRank || sources.contains(order.get(probeRank))) {
+                problem = "PROBE_EXHAUSTED";
+                return AppNavigator.Result.REJECTED;
+            }
+            probeGroup = group;
+            probeSource = identity;
+            probeOrder = order;
+            candidate = eligible.get(probeRank);
         }
         if (selecting) {
-            if (legacy && !targetAccount.isEmpty() && candidates > 1) {
+            if (legacy && !targetAccount.isEmpty() && matchingRows - (currentRank >= 0 ? 1 : 0) > 1) {
                 LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AMBIGUOUS_CANDIDATE");
                 return AppNavigator.Result.REJECTED;
+            }
+            if (legacy && !targetAccount.isEmpty() && candidates == 1) {
+                candidate = eligible.get(currentRank == 0 ? 1 : 0);
             }
             if (legacy && targetAccount.isEmpty() && count > 1) {
                 candidate = (current + 1) % count;
@@ -202,7 +389,10 @@ final class FeishuAccountSwitch {
                 LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=NO_OTHER_MATCH");
                 return AppNavigator.Result.REJECTED;
             }
-            AccessibilityNodeInfo row = list.getChild(candidate);
+            AccessibilityNodeInfo row = visible.get(candidate);
+            if (paged && row == null) {
+                return scroll(list, first, last, candidate);
+            }
             if (row == null || !row.isClickable() || !row.isEnabled() || !row.isVisibleToUser()) {
                 return AppNavigator.Result.WAITING;
             }
@@ -224,7 +414,7 @@ final class FeishuAccountSwitch {
             Rect rowBounds = new Rect();
             row.getBoundsInScreen(rowBounds);
             if (rowBounds.isEmpty() || !listBounds.contains(rowBounds)) {
-                return AppNavigator.Result.WAITING;
+                return paged ? scroll(list, first, last, candidate) : AppNavigator.Result.WAITING;
             }
             if (legacy) {
                 targetAccount = selectedName;

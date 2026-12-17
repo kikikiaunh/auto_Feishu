@@ -123,12 +123,14 @@ final class TaskPlan {
                 stopReason = run.failure("ACCOUNT_RECOVERY");
                 return null;
             }
+            // 同一配置项的多次试切共用尚未启动的考勤配置。回切不创建考勤，已收到回执时不重复执行。
+            if (accounts == null || !accounts.needsCandidate()) {
+                attendance = restoring || run.phase() == TaskRun.Phase.PUNCH_DONE ? null : AttendanceTaskManager.forTask(app, run);
+            }
             if (accounts != null) {
                 accounts.cancel();
             }
             accounts = new FeishuAccountManager(windows, handler, this::signal, legacy, run, expected);
-            // 回切完全跳过考勤模块，避免把原始账号当作新配置项再次提交。
-            attendance = restoring || run.phase() == TaskRun.Phase.PUNCH_DONE ? null : AttendanceTaskManager.forTask(app, run);
             // 首次启动、上一项考勤结束及中断恢复都可能停在假勤。只关闭确认为假勤的页面。
             AppNavigator back = FeishuAttendance.close();
             steps.add(new WindowStep("ACCOUNT_HOME", root -> {
@@ -149,7 +151,7 @@ final class TaskPlan {
             if (!legacyCurrent) {
                 steps.add(new BeforeSwitch(handler));
             }
-            // 无需考勤时，旧版首项和末项可保留侧栏，供下一次选择或回切重新读表，避免立即关开。
+            // 正式核实后需要进入假勤时必须收起侧栏。试切不匹配时由账号模块保持侧栏展开。
             boolean closeDrawer = attendance != null || (!legacyCurrent && index + 1 < identities.size());
             steps.add(new WindowStep("VERIFY_ACCOUNT", root -> accounts.advance(root, closeDrawer)));
         }
@@ -163,6 +165,11 @@ final class TaskPlan {
         }
         if (!run.matches()) {
             return TaskResult.CANCELLED;
+        }
+        // 只有确认手势已落到另一身份后才结束本次尝试。下标与原始身份不变，next 为同一目标分配新步骤及独立时限。
+        if (result.status == TaskContext.Status.SUCCESS && ("VERIFY_ACCOUNT".equals(owner.name()) || "RESTORE_ACCOUNT".equals(owner.name()))
+                && accounts.needsCandidate()) {
+            return TaskResult.SUCCESS;
         }
         if (run.restoring()) {
             // 回切成功后只提交恢复进度，不追加考勤结果，也不清除已有账号的失败状态。
@@ -319,6 +326,9 @@ final class TaskPlan {
                     }
                 }
                 result = action.apply(root);
+                if ("VERIFY_ACCOUNT".equals(name) || "RESTORE_ACCOUNT".equals(name)) {
+                    problem = accounts.problem();
+                }
             } catch (RuntimeException e) {
                 LogBuffer.e("STAGE=WINDOW_STEP_FAIL step=" + name, e);
                 TaskCallback done = callback;

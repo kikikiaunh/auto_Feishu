@@ -245,7 +245,8 @@ public final class TaskExecutor {
         }
         context.setStatus(status);
         if (status == TaskContext.Status.FAILED || status == TaskContext.Status.TIMEOUT) {
-            boolean accountProblem = "IDENTITY".equals(reason) || "ACCOUNT_RECOVERY".equals(reason);
+            boolean accountProblem = "IDENTITY".equals(reason) || "ACCOUNT_RECOVERY".equals(reason)
+                    || "PROBE_EXHAUSTED".equals(reason) || "ACCOUNT_LIST".equals(reason);
             int accountNumber = accountProblem ? request.run.accountIndex() + 1 : 0;
             TaskAlerts.show(app, context.taskId, context.scheduledAt, reason, accountNumber);
         }
