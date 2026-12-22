@@ -22,6 +22,7 @@ public final class PermissionState {
         BATTERY("忽略电池优化"),
         FULL_SCREEN("全屏通知"),
         ACCESSIBILITY("无障碍服务与熄屏"),
+        AUTO_START("自启动"),
         POPUP("后台弹出界面"),
         LOCK_DISPLAY("锁屏显示"),
         BACKGROUND("后台运行"),
@@ -64,7 +65,7 @@ public final class PermissionState {
                 // 只列本次仍适用的手动确认项。厂商标题和目标名称均来自当前设备及配置。
                 Item item = entry.getKey();
                 String name = item.title;
-                if (item == Item.BACKGROUND) {
+                if (item == Item.BACKGROUND && DeviceCompat.current() != DeviceCompat.ANDROID) {
                     name = DeviceCompat.current().title;
                 } else if (item == Item.PREVIEW) {
                     String pkg = Config.targetPackage(context);

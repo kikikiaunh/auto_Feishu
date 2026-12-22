@@ -30,7 +30,7 @@ import com.aunh.timedwake.platform.permission.PermissionState.Status;
 
 import java.util.EnumMap;
 
-/** 以本应用 UID 查询系统。历史确认只用于没有公开查询接口的人工核对项。 */
+/** 以本应用 UID 查询系统。只有本次无法核验的项目才使用对应的手动记录。 */
 public final class PermissionChecker {
     private PermissionChecker() {
     }
@@ -41,10 +41,12 @@ public final class PermissionChecker {
                 != PackageManager.PERMISSION_GRANTED) {
             return Status.OFF;
         }
+        DeviceCompat device = DeviceCompat.current();
+        // 小米优先按本机操作编号读取。编号查询无结果时，仍尝试原有的操作名查询。
+        int mode = device == DeviceCompat.XIAOMI ? MiuiCompat.installedAppsMode(c) : AppOpsManager.MODE_DEFAULT;
         AppOpsManager ops = c.getSystemService(AppOpsManager.class);
-        int mode = AppOpsManager.MODE_DEFAULT;
         boolean unsupported = false;
-        if (ops != null) {
+        if (mode == AppOpsManager.MODE_DEFAULT && ops != null) {
             try {
                 String op = "android:get_installed_apps";
                 if (Build.VERSION.SDK_INT >= 29) {
@@ -70,8 +72,8 @@ public final class PermissionChecker {
                 if (mode == AppOpsManager.MODE_ALLOWED) {
                     return Status.ON;
                 }
-                // 非空不能证明厂商私有权限已开启，尤其是已知具有独立开关的 ColorOS。
-                if (unsupported && DeviceCompat.current() != DeviceCompat.COLOR_OS) {
+                // 小米和 ColorOS 有独立开关，能看见部分包不能证明该开关已打开。
+                if (unsupported && device != DeviceCompat.COLOR_OS && device != DeviceCompat.XIAOMI) {
                     return Status.READABLE;
                 }
                 return Status.UNKNOWN;
@@ -87,8 +89,22 @@ public final class PermissionChecker {
     /** 安装包查询完成后在主线程采集其余实时状态，尤其是无障碍服务的实际连接。 */
     static PermissionState check(Context c, Status apps) {
         EnumMap<Item, Status> result = new EnumMap<>(Item.class);
+        DeviceCompat device = DeviceCompat.current();
+        SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
         for (Item item : Item.values()) {
             Status status = item == Item.APPS ? apps : checkItem(c, item);
+            // 先看实测结果。拒绝、待连接和不可用均不能由历史确认覆盖，安全锁不属于可授权项。
+            if (item != Item.LOCK && (status == Status.UNKNOWN || status == Status.UNCONFIRMED)) {
+                String key = device.confirmationKey();
+                if (item == Item.PREVIEW) {
+                    key = previewKey(Config.targetPackage(c), Config.targetActivity(c));
+                } else if (item != Item.BACKGROUND) {
+                    key += ":" + item.name();
+                }
+                if (prefs.getBoolean(key, false)) {
+                    status = Status.CONFIRMED;
+                }
+            }
             if (status != null) {
                 result.put(item, status);
             }
@@ -146,13 +162,15 @@ public final class PermissionChecker {
                         return Status.OFF;
                     }
                     return ClickAccessibilityService.isConnected() ? Status.ON : Status.WAITING;
+                case AUTO_START:
+                    return device == DeviceCompat.XIAOMI ? xiaomiStatus(MiuiCompat.autoStartMode(c)) : null;
                 case POPUP:
                 case LOCK_DISPLAY:
                     if (device != DeviceCompat.XIAOMI) {
                         return null;
                     }
                     int mode = item == Item.POPUP ? MiuiCompat.popupMode(c) : MiuiCompat.lockDisplayMode(c);
-                    return xiaomiStatus(mode, backgroundConfirmed(c, device));
+                    return xiaomiStatus(mode);
                 case BACKGROUND:
                     ActivityManager activity = c.getSystemService(ActivityManager.class);
                     if (Build.VERSION.SDK_INT >= 28 && activity != null && activity.isBackgroundRestricted()) {
@@ -162,7 +180,8 @@ public final class PermissionChecker {
                     if (device == DeviceCompat.ANDROID) {
                         return null;
                     }
-                    return backgroundConfirmed(c, device) ? Status.CONFIRMED : Status.UNCONFIRMED;
+                    // 未被系统限制不能证明厂商的省电、关联启动等开关全部满足。
+                    return Status.UNCONFIRMED;
                 case PREVIEW:
                     if (device != DeviceCompat.COLOR_OS) {
                         return null;
@@ -173,8 +192,7 @@ public final class PermissionChecker {
                     if (intent == null || c.getPackageManager().resolveActivity(intent, 0) == null) {
                         return Status.UNAVAILABLE;
                     }
-                    SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
-                    return prefs.getBoolean(previewKey(pkg, target), false) ? Status.CONFIRMED : Status.UNCONFIRMED;
+                    return Status.UNCONFIRMED;
                 case LOCK:
                     KeyguardManager lock = c.getSystemService(KeyguardManager.class);
                     if (lock == null) {
@@ -186,25 +204,22 @@ public final class PermissionChecker {
             }
         } catch (RuntimeException e) {
             LogBuffer.e("STAGE=PERMISSION_CHECK_FAILED item=" + item, e);
-            return Status.UNKNOWN;
+            // 目标入口解析失败时，不能用以前的跳转记录认定当前目标仍可用。
+            return item == Item.PREVIEW ? Status.UNAVAILABLE : Status.UNKNOWN;
         }
-    }
-
-    private static boolean backgroundConfirmed(Context c, DeviceCompat device) {
-        return c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getBoolean(device.confirmationKey(), false);
     }
 
     static String previewKey(String pkg, String target) {
         return "confirmed_preview:" + pkg + "/" + target;
     }
 
-    private static Status xiaomiStatus(int mode, boolean checked) {
+    private static Status xiaomiStatus(int mode) {
         if (mode == AppOpsManager.MODE_ALLOWED) {
             return Status.ON;
         }
         if (mode == AppOpsManager.MODE_IGNORED || mode == AppOpsManager.MODE_ERRORED || mode == AppOpsManager.MODE_FOREGROUND) {
             return Status.OFF;
         }
-        return checked ? Status.CONFIRMED : Status.UNCONFIRMED;
+        return Status.UNCONFIRMED;
     }
 }

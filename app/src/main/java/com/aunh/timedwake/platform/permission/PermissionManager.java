@@ -69,7 +69,7 @@ public final class PermissionManager {
         if (resumed && !verifying) {
             boolean checkOnly = item == null && activity.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE)
                     .getBoolean(Config.K_PERMISSION_GUIDE_COMPLETED, false);
-            if (!requester.start(item, false, checkOnly)) {
+            if (!requester.start(item, checkOnly)) {
                 return;
             }
             if (checkOnly) {
@@ -118,6 +118,7 @@ public final class PermissionManager {
         // 与权限面板使用同一份实测结果。待连接和目标不可用不等于权限被拒绝。
         int pending = state.required - state.verified - state.confirmedItems.size();
         boolean canGuide = false;
+        boolean hasUnknown = false;
         DeviceCompat device = DeviceCompat.current();
         StringBuilder details = new StringBuilder();
         for (Map.Entry<Item, Status> entry : state.items.entrySet()) {
@@ -132,20 +133,18 @@ public final class PermissionManager {
             }
             String label = switch (status) {
                 case OFF -> "未开启";
-                case UNCONFIRMED -> "待手动确认";
+                case UNKNOWN, UNCONFIRMED -> "无法自动核验";
                 case WAITING -> "等待连接";
                 case UNAVAILABLE -> item == Item.APPS ? "未读到应用" : "目标不可用，请重新选择应用";
                 default -> "无法确认";
             };
             details.append("\n• ").append(name).append("：").append(label);
-            if (status == Status.WAITING || (item == Item.PREVIEW && status == Status.UNAVAILABLE)) {
-                continue;
+            // 与申请器补齐条件一致。未知项目只能由用户主动点击具体行核对。
+            if (status == Status.OFF || (item == Item.APPS && status == Status.UNAVAILABLE)) {
+                canGuide = true;
+            } else if (status == Status.UNKNOWN || status == Status.UNCONFIRMED) {
+                hasUnknown = true;
             }
-            // 小米私有开关只有明确被拒绝才单独跳转，其余情况由后台运行项合并核对。
-            if ((item == Item.POPUP || item == Item.LOCK_DISPLAY) && status != Status.OFF) {
-                continue;
-            }
-            canGuide = true;
         }
         String message = "系统检测通过 " + state.verified + " 项";
         if (pending > 0) {
@@ -153,11 +152,10 @@ public final class PermissionManager {
         }
         boolean manual = !state.confirmedItems.isEmpty();
         if (manual) {
-            message += "\n手动确认 " + state.confirmedItems.size() + " 项\n\n• " + TextUtils.join("\n• ", state.confirmedItems);
-            message += "\n\n以上手动确认项无法由系统完整校验。如已变更，请重新核对。";
-            if (state.complete() && state.items.get(Item.PREVIEW) == Status.CONFIRMED) {
-                message += "\n重新核对会试打开目标应用。";
-            }
+            message += "\n已手动确认 " + state.confirmedItems.size() + " 项\n\n• " + TextUtils.join("\n• ", state.confirmedItems);
+        }
+        if (hasUnknown || manual) {
+            message += "\n\n如需核对无法自动核验的项目，请关闭此窗口，点击对应权限行。";
         }
         if (state.items.get(Item.APPS) == Status.READABLE) {
             message += "\n已实测可读取当前用户的安装包列表，系统未提供独立的授权查询。";
@@ -174,12 +172,9 @@ public final class PermissionManager {
         if (canGuide) {
             // 只有用户主动补齐才启动新批次；start 会重新检测，跳过刚刚已开启的项目。
             dialog.setNegativeButton("取消", null);
-            dialog.setPositiveButton("去开启", (d, which) -> requester.start(null, false, false));
+            dialog.setPositiveButton("去开启", (d, which) -> requester.start(null, false));
         } else {
             dialog.setPositiveButton("确定", null);
-        }
-        if (state.complete() && manual) {
-            dialog.setNegativeButton("重新核对", (d, which) -> requester.start(null, true, false));
         }
         // 自动复查可能已显示新结果，旧弹窗稍后到达的关闭回调只清理自身。
         completed = dialog.setOnDismissListener(d -> {

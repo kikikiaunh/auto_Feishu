@@ -72,8 +72,9 @@ public final class PermissionPanel {
                 case WAITING:
                     label = "等待连接";
                     break;
+                case UNKNOWN:
                 case UNCONFIRMED:
-                    label = "待确认";
+                    label = "无法自动核验";
                     break;
                 case UNAVAILABLE:
                     label = entry.getKey() == Item.APPS ? "未读到应用" : "目标不可用";
@@ -95,11 +96,11 @@ public final class PermissionPanel {
             row.state.setTextColor(color);
         }
 
-        // 有其他缺项时不弹完成框，表格上方也能直接看到哪些项目沿用了手动确认。
+        // 手动记录与实测分开提示，核对或撤销都从具体权限行进入。
         if (state.confirmedItems.isEmpty()) {
-            hint.setText("返回后自动复查。红色项未通过，橙色项需核对。");
+            hint.setText("返回后自动复查。无法自动核验的项目，可点击对应权限行手动核对。");
         } else {
-            hint.setText("手动确认的项目（系统无法完整校验）\n" + TextUtils.join("、", state.confirmedItems));
+            hint.setText("已手动确认：" + TextUtils.join("、", state.confirmedItems) + "\n点击对应权限行可核对或撤销确认。");
         }
         if (!state.complete()) {
             summary.setText("待处理 " + (state.required - state.verified - state.confirmedItems.size()) + " 项");

@@ -12,12 +12,16 @@ import com.aunh.timedwake.common.log.LogBuffer;
 /**
  * MIUI 专有权限探测。
  *
- * 后台启动和锁屏显示由两个独立的 AppOps 项控制。
+ * 自启动、应用列表、后台弹出和锁屏显示由独立的 AppOps 项控制。
  * 编号已对照小米 14 Pro（OS4.0.2.0.XNBCNXM）的 AppOpsManager 定义核实。
  * 这里只做查询与引导，不改系统设置。
  */
 public final class MiuiCompat {
 
+    /** MIUI「自启动」与后台弹出是两个独立的开关。 */
+    private static final int OP_AUTO_START = 10008;
+    /** MIUI「读取已安装应用列表」，还需结合实际读取结果判断。 */
+    private static final int OP_GET_INSTALLED_APPS = 10022;
     /** MIUI「后台弹出界面」，对应 OP_BACKGROUND_START_ACTIVITY。 */
     private static final int OP_BG_POPUP = 10021;
     /** MIUI「锁屏显示」，对应 OP_SHOW_WHEN_LOCKED。 */
@@ -40,6 +44,14 @@ public final class MiuiCompat {
         } catch (ReflectiveOperationException | RuntimeException e) {
             return AppOpsManager.MODE_DEFAULT;
         }
+    }
+
+    public static int autoStartMode(Context c) {
+        return mode(c, OP_AUTO_START);
+    }
+
+    public static int installedAppsMode(Context c) {
+        return mode(c, OP_GET_INSTALLED_APPS);
     }
 
     public static int popupMode(Context c) {
@@ -81,7 +93,7 @@ public final class MiuiCompat {
                 + " miuiShowOnLock=" + (isShowOnLockBlocked(c) ? "ignore" : "unknown_or_allowed");
     }
 
-    /** 跳 MIUI 的应用权限编辑页（后台弹出界面 / 锁屏显示都在这一页）；失败则退回应用详情。 */
+    /** 跳 MIUI 的应用权限编辑页，核对应用列表、后台弹出及锁屏显示；失败则退回应用详情。 */
     public static boolean openPermissionEditor(Context c) {
         try {
             Intent i = new Intent("miui.intent.action.APP_PERM_EDITOR")
