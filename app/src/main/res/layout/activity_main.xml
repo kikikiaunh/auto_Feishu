@@ -356,6 +356,57 @@
                         android:minHeight="48dp"
                         android:text="保存设置" />
                 </LinearLayout>
+
+                <!-- 所有目标应用共用，放在账号编辑区外，账号切换关闭时也能设置。 -->
+                <Switch
+                    android:id="@+id/sw_daily_random"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:saveEnabled="false"
+                    android:text="任务随机时间范围"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/ll_daily_random_range"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:labelFor="@id/et_daily_random_minutes"
+                        android:text="随机范围　±"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+
+                    <EditText
+                        android:id="@+id/et_daily_random_minutes"
+                        android:layout_width="96dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginLeft="8dp"
+                        android:layout_marginRight="8dp"
+                        android:gravity="center"
+                        android:hint="1 至 60"
+                        android:imeOptions="actionDone"
+                        android:inputType="number"
+                        android:minHeight="48dp"
+                        android:saveEnabled="false"
+                        android:singleLine="true"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="分钟"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

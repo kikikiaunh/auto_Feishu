@@ -2,12 +2,15 @@ package com.aunh.timedwake.application.schedule;
 
 import android.content.Context;
 
+import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.holiday.HolidayRepo;
+import com.aunh.timedwake.data.task.TaskRepository;
 
 import org.json.JSONObject;
 
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 每日定时任务：同一批配置既用于「排下一次闹钟」，也用于「响铃后自动往后排」。
@@ -106,23 +109,69 @@ public final class DailySchedule {
         int h = item.optInt("h", -1);
         int m = item.optInt("m", -1);
         return nextOccurrenceFrom(c, rep(item), skipHoliday(item), includeMakeup(item),
-                h, m, System.currentTimeMillis());
+                h, m, System.currentTimeMillis(), item.optLong("id"), false);
     }
 
-    /** 从指定时间开始计算，供编辑预览和每日任务排程共用。 */
+    /** 按本地日期查找任务。预览只取首个候选分钟，不消耗随机数或修改计划。 */
     public static long nextOccurrenceFrom(Context c, int rep, boolean skipHoliday,
                                           boolean includeMakeup, int hour, int minute,
-                                          long fromMillis) {
+                                          long fromMillis, long taskId, boolean preview) {
         if (rep == REP_NONE || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
             return -1L;
         }
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(fromMillis);
+        // 按已消费的计划日期去重。提前到点后关闭或清空范围，也不能再排今天的原钟点。
+        long consumedAt = taskId > 0 ? TaskRepository.consumedAt(c, taskId) : -1L;
+        Calendar consumed = Calendar.getInstance();
+        consumed.setTimeInMillis(consumedAt);
+        boolean consumedToday = consumedAt > 0 && consumed.get(Calendar.YEAR) == cal.get(Calendar.YEAR)
+                && consumed.get(Calendar.DAY_OF_YEAR) == cal.get(Calendar.DAY_OF_YEAR);
+        int range = Config.dailyRandomMinutes(c);
+        if (range > 0) {
+            // 每天都从原始时分计算闭区间，跨午夜部分截在本地日期的两端。
+            int base = hour * 60 + minute;
+            int first = Math.max(0, base - range);
+            int last = Math.min(23 * 60 + 59, base + range);
+            long planned = taskId > 0 ? TaskRepository.plannedAt(c, taskId) : -1L;
+            long[] candidates = new long[last - first + 1];
+            cal.set(Calendar.HOUR_OF_DAY, 12);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            Calendar candidate = (Calendar) cal.clone();
+            for (int i = 0; i < MAX_LOOKAHEAD_DAYS; i++, cal.add(Calendar.DAY_OF_YEAR, 1)) {
+                if ((i == 0 && consumedToday) || !decide(c, cal, rep, skipHoliday, includeMakeup)) {
+                    continue;
+                }
+                int count = 0;
+                for (int value = first; value <= last; value++) {
+                    candidate.setTimeInMillis(cal.getTimeInMillis());
+                    candidate.set(Calendar.HOUR_OF_DAY, value / 60);
+                    candidate.set(Calendar.MINUTE, value % 60);
+                    long at = candidate.getTimeInMillis();
+                    // 排除已过的整分钟及夏令时跳变时被 Calendar 自动移到其他钟点的值。
+                    if (at <= fromMillis || candidate.get(Calendar.HOUR_OF_DAY) * 60 + candidate.get(Calendar.MINUTE) != value) {
+                        continue;
+                    }
+                    if (preview || at == planned) {
+                        return at;
+                    }
+                    candidates[count++] = at;
+                }
+                // 本日仍有可用分钟且没有可复用的登记，才为这条任务独立抽取一次。
+                if (count > 0) {
+                    return candidates[ThreadLocalRandom.current().nextInt(count)];
+                }
+            }
+            return -1L;
+        }
+
         cal.set(Calendar.HOUR_OF_DAY, hour);
         cal.set(Calendar.MINUTE, minute);
         cal.set(Calendar.SECOND, 0);
         cal.set(Calendar.MILLISECOND, 0);
-        if (cal.getTimeInMillis() <= fromMillis) {
+        if (consumedToday || cal.getTimeInMillis() <= fromMillis) {
             cal.add(Calendar.DAY_OF_YEAR, 1);
         }
         for (int i = 0; i < MAX_LOOKAHEAD_DAYS; i++) {

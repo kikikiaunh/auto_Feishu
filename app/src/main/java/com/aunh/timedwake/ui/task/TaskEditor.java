@@ -143,7 +143,7 @@ public final class TaskEditor {
             int rep = readRep(dayBtns);
             highlightPreset(presetChips, DailySchedule.presetOf(rep, swSkip.isChecked(), swMakeup.isChecked()));
             updateDialogPreview(tvPreview, rep, swSkip.isChecked(), swMakeup.isChecked(),
-                    npHour.getValue(), npMinute.getValue());
+                    npHour.getValue(), npMinute.getValue(), existing);
         };
 
         npHour.setOnValueChangedListener((picker, oldValue, newValue) -> refreshPreview.run());
@@ -255,13 +255,25 @@ public final class TaskEditor {
         }
     }
 
-    private void updateDialogPreview(TextView tv, int rep, boolean skip, boolean makeup, int h, int m) {
+    private void updateDialogPreview(TextView tv, int rep, boolean skip, boolean makeup, int h, int m, JSONObject existing) {
         if (rep == 0) {
             tv.setText("请至少选择一天");
             return;
         }
+        int range = Config.dailyRandomMinutes(activity);
+        long id = existing == null ? 0 : existing.optLong("id");
+        // 固定模式显式改钟点后按新的时间预览，与保存时的消费记录处理一致。
+        if (range == 0 && existing != null && (existing.optInt("h") != h || existing.optInt("m") != m)) {
+            id = 0;
+        }
         long next = DailySchedule.nextOccurrenceFrom(activity, rep, skip, makeup, h, m,
-                System.currentTimeMillis());
+                System.currentTimeMillis(), id, true);
+        if (range > 0 && next > 0) {
+            // 滚轮只展示可用范围，正式登记时间由保存结果和首页顶部显示。
+            int last = Math.min(23 * 60 + 59, h * 60 + m + range);
+            tv.setText("随机范围  " + DailySchedule.formatDay(next) + String.format(Locale.CHINA, " 至 %02d:%02d", last / 60, last % 60));
+            return;
+        }
         tv.setText(next > 0 ? "下次执行  " + DailySchedule.formatDay(next) : "未来一年内没有匹配日期");
     }
 

@@ -67,7 +67,7 @@ public final class TaskRepository {
         }
     }
 
-    private static boolean setDailyList(Context c, JSONArray arr, long id, boolean deleted) {
+    private static boolean setDailyList(Context c, JSONArray arr, long id, boolean keepPlan, boolean clearConsumed) {
         SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
         // 列表与旧轮次一起提交。失败时还原内存中的受影响字段，不更改闹钟和等待队列。
         SharedPreferences.Editor rollback = prefs.edit().putString(K_DAILY, prefs.getString(K_DAILY, null))
@@ -75,9 +75,11 @@ public final class TaskRepository {
         if (prefs.contains("planned:" + id)) {
             rollback.putLong("planned:" + id, plannedAt(c, id));
         }
-        SharedPreferences.Editor edit = prefs.edit().putString(K_DAILY, arr.toString())
-                .remove("run:" + id).remove("planned:" + id);
-        if (deleted) {
+        SharedPreferences.Editor edit = prefs.edit().putString(K_DAILY, arr.toString()).remove("run:" + id);
+        if (!keepPlan) {
+            edit.remove("planned:" + id);
+        }
+        if (clearConsumed) {
             if (prefs.contains("consumed:" + id)) {
                 rollback.putLong("consumed:" + id, consumedAt(c, id));
             }
@@ -130,10 +132,19 @@ public final class TaskRepository {
         }
         JSONArray out = new JSONArray();
         boolean replaced = false;
+        boolean keepPlan = false;
+        boolean clearConsumed = false;
         for (int i = 0; i < old.length(); i++) {
             JSONObject o = old.optJSONObject(i);
             if (o.optLong("id") == id) {
                 if (!replaced) {
+                    boolean timeChanged = o.optInt("h") != item.optInt("h") || o.optInt("m") != item.optInt("m");
+                    boolean random = Config.dailyRandomMinutes(c) > 0;
+                    // 只改停留、延迟等设置时保留原抽取结果，日期是否仍匹配由排程时判断。
+                    keepPlan = random && !timeChanged && o.optBoolean("on", true) && item.optBoolean("on", true)
+                            && plannedAt(c, id) > System.currentTimeMillis();
+                    // 固定模式下显式改钟点仍可安排今天的新时间。单独切换范围、启停任务不重置消费日期。
+                    clearConsumed = !random && timeChanged;
                     out.put(item);
                     replaced = true;
                 }
@@ -144,7 +155,7 @@ public final class TaskRepository {
         if (!replaced) {
             out.put(item);
         }
-        return setDailyList(c, out, id, false);
+        return setDailyList(c, out, id, keepPlan, clearConsumed);
     }
 
     public static boolean delete(Context c, long id) {
@@ -159,6 +170,6 @@ public final class TaskRepository {
                 out.put(o);
             }
         }
-        return setDailyList(c, out, id, true);
+        return setDailyList(c, out, id, false, true);
     }
 }

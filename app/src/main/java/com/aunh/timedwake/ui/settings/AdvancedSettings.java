@@ -1,7 +1,11 @@
 package com.aunh.timedwake.ui.settings;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -12,6 +16,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.aunh.timedwake.R;
+import com.aunh.timedwake.application.schedule.ScheduleManager;
 import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.feature.feishu.account.FeishuAccountManager;
 
@@ -68,6 +73,66 @@ public final class AdvancedSettings {
             rows.get(rows.size() - 1).name.requestFocus();
         });
         activity.findViewById(R.id.btn_save_feishu_account).setOnClickListener(v -> save());
+
+        // 先从已保存配置回填，再监听用户输入，避免重建页面时把已有计划重新抽取。
+        SharedPreferences prefs = activity.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+        Switch random = activity.findViewById(R.id.sw_daily_random);
+        View rangeRow = activity.findViewById(R.id.ll_daily_random_range);
+        EditText minutes = activity.findViewById(R.id.et_daily_random_minutes);
+        random.setChecked(prefs.getBoolean(Config.K_DAILY_RANDOM_ENABLED, false));
+        if (prefs.contains(Config.K_DAILY_RANDOM_MINUTES)) {
+            minutes.setText(String.valueOf(prefs.getInt(Config.K_DAILY_RANDOM_MINUTES, 0)));
+        }
+        rangeRow.setVisibility(random.isChecked() ? View.VISIBLE : View.GONE);
+        random.setOnCheckedChangeListener((button, checked) -> {
+            // 开关只切换生效状态。关闭时保留最近一次有效输入，丢弃尚未通过校验的文字。
+            Integer saved = prefs.contains(Config.K_DAILY_RANDOM_MINUTES) ? prefs.getInt(Config.K_DAILY_RANDOM_MINUTES, 0) : null;
+            if (!ScheduleManager.setRandomRange(activity, checked, saved)) {
+                button.setChecked(!checked);
+                Toast.makeText(activity, "随机范围保存失败，已保留原设置", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (!checked) {
+                minutes.setError(null);
+                minutes.setText(saved == null ? "" : saved.toString());
+            }
+            rangeRow.setVisibility(checked ? View.VISIBLE : View.GONE);
+        });
+        minutes.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                if (!random.isChecked()) {
+                    return;
+                }
+                // 空输入立即清除旧值。粘贴超长数字时明确提示，避免截成另一个有效范围。
+                Integer value = null;
+                if (text.length() > 0) {
+                    try {
+                        value = Integer.valueOf(text.toString());
+                    } catch (NumberFormatException e) {
+                        minutes.setError("请输入 0 至 60 的整数，当前输入未保存");
+                        return;
+                    }
+                    if (value < 0 || value > 60) {
+                        minutes.setError("请输入 0 至 60 的整数，当前输入未保存");
+                        return;
+                    }
+                }
+                minutes.setError(null);
+                if (!ScheduleManager.setRandomRange(activity, true, value)) {
+                    minutes.setText(prefs.contains(Config.K_DAILY_RANDOM_MINUTES) ? String.valueOf(prefs.getInt(Config.K_DAILY_RANDOM_MINUTES, 0)) : "");
+                    Toast.makeText(activity, "随机范围保存失败，已保留原设置", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 
     private void updateVisibility() {

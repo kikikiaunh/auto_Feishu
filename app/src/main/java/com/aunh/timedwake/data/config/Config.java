@@ -25,6 +25,8 @@ public final class Config {
     public static final String K_FEISHU_SWITCH = "feishu_switch";
     public static final String K_FEISHU_ACCOUNT = "feishu_account";
     private static final String ACCOUNT_LIST = "feishu_ordered_accounts";
+    public static final String K_DAILY_RANDOM_ENABLED = "daily_random_enabled";
+    public static final String K_DAILY_RANDOM_MINUTES = "daily_random_minutes";
     public static final String K_DEFAULT_STAY = "default_stay";
     public static final int DEFAULT_STAY_MINUTES = 1;
     /** 上次尝试同步节假日数据的时间，用于判断启动时是否需要补同步。 */
@@ -66,6 +68,12 @@ public final class Config {
     /** 只记录配置代次，恢复时无需复制账号名。变更后旧任务不得在新配置下补做。 */
     public static long actionRevision(Context c) {
         return sp(c).getLong("action_revision", 0L);
+    }
+
+    /** 全部目标应用共用。关闭时保留输入值，未填写或为零时按原定时分排程。 */
+    public static int dailyRandomMinutes(Context c) {
+        SharedPreferences prefs = sp(c);
+        return prefs.getBoolean(K_DAILY_RANDOM_ENABLED, false) ? prefs.getInt(K_DAILY_RANDOM_MINUTES, 0) : 0;
     }
 
     public static boolean feishuPunchEnabled(Context c) {

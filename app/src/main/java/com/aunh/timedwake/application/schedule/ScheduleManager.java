@@ -1,6 +1,7 @@
 package com.aunh.timedwake.application.schedule;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
 import com.aunh.timedwake.application.task.TaskContext;
 import com.aunh.timedwake.application.task.TaskExecutor;
@@ -20,6 +21,57 @@ import java.util.Set;
 /** 决定下一次执行时间和是否重排，Android 闹钟注册由平台层负责。 */
 public final class ScheduleManager {
     private ScheduleManager() {
+    }
+
+    /** 从高级设置保存范围。空值删除数字，关开关时调用方传回之前保存的数字。 */
+    public static boolean setRandomRange(Context c, boolean enabled, Integer minutes) {
+        SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+        boolean previous = prefs.getBoolean(Config.K_DAILY_RANDOM_ENABLED, false);
+        Integer saved = prefs.contains(Config.K_DAILY_RANDOM_MINUTES) ? prefs.getInt(Config.K_DAILY_RANDOM_MINUTES, 0) : null;
+        if (previous == enabled && java.util.Objects.equals(saved, minutes)) {
+            return true;
+        }
+        int range = enabled && minutes != null ? minutes : 0;
+        boolean changed = range != Config.dailyRandomMinutes(c);
+        SharedPreferences.Editor edit = prefs.edit().putBoolean(Config.K_DAILY_RANDOM_ENABLED, enabled);
+        SharedPreferences.Editor rollback = prefs.edit().putBoolean(Config.K_DAILY_RANDOM_ENABLED, previous);
+        if (minutes == null) {
+            edit.remove(Config.K_DAILY_RANDOM_MINUTES);
+        } else {
+            edit.putInt(Config.K_DAILY_RANDOM_MINUTES, minutes);
+        }
+        if (saved == null) {
+            rollback.remove(Config.K_DAILY_RANDOM_MINUTES);
+        } else {
+            rollback.putInt(Config.K_DAILY_RANDOM_MINUTES, saved);
+        }
+
+        // 和配置一起撤销未来计划的有效标记，防止旧时刻恰在新范围内被误复用。
+        // 到期计划由 reconcile 按原时间消费，已入队和执行中的记录不参与这次更新。
+        if (changed) {
+            JSONArray tasks = TaskRepository.dailyList(c);
+            if (tasks == null) {
+                TaskAlerts.show(c, 0, 0, "TASK_LIST");
+                return false;
+            }
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < tasks.length(); i++) {
+                long id = tasks.optJSONObject(i).optLong("id");
+                long at = TaskRepository.plannedAt(c, id);
+                if (at > now) {
+                    edit.remove("planned:" + id);
+                    rollback.putLong("planned:" + id, at);
+                }
+            }
+        }
+        if (!edit.commit()) {
+            rollback.apply();
+            return false;
+        }
+        if (changed) {
+            rescheduleIfChanged(c);
+        }
+        return true;
     }
 
     /** 使用本次已计算的下次触发时间（毫秒），仅系统登记成功时返回 null。 */
@@ -112,7 +164,7 @@ public final class ScheduleManager {
         return false;
     }
 
-    /** 同步完成时先核对到期任务，再按新日历和最新配置重排未来计划。 */
+    /** 日历或随机范围改变后先核对到期任务，再按最新配置安排未来计划。 */
     public static int rescheduleIfChanged(Context c) {
         return TaskRecovery.reconcile(c, false, null);
     }
