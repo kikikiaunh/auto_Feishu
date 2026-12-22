@@ -20,6 +20,8 @@ public final class Config {
     public static final String DEFAULT_TARGET_PKG = "com.ss.android.lark";
     public static final String K_TARGET_PKG = "target_pkg";
     public static final String K_TARGET_ACT = "target_act";
+    /** 只记录首次一键引导是否走完，不能作为任何权限已开启的依据。 */
+    public static final String K_PERMISSION_GUIDE_COMPLETED = "permission_guide_completed";
     // 旧版 feishu_attendance 只允许打开页面，不能作为自动打卡授权。
     public static final String K_FEISHU_PUNCH = "feishu_punch";
     public static final String K_FEISHU_SWITCH = "feishu_switch";

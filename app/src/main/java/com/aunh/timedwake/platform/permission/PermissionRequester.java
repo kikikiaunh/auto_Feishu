@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.Map;
 
-/** 只保存本轮已引导过的项目，不保存检测结论。打开过设置或收到回调均不能证明已授权。 */
+/** 本轮进度随页面恢复，完整引导的结束标记跨启动保留。两者都不能证明已授权。 */
 final class PermissionRequester {
     private static final int NOTIFICATION_REQUEST = 20;
     private final Activity activity;
@@ -82,9 +82,14 @@ final class PermissionRequester {
         openingSettings = false;
     }
 
-    void start(Item single, boolean manualOnly) {
+    /** 复查也遵守当前会话的占用条件，避免从设置返回时的点击打断正在推进的引导。 */
+    boolean start(Item single, boolean manualOnly, boolean checkOnly) {
         if (batch || pending != null || waitingNotification || openingSettings) {
-            return;
+            return false;
+        }
+        // 只检查时由管理器复用最终实测流程，不建立新的申请批次。
+        if (checkOnly) {
+            return true;
         }
         attempted.clear();
         batch = single == null;
@@ -94,6 +99,7 @@ final class PermissionRequester {
         } else {
             request(single);
         }
+        return true;
     }
 
     void onPermissionResult(int code) {
@@ -129,6 +135,10 @@ final class PermissionRequester {
             } else if (status == Status.ON || status == Status.READABLE || status == Status.CONFIRMED || status == Status.WAITING) {
                 continue;
             }
+            // 目标没有可用入口时，跳转授权无法解决；由检查结果提示用户重新选择应用。
+            if (item == Item.PREVIEW && status == Status.UNAVAILABLE) {
+                continue;
+            }
             // 小米两个开关共用权限编辑页。无法查询的开关交由后台设置核对，避免连续打开同一页。
             if (item == Item.POPUP || item == Item.LOCK_DISPLAY) {
                 if (status != Status.OFF) {
@@ -140,6 +150,14 @@ final class PermissionRequester {
             attempted.add(item);
             request(item);
             return false;
+        }
+        // 只有走完普通批量引导才进入后续检查模式。用户跳过或拒绝某项也算走完，
+        // 单项申请、手动复核和等待用户从设置返回都不能提前写入这个标记。
+        if (!manualOnly) {
+            SharedPreferences prefs = activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE);
+            if (!prefs.getBoolean(Config.K_PERMISSION_GUIDE_COMPLETED, false)) {
+                prefs.edit().putBoolean(Config.K_PERMISSION_GUIDE_COMPLETED, true).apply();
+            }
         }
         batch = false;
         manualOnly = false;
