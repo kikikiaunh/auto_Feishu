@@ -12,19 +12,16 @@ import com.aunh.timedwake.common.log.LogBuffer;
 /**
  * MIUI 专有权限探测。
  *
- * 实测（见 实测结论.md 第七节）：MIUI 在标准的 Android "后台启动 Activity" 限制之外，
- * 还额外看两个自有 appops：
- *  - 10020「后台弹出界面」：ignore 时，即使设备已解锁、已点亮，中介页也起不来；
- *  - 10021「锁屏显示」：ignore 时，锁屏上无法显示中介页。
- * 这两个开关会被 MIUI 在重启 / 长时间未使用后重置为 ignore，是"插电行、拔电不行"的真实原因。
+ * 后台启动和锁屏显示由两个独立的 AppOps 项控制。
+ * 编号已对照小米 14 Pro（OS4.0.2.0.XNBCNXM）的 AppOpsManager 定义核实。
  * 这里只做查询与引导，不改系统设置。
  */
 public final class MiuiCompat {
 
-    /** MIUI「后台弹出界面」。 */
-    private static final int OP_BG_POPUP = 10020;
-    /** MIUI「锁屏显示」。 */
-    private static final int OP_SHOW_ON_LOCK = 10021;
+    /** MIUI「后台弹出界面」，对应 OP_BACKGROUND_START_ACTIVITY。 */
+    private static final int OP_BG_POPUP = 10021;
+    /** MIUI「锁屏显示」，对应 OP_SHOW_WHEN_LOCKED。 */
+    private static final int OP_SHOW_ON_LOCK = 10020;
 
     private MiuiCompat() {
     }
