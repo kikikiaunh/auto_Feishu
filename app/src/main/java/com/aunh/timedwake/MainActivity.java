@@ -64,6 +64,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        // 离开首页时结束分钟数编辑，复用失焦保存，避免页面重建丢失输入。
+        findViewById(R.id.et_daily_random_minutes).clearFocus();
         permissions.pause();
         home.pause();
         super.onPause();

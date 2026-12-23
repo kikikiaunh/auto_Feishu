@@ -193,6 +193,11 @@ public final class TaskEditor {
             });
         }
         content.findViewById(R.id.btn_save_task).setOnClickListener(v -> {
+            // 打开编辑框后任务也可能到点。保存前再检查，避免覆盖本轮的等待、执行或停留记录。
+            if (existing != null && swEnabled.isChecked() && tasks.hasActiveRun(existing)) {
+                toast("本轮任务尚未结束，请结束后再保存。仍可停用或删除任务。");
+                return;
+            }
             // 先提交滚轮输入框中尚在编辑的数字，再读取实际选值。
             npHour.clearFocus();
             npMinute.clearFocus();
@@ -274,7 +279,7 @@ public final class TaskEditor {
             tv.setText("随机范围  " + DailySchedule.formatDay(next) + String.format(Locale.CHINA, " 至 %02d:%02d", last / 60, last % 60));
             return;
         }
-        tv.setText(next > 0 ? "下次执行  " + DailySchedule.formatDay(next) : "未来一年内没有匹配日期");
+        tv.setText(next > 0 ? "下次执行  " + DailySchedule.formatDay(next) : "未来 400 天内没有匹配日期");
     }
 
     private int clamp(int v, int min, int max) {

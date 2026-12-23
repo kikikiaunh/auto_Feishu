@@ -7,7 +7,7 @@ import com.aunh.timedwake.data.task.TaskRun;
 /** 一次出队对应一个上下文。业务状态和完成后的等待分开保存，停留期间仍可显示业务结果。 */
 public final class TaskContext {
     public enum Status {
-        PENDING, RUNNING, SUCCESS, FAILED, SKIPPED, TIMEOUT, CANCELLED
+        PENDING, RUNNING, SUCCESS, FAILED, TIMEOUT, CANCELLED
     }
 
     public final long taskId;

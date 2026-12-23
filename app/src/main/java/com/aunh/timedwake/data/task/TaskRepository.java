@@ -10,6 +10,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
+import java.util.Calendar;
+
 /** 统一读写原有每日任务列表，保持文件名、字段和任务 ID 不变。 */
 public final class TaskRepository {
     private TaskRepository() {
@@ -72,18 +74,13 @@ public final class TaskRepository {
         // 列表与旧轮次一起提交。失败时还原内存中的受影响字段，不更改闹钟和等待队列。
         SharedPreferences.Editor rollback = prefs.edit().putString(K_DAILY, prefs.getString(K_DAILY, null))
                 .putString("run:" + id, prefs.getString("run:" + id, null));
-        if (prefs.contains("planned:" + id)) {
-            rollback.putLong("planned:" + id, plannedAt(c, id));
-        }
         SharedPreferences.Editor edit = prefs.edit().putString(K_DAILY, arr.toString()).remove("run:" + id);
         if (!keepPlan) {
-            edit.remove("planned:" + id);
+            clearPlan(prefs, id, edit, rollback);
         }
         if (clearConsumed) {
-            if (prefs.contains("consumed:" + id)) {
-                rollback.putLong("consumed:" + id, consumedAt(c, id));
-            }
-            edit.remove("consumed:" + id);
+            backupConsumed(prefs, id, rollback);
+            edit.remove("consumed:" + id).remove("consumedDay:" + id);
         }
         if (edit.commit()) {
             return true;
@@ -92,13 +89,37 @@ public final class TaskRepository {
         return false;
     }
 
+    /** 保存日历上的年月日，不让时区变动重新解释原计划属于哪一天。 */
+    public static int dayKey(Calendar day) {
+        return day.get(Calendar.YEAR) * 10000 + (day.get(Calendar.MONTH) + 1) * 100 + day.get(Calendar.DAY_OF_MONTH);
+    }
+
+    static int dayKey(long at) {
+        Calendar day = Calendar.getInstance();
+        day.setTimeInMillis(at);
+        return dayKey(day);
+    }
+
     /** 下一次计划独立于最近一轮的执行记录，续排不会覆盖本轮状态。 */
     public static void setPlan(Context c, long id, long at) {
-        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().putLong("planned:" + id, at).apply();
+        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit()
+                .putLong("planned:" + id, at).putInt("plannedDay:" + id, dayKey(at)).apply();
     }
 
     public static void clearPlan(Context c, long id) {
-        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit().remove("planned:" + id).apply();
+        c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).edit()
+                .remove("planned:" + id).remove("plannedDay:" + id).apply();
+    }
+
+    /** 随列表、范围或消费记录一起撤销计划；失败时还原登记值和原日期，兼容旧记录没有日期的情况。 */
+    public static void clearPlan(SharedPreferences prefs, long id, SharedPreferences.Editor edit, SharedPreferences.Editor rollback) {
+        if (prefs.contains("planned:" + id)) {
+            rollback.putLong("planned:" + id, prefs.getLong("planned:" + id, -1L));
+        }
+        if (prefs.contains("plannedDay:" + id)) {
+            rollback.putInt("plannedDay:" + id, prefs.getInt("plannedDay:" + id, 0));
+        }
+        edit.remove("planned:" + id).remove("plannedDay:" + id);
     }
 
     /** 先核对当前登记时间，迟到的旧广播不得重排或覆盖新计划。 */
@@ -108,6 +129,31 @@ public final class TaskRepository {
 
     public static long consumedAt(Context c, long id) {
         return c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getLong("consumed:" + id, -1L);
+    }
+
+    /** 消费和清除记录共用回滚规则，首次写入失败时不能留下虚假的已消费日期。 */
+    static void backupConsumed(SharedPreferences prefs, long id, SharedPreferences.Editor rollback) {
+        if (prefs.contains("consumed:" + id)) {
+            rollback.putLong("consumed:" + id, prefs.getLong("consumed:" + id, -1L));
+        } else {
+            rollback.remove("consumed:" + id);
+        }
+        if (prefs.contains("consumedDay:" + id)) {
+            rollback.putInt("consumedDay:" + id, prefs.getInt("consumedDay:" + id, 0));
+        } else {
+            rollback.remove("consumedDay:" + id);
+        }
+    }
+
+    /** 旧版只有计划毫秒值，无法还原历史时区，沿用本地日期推算。 */
+    public static int consumedDay(Context c, long id) {
+        SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+        int day = prefs.getInt("consumedDay:" + id, 0);
+        if (day != 0) {
+            return day;
+        }
+        long at = consumedAt(c, id);
+        return at > 0 ? dayKey(at) : 0;
     }
 
     public static JSONObject find(JSONArray arr, long id) {

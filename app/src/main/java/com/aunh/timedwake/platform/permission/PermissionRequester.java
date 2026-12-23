@@ -3,36 +3,35 @@ package com.aunh.timedwake.platform.permission;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.widget.Toast;
 
-import com.aunh.timedwake.WakeupService;
 import com.aunh.timedwake.application.task.TaskExecutor;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.feature.launcher.AppLauncher;
 import com.aunh.timedwake.platform.compat.DeviceCompat;
 import com.aunh.timedwake.platform.compat.MiuiCompat;
-import com.aunh.timedwake.platform.notification.TaskAlerts;
 import com.aunh.timedwake.platform.permission.PermissionState.Item;
 import com.aunh.timedwake.platform.permission.PermissionState.Status;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.Map;
+import java.util.List;
 
 /** 本轮进度随页面恢复，完整引导的结束标记跨启动保留。两者都不能证明已授权。 */
 final class PermissionRequester {
     private static final int NOTIFICATION_REQUEST = 20;
+    private static final String NOTIFICATION_ASKED = "permissionNotificationAsked";
+    private static final EnumSet<Item> MIUI_EDITOR = EnumSet.of(Item.APPS, Item.POPUP, Item.LOCK_DISPLAY);
     private final Activity activity;
     private final DeviceCompat device = DeviceCompat.current();
     private final Runnable refresh;
@@ -40,7 +39,6 @@ final class PermissionRequester {
     private boolean batch;
     private boolean waitingNotification;
     private boolean openingSettings;
-    private boolean notificationAsked;
     private Item pending;
     private String previewKey;
     private AlertDialog confirmation;
@@ -53,7 +51,6 @@ final class PermissionRequester {
         }
         batch = saved.getBoolean("permissionBatch");
         waitingNotification = saved.getBoolean("permissionWaitingNotification");
-        notificationAsked = saved.getBoolean("permissionNotificationAsked");
         previewKey = saved.getString("permissionPreview");
         String returned = saved.getString("permissionPending");
         if (returned != null) {
@@ -70,7 +67,6 @@ final class PermissionRequester {
     void saveState(Bundle out) {
         out.putBoolean("permissionBatch", batch);
         out.putBoolean("permissionWaitingNotification", waitingNotification);
-        out.putBoolean("permissionNotificationAsked", notificationAsked);
         out.putString("permissionPreview", previewKey);
         out.putString("permissionPending", pending == null ? null : pending.name());
         ArrayList<String> names = new ArrayList<>();
@@ -122,7 +118,7 @@ final class PermissionRequester {
         if (pending != null) {
             Status current = state.items.get(pending);
             // 返回后按最新实测决定是否还需要询问；已手动确认的行允许再次核对并撤销。
-            if (!batch && (current == Status.UNKNOWN || current == Status.UNCONFIRMED || current == Status.CONFIRMED)) {
+            if (!batch && (PermissionState.unverified(current) || current == Status.CONFIRMED)) {
                 confirmReturn();
                 return false;
             }
@@ -133,24 +129,23 @@ final class PermissionRequester {
         }
         SharedPreferences prefs = activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE);
         boolean firstGuide = !prefs.getBoolean(Config.K_PERMISSION_GUIDE_COMPLETED, false);
-        for (Map.Entry<Item, Status> entry : state.items.entrySet()) {
-            Item item = entry.getKey();
-            Status status = entry.getValue();
-            if (attempted.contains(item) || item == Item.LOCK) {
+        for (Item item : state.items.keySet()) {
+            if (attempted.contains(item) || !state.needsGuide(item, firstGuide)) {
                 continue;
             }
-            // 首轮也引导无法核验的项目；后续「去开启」只处理确定缺项，不重新试打开目标。
-            boolean missing = status == Status.OFF || (item == Item.APPS && status == Status.UNAVAILABLE);
-            boolean unknown = status == Status.UNKNOWN || status == Status.UNCONFIRMED;
-            if (!missing && !(firstGuide && unknown)) {
-                continue;
+            // 仅批量引导合并小米同页项目。只提示本次需要处理的项，返回后逐项实测。
+            if (device == DeviceCompat.XIAOMI && MIUI_EDITOR.contains(item)) {
+                List<String> names = new ArrayList<>();
+                for (Item related : MIUI_EDITOR) {
+                    if (state.needsGuide(related, firstGuide)) {
+                        names.add(related.title);
+                    }
+                }
+                attempted.addAll(MIUI_EDITOR);
+                toast("请核对准点的「" + TextUtils.join("」、「", names) + "」");
+            } else {
+                attempted.add(item);
             }
-            // 小米两个开关在同一页引导一次，返回后仍分别核验。
-            if (item == Item.POPUP || item == Item.LOCK_DISPLAY) {
-                attempted.add(Item.POPUP);
-                attempted.add(Item.LOCK_DISPLAY);
-            }
-            attempted.add(item);
             request(item);
             return false;
         }
@@ -173,25 +168,24 @@ final class PermissionRequester {
                     activity.startActivity(Build.VERSION.SDK_INT >= 31 ? new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, uri) : details);
                     return;
                 case NOTIFICATIONS:
-                    boolean missing = Build.VERSION.SDK_INT >= 33
-                            && activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED;
-                    if (missing && (!notificationAsked || activity.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+                    boolean missing = PermissionChecker.needsNotificationPermission(activity);
+                    SharedPreferences prefs = activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE);
+                    // 申请历史只用于选入口。首次或系统仍允许询问时申请，持续拒绝后直达通知设置。
+                    if (missing && (!prefs.getBoolean(NOTIFICATION_ASKED, false)
+                            || activity.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
                         openingSettings = false;
                         waitingNotification = true;
-                        notificationAsked = true;
                         activity.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_REQUEST);
+                        prefs.edit().putBoolean(NOTIFICATION_ASKED, true).apply();
                     } else if (Build.VERSION.SDK_INT >= 26) {
                         // 总开关可用且只关闭一个已创建渠道时，直接进入该渠道；其余情况进入应用通知页。
                         String channel = null;
                         try {
                             NotificationManager nm = activity.getSystemService(NotificationManager.class);
                             if (!missing && nm != null && nm.areNotificationsEnabled()) {
-                                NotificationChannel execution = nm.getNotificationChannel(WakeupService.CHANNEL_ID);
-                                NotificationChannel alerts = nm.getNotificationChannel(TaskAlerts.CHANNEL_ID);
-                                boolean executionOff = execution != null && execution.getImportance() == NotificationManager.IMPORTANCE_NONE;
-                                boolean alertsOff = alerts != null && alerts.getImportance() == NotificationManager.IMPORTANCE_NONE;
-                                if (executionOff != alertsOff) {
-                                    channel = executionOff ? WakeupService.CHANNEL_ID : TaskAlerts.CHANNEL_ID;
+                                List<String> blocked = PermissionChecker.blockedChannels(nm);
+                                if (blocked.size() == 1) {
+                                    channel = blocked.get(0);
                                 }
                             }
                         } catch (RuntimeException e) {
@@ -248,14 +242,13 @@ final class PermissionRequester {
                 case APPS:
                 case POPUP:
                 case LOCK_DISPLAY:
-                    if (item == Item.APPS) {
+                    if (device != DeviceCompat.XIAOMI) {
                         toast("请在准点的权限管理中核对「读取应用列表」或「获取已安装应用列表」");
-                        if (device != DeviceCompat.XIAOMI) {
-                            activity.startActivity(details);
-                            return;
-                        }
-                    } else {
-                        toast(batch ? "请核对准点的「后台弹出界面」和「锁屏显示」" : "请核对准点的「" + item.title + "」");
+                        activity.startActivity(details);
+                        return;
+                    }
+                    if (!batch) {
+                        toast("请核对准点的「" + item.title + "」");
                     }
                     if (!MiuiCompat.openPermissionEditor(activity)) {
                         openingSettings = false;
@@ -324,26 +317,20 @@ final class PermissionRequester {
 
     private void confirmReturn() {
         boolean preview = pending == Item.PREVIEW;
-        if (preview && !PermissionChecker.previewKey(Config.targetPackage(activity), Config.targetActivity(activity)).equals(previewKey)) {
+        String key = PermissionChecker.confirmationKey(activity, pending);
+        if (preview && !key.equals(previewKey)) {
             pending = null;
             refresh.run();
             return;
         }
         // 后台及目标跳转沿用原键；同页的其他开关也要按行独立记录。
-        String key;
         String title = pending.title;
         String message = "请确认已在系统设置中开启「" + title + "」。";
         if (preview) {
-            key = previewKey;
             message = "目标应用是否已直接打开或已选「始终允许打开」？只允许本次或取消跳转时，请选「取消」。";
-        } else if (pending == Item.BACKGROUND) {
-            key = device.confirmationKey();
-            if (device != DeviceCompat.ANDROID) {
-                title = device.title;
-                message = device.guidance;
-            }
-        } else {
-            key = device.confirmationKey() + ":" + pending.name();
+        } else if (pending == Item.BACKGROUND && device != DeviceCompat.ANDROID) {
+            title = device.title;
+            message = device.guidance;
         }
         SharedPreferences prefs = activity.getSharedPreferences(Config.PREFS, Activity.MODE_PRIVATE);
         confirmation = new AlertDialog.Builder(activity)

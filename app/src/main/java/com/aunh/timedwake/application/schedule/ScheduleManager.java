@@ -23,7 +23,7 @@ public final class ScheduleManager {
     private ScheduleManager() {
     }
 
-    /** 从高级设置保存范围。空值删除数字，关开关时调用方传回之前保存的数字。 */
+    /** 一次保存开关和最终输入。空值删除数字，关闭时保留有效数字但不参与排程。 */
     public static boolean setRandomRange(Context c, boolean enabled, Integer minutes) {
         SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
         boolean previous = prefs.getBoolean(Config.K_DAILY_RANDOM_ENABLED, false);
@@ -59,8 +59,7 @@ public final class ScheduleManager {
                 long id = tasks.optJSONObject(i).optLong("id");
                 long at = TaskRepository.plannedAt(c, id);
                 if (at > now) {
-                    edit.remove("planned:" + id);
-                    rollback.putLong("planned:" + id, at);
+                    TaskRepository.clearPlan(prefs, id, edit, rollback);
                 }
             }
         }

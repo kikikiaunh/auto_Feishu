@@ -116,7 +116,7 @@ public final class PermissionManager {
 
     private void showCompletion(PermissionState state) {
         // 与权限面板使用同一份实测结果。待连接和目标不可用不等于权限被拒绝。
-        int pending = state.required - state.verified - state.confirmedItems.size();
+        int pending = state.pendingCount();
         boolean canGuide = false;
         boolean hasUnknown = false;
         DeviceCompat device = DeviceCompat.current();
@@ -140,9 +140,9 @@ public final class PermissionManager {
             };
             details.append("\n• ").append(name).append("：").append(label);
             // 与申请器补齐条件一致。未知项目只能由用户主动点击具体行核对。
-            if (status == Status.OFF || (item == Item.APPS && status == Status.UNAVAILABLE)) {
+            if (state.needsGuide(item, false)) {
                 canGuide = true;
-            } else if (status == Status.UNKNOWN || status == Status.UNCONFIRMED) {
+            } else if (PermissionState.unverified(status)) {
                 hasUnknown = true;
             }
         }

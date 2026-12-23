@@ -4,6 +4,7 @@ import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Process;
 import android.provider.Settings;
 
@@ -37,8 +38,10 @@ public final class MiuiCompat {
             if (am == null) {
                 return AppOpsManager.MODE_DEFAULT;
             }
-            java.lang.reflect.Method m = AppOpsManager.class.getMethod(
-                    "checkOpNoThrow", int.class, int.class, String.class);
+            // 普通查询可能把「仅前台」折算为当前允许，不能据此推断后台能力。
+            // 支持原始模式的系统若不开放厂商编号查询，按未知处理。
+            String query = Build.VERSION.SDK_INT >= 29 ? "unsafeCheckOpRawNoThrow" : "checkOpNoThrow";
+            java.lang.reflect.Method m = AppOpsManager.class.getMethod(query, int.class, int.class, String.class);
             Object result = m.invoke(am, code, Process.myUid(), c.getPackageName());
             return result instanceof Integer ? (Integer) result : AppOpsManager.MODE_DEFAULT;
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -62,14 +65,17 @@ public final class MiuiCompat {
         return mode(c, OP_SHOW_ON_LOCK);
     }
 
+    /** 仅前台可用不满足后台启动要求。首页和权限表都只在明确受限时提示未开启。 */
+    public static boolean isBackgroundBlocked(int mode) {
+        return mode == AppOpsManager.MODE_IGNORED || mode == AppOpsManager.MODE_ERRORED || mode == AppOpsManager.MODE_FOREGROUND;
+    }
+
     public static boolean isBgPopupBlocked(Context c) {
-        int mode = popupMode(c);
-        return mode == AppOpsManager.MODE_IGNORED || mode == AppOpsManager.MODE_ERRORED;
+        return isBackgroundBlocked(popupMode(c));
     }
 
     public static boolean isShowOnLockBlocked(Context c) {
-        int mode = lockDisplayMode(c);
-        return mode == AppOpsManager.MODE_IGNORED || mode == AppOpsManager.MODE_ERRORED;
+        return isBackgroundBlocked(lockDisplayMode(c));
     }
 
     /** Android 14 起核对全屏通知开关，无法查询时不能把它显示为已开启。 */
@@ -113,7 +119,7 @@ public final class MiuiCompat {
             return true;
         } catch (Exception e) {
             LogBuffer.e("STAGE=OPEN_MIUI_PERM_FAIL", e);
-            // 两个入口都不可用时不会收到返回事件，首页需直接汇总本轮结果。
+            // 两个入口都不可用时不会收到返回事件，由申请器复查并继续处理其余项目。
             return false;
         }
     }

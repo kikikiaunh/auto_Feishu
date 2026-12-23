@@ -28,9 +28,6 @@ public final class AttendanceTaskManager {
 
     private AttendanceTaskManager(TaskRepository.PunchType type, TaskRun run) {
         punch = new FeishuPunch(type, run);
-        if (run.phase() == TaskRun.Phase.PUNCH_DONE) {
-            phase = Phase.FINISHED;
-        }
     }
 
     /** 只按本次闹钟 ID 读取任务，开关与类型均明确启用时才创建考勤流程。 */
@@ -52,7 +49,7 @@ public final class AttendanceTaskManager {
     }
 
     public boolean canStart(AccessibilityNodeInfo root) {
-        return (phase == Phase.READY || phase == Phase.FINISHED) && FeishuAttendance.canStart(root);
+        return phase == Phase.READY && FeishuAttendance.canStart(root);
     }
 
     public void open() {

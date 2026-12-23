@@ -156,6 +156,9 @@ public final class HomeScreen {
         });
         btnToggleAdvanced.setOnClickListener(v -> {
             boolean showing = llAdvanced.getVisibility() == View.VISIBLE;
+            if (showing) {
+                activity.findViewById(R.id.et_daily_random_minutes).clearFocus();
+            }
             llAdvanced.setVisibility(showing ? View.GONE : View.VISIBLE);
             activity.findViewById(R.id.tv_advanced_arrow).setRotation(showing ? 0f : 90f);
             if (!showing) {
@@ -178,7 +181,7 @@ public final class HomeScreen {
         // 业务结束后仍可提前结束剩余停留，按钮一直保留到本轮交接。
         btnStatusAction.setVisibility(running == null ? View.GONE : View.VISIBLE);
         if (running != null) {
-            // 以本轮实际登记的时间为准，避免在停留期间编辑任务后显示下一轮的时间。
+            // 显示本轮实际登记的时间，续排的下一轮和卡片原始时分都不能代替它。
             String time = new SimpleDateFormat("HH:mm", Locale.CHINA).format(new Date(running.scheduledAt));
             setHeadline(stateText);
             long left = running.remainingMs();
@@ -431,7 +434,6 @@ public final class HomeScreen {
                 case FAILED -> running.staying() ? "部分未完成" : "执行失败";
                 case TIMEOUT -> "执行超时";
                 case CANCELLED -> "已取消";
-                case SKIPPED -> "已跳过";
             };
         }
         long now = System.currentTimeMillis();

@@ -67,7 +67,7 @@ public final class Config {
         edit.apply();
     }
 
-    /** 只记录配置代次，恢复时无需复制账号名。变更后旧任务不得在新配置下补做。 */
+    /** 只记录影响当前目标的动作配置代次，恢复时无需复制账号名。 */
     public static long actionRevision(Context c) {
         return sp(c).getLong("action_revision", 0L);
     }
@@ -85,8 +85,13 @@ public final class Config {
     public static void setFeishuPunch(Context c, boolean enabled) {
         if (enabled != feishuPunchEnabled(c)) {
             // 新版只使用全局开关，旧的逐账号选择不再读取。
-            sp(c).edit().putBoolean(K_FEISHU_PUNCH, enabled).remove("feishu_punch_ids").remove("feishu_punch_current")
-                    .putLong("action_revision", actionRevision(c) + 1).apply();
+            SharedPreferences.Editor edit = sp(c).edit().putBoolean(K_FEISHU_PUNCH, enabled)
+                    .remove("feishu_punch_ids").remove("feishu_punch_current");
+            // 非飞书任务不读取打卡或账号设置，保留其排队和恢复资格。
+            if (DEFAULT_TARGET_PKG.equals(targetPackage(c))) {
+                edit.putLong("action_revision", actionRevision(c) + 1);
+            }
+            edit.apply();
         }
     }
 
@@ -182,13 +187,17 @@ public final class Config {
             rollback.putString(K_FEISHU_ACCOUNT, prefs.getString(K_FEISHU_ACCOUNT, null));
         }
         if (changed) {
-            long revision = actionRevision(c);
-            edit.putBoolean(K_FEISHU_SWITCH, enabled).putLong("action_revision", revision + 1);
+            edit.putBoolean(K_FEISHU_SWITCH, enabled);
             if (prefs.contains(K_FEISHU_SWITCH)) {
                 rollback.putBoolean(K_FEISHU_SWITCH, previous);
             } else {
                 rollback.remove(K_FEISHU_SWITCH);
             }
+        }
+        // 保存账号与使当前任务失效是两件事，只有飞书目标需要同步更新和回滚代次。
+        if (changed && DEFAULT_TARGET_PKG.equals(targetPackage(c))) {
+            long revision = actionRevision(c);
+            edit.putLong("action_revision", revision + 1);
             if (prefs.contains("action_revision")) {
                 rollback.putLong("action_revision", revision);
             } else {

@@ -17,8 +17,4 @@ public final class TaskResult {
     public static TaskResult failed(String reason) {
         return new TaskResult(TaskContext.Status.FAILED, reason);
     }
-
-    public static TaskResult skipped(String reason) {
-        return new TaskResult(TaskContext.Status.SKIPPED, reason);
-    }
 }

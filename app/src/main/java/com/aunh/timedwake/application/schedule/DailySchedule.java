@@ -15,9 +15,10 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * 每日定时任务：同一批配置既用于「排下一次闹钟」，也用于「响铃后自动往后排」。
  *
- * 数据存在 TaskRepository.dailyList：[{id,h,m,stay,on,rep,skipHoliday,includeMakeup,punchType}]
+ * 数据存在 TaskRepository.dailyList：[{id,h,m,stay,delayMinutes,on,rep,skipHoliday,includeMakeup,punchType}]
  *  - h/m：24 小时制，本机时区；
  *  - stay：任务完成后的停留分钟数，到期无其他待执行任务时尝试熄屏；
+ *  - delayMinutes：从登记的计划时刻起允许延迟启动的分钟数，不参与选时；
  *  - on：是否启用；
  *  - rep：星期位图，bit0=周一 … bit6=周日（127=每天）；
  *  - skipHoliday：法定放假日（isOffDay=true）不执行；
@@ -41,7 +42,7 @@ public final class DailySchedule {
     public static final int PRESET_WEEKEND = 2;
     public static final int PRESET_CUSTOM = 3;
 
-    /** 最多向后找 400 天：覆盖闰年 + 跨年，再多就视为「规则永远不触发」。 */
+    /** 每次最多检查 400 个候选日期，未匹配只说明本次查找范围内没有计划。 */
     private static final int MAX_LOOKAHEAD_DAYS = 400;
 
     private static final String[] DAY_NAMES = {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
@@ -121,12 +122,8 @@ public final class DailySchedule {
         }
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(fromMillis);
-        // 按已消费的计划日期去重。提前到点后关闭或清空范围，也不能再排今天的原钟点。
-        long consumedAt = taskId > 0 ? TaskRepository.consumedAt(c, taskId) : -1L;
-        Calendar consumed = Calendar.getInstance();
-        consumed.setTimeInMillis(consumedAt);
-        boolean consumedToday = consumedAt > 0 && consumed.get(Calendar.YEAR) == cal.get(Calendar.YEAR)
-                && consumed.get(Calendar.DAY_OF_YEAR) == cal.get(Calendar.DAY_OF_YEAR);
+        // 逐个比较候选日。向西跨日后，已消费的原计划日可能落在本地的明天。
+        int consumedDay = taskId > 0 ? TaskRepository.consumedDay(c, taskId) : 0;
         int range = Config.dailyRandomMinutes(c);
         if (range > 0) {
             // 每天都从原始时分计算闭区间，跨午夜部分截在本地日期的两端。
@@ -141,7 +138,7 @@ public final class DailySchedule {
             cal.set(Calendar.MILLISECOND, 0);
             Calendar candidate = (Calendar) cal.clone();
             for (int i = 0; i < MAX_LOOKAHEAD_DAYS; i++, cal.add(Calendar.DAY_OF_YEAR, 1)) {
-                if ((i == 0 && consumedToday) || !decide(c, cal, rep, skipHoliday, includeMakeup)) {
+                if (TaskRepository.dayKey(cal) == consumedDay || !decide(c, cal, rep, skipHoliday, includeMakeup)) {
                     continue;
                 }
                 int count = 0;
@@ -171,11 +168,11 @@ public final class DailySchedule {
         cal.set(Calendar.MINUTE, minute);
         cal.set(Calendar.SECOND, 0);
         cal.set(Calendar.MILLISECOND, 0);
-        if (consumedToday || cal.getTimeInMillis() <= fromMillis) {
+        if (cal.getTimeInMillis() <= fromMillis) {
             cal.add(Calendar.DAY_OF_YEAR, 1);
         }
         for (int i = 0; i < MAX_LOOKAHEAD_DAYS; i++) {
-            if (decide(c, cal, rep, skipHoliday, includeMakeup)) {
+            if (TaskRepository.dayKey(cal) != consumedDay && decide(c, cal, rep, skipHoliday, includeMakeup)) {
                 return cal.getTimeInMillis();
             }
             cal.add(Calendar.DAY_OF_YEAR, 1);

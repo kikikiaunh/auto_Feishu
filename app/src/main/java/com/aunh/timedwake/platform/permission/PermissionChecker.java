@@ -28,7 +28,10 @@ import com.aunh.timedwake.platform.notification.TaskAlerts;
 import com.aunh.timedwake.platform.permission.PermissionState.Item;
 import com.aunh.timedwake.platform.permission.PermissionState.Status;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.List;
 
 /** 以本应用 UID 查询系统。只有本次无法核验的项目才使用对应的手动记录。 */
 public final class PermissionChecker {
@@ -89,19 +92,12 @@ public final class PermissionChecker {
     /** 安装包查询完成后在主线程采集其余实时状态，尤其是无障碍服务的实际连接。 */
     static PermissionState check(Context c, Status apps) {
         EnumMap<Item, Status> result = new EnumMap<>(Item.class);
-        DeviceCompat device = DeviceCompat.current();
         SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
         for (Item item : Item.values()) {
             Status status = item == Item.APPS ? apps : checkItem(c, item);
             // 先看实测结果。拒绝、待连接和不可用均不能由历史确认覆盖，安全锁不属于可授权项。
-            if (item != Item.LOCK && (status == Status.UNKNOWN || status == Status.UNCONFIRMED)) {
-                String key = device.confirmationKey();
-                if (item == Item.PREVIEW) {
-                    key = previewKey(Config.targetPackage(c), Config.targetActivity(c));
-                } else if (item != Item.BACKGROUND) {
-                    key += ":" + item.name();
-                }
-                if (prefs.getBoolean(key, false)) {
+            if (item != Item.LOCK && PermissionState.unverified(status)) {
+                if (prefs.getBoolean(confirmationKey(c, item), false)) {
                     status = Status.CONFIRMED;
                 }
             }
@@ -126,18 +122,12 @@ public final class PermissionChecker {
                     if (nm == null) {
                         return Status.UNKNOWN;
                     }
-                    if (!nm.areNotificationsEnabled() || (Build.VERSION.SDK_INT >= 33
-                            && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) {
+                    if (!nm.areNotificationsEnabled() || needsNotificationPermission(c)) {
                         return Status.OFF;
                     }
                     // 首次执行前渠道可能尚未创建，已创建且被禁用时不能只看应用通知总开关。
-                    if (Build.VERSION.SDK_INT >= 26) {
-                        NotificationChannel execution = nm.getNotificationChannel(WakeupService.CHANNEL_ID);
-                        NotificationChannel alerts = nm.getNotificationChannel(TaskAlerts.CHANNEL_ID);
-                        if ((execution != null && execution.getImportance() == NotificationManager.IMPORTANCE_NONE)
-                                || (alerts != null && alerts.getImportance() == NotificationManager.IMPORTANCE_NONE)) {
-                            return Status.OFF;
-                        }
+                    if (!blockedChannels(nm).isEmpty()) {
+                        return Status.OFF;
                     }
                     return Status.ON;
                 case OVERLAY:
@@ -209,6 +199,35 @@ public final class PermissionChecker {
         }
     }
 
+    static boolean needsNotificationPermission(Context c) {
+        return Build.VERSION.SDK_INT >= 33
+                && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** 实测与打开通知页前各自读取当前渠道；没有创建的渠道不算关闭。 */
+    static List<String> blockedChannels(NotificationManager manager) {
+        if (Build.VERSION.SDK_INT < 26) {
+            return Collections.emptyList();
+        }
+        List<String> blocked = new ArrayList<>(2);
+        for (String id : new String[]{WakeupService.CHANNEL_ID, TaskAlerts.CHANNEL_ID}) {
+            NotificationChannel channel = manager.getNotificationChannel(id);
+            if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                blocked.add(id);
+            }
+        }
+        return blocked;
+    }
+
+    /** 读写使用同一个按项确认键。后台沿用原键，目标跳转按包名和入口隔离。 */
+    static String confirmationKey(Context c, Item item) {
+        if (item == Item.PREVIEW) {
+            return previewKey(Config.targetPackage(c), Config.targetActivity(c));
+        }
+        String key = DeviceCompat.current().confirmationKey();
+        return item == Item.BACKGROUND ? key : key + ":" + item.name();
+    }
+
     static String previewKey(String pkg, String target) {
         return "confirmed_preview:" + pkg + "/" + target;
     }
@@ -217,7 +236,7 @@ public final class PermissionChecker {
         if (mode == AppOpsManager.MODE_ALLOWED) {
             return Status.ON;
         }
-        if (mode == AppOpsManager.MODE_IGNORED || mode == AppOpsManager.MODE_ERRORED || mode == AppOpsManager.MODE_FOREGROUND) {
+        if (MiuiCompat.isBackgroundBlocked(mode)) {
             return Status.OFF;
         }
         return Status.UNCONFIRMED;

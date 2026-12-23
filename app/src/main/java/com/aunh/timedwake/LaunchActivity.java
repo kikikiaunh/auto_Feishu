@@ -96,8 +96,7 @@ public class LaunchActivity extends Activity {
             finish();
             return;
         }
-        // 实测：startActivity 后立刻 finish() 会把目标页的启动事务一起丢掉，
-        // 这里延迟收尾，保证目标应用真正上屏后再退出。
+        // 给目标页启动事务留出时间再关闭中介页。延迟结束不代表目标窗口已经出现。
         h.postDelayed(this::finish, 1500);
     }
 }

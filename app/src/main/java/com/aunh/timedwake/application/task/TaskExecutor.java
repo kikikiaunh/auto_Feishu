@@ -193,7 +193,7 @@ public final class TaskExecutor {
             return;
         }
         result = plan.afterStep(owner, result);
-        if (result.status != TaskContext.Status.SUCCESS && result.status != TaskContext.Status.SKIPPED) {
+        if (result.status != TaskContext.Status.SUCCESS) {
             finish(result);
             return;
         }

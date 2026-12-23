@@ -6,6 +6,7 @@ import com.aunh.timedwake.application.schedule.DailySchedule;
 import com.aunh.timedwake.application.schedule.ScheduleManager;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.task.TaskRepository;
+import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.alarm.AlarmScheduler;
 import com.aunh.timedwake.platform.notification.TaskAlerts;
 
@@ -44,6 +45,17 @@ public final class TaskManager {
             AlarmScheduler.cancelDaily(context, item.optLong("id"));
         }
         return null;
+    }
+
+    /** 保存前在主线程核对本轮。前台实例以实际交接为界，等待和恢复沿用原任务的出队时限。 */
+    public boolean hasActiveRun(JSONObject existing) {
+        long id = existing.optLong("id");
+        TaskContext active = TaskExecutor.runningTask();
+        if (active != null && active.taskId == id) {
+            return true;
+        }
+        TaskRun run = TaskRun.read(context, id);
+        return run != null && run.matches() && new TaskRequest(context, existing, run).canStart(System.currentTimeMillis());
     }
 
     /** 返回 null 表示未保存，需要保留编辑内容。排程失败时任务已保存，返回具体提示。 */

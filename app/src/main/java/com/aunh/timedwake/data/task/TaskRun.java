@@ -57,14 +57,15 @@ public final class TaskRun {
             TaskRun run = new TaskRun(c, id, data);
             // 消费失败不能清空上一轮记录，也不能留下尚未保存的消费标记或队列顺序。
             SharedPreferences.Editor rollback = prefs.edit().putString("run:" + id, prefs.getString("run:" + id, null))
-                    .putLong("planned:" + id, at).putLong("run_order", order - 1);
-            if (prefs.contains("consumed:" + id)) {
-                rollback.putLong("consumed:" + id, TaskRepository.consumedAt(c, id));
-            } else {
-                rollback.remove("consumed:" + id);
-            }
-            if (prefs.edit().remove("planned:" + id).putLong("consumed:" + id, at).putLong("run_order", order)
-                    .putString("run:" + id, run.savedRecord).commit()) {
+                    .putLong("run_order", order - 1);
+            TaskRepository.backupConsumed(prefs, id, rollback);
+            // 使用登记时的日期，不能按实际唤醒时刻或新的时区推算；旧闹钟才按原时间戳兼容。
+            int day = prefs.getInt("plannedDay:" + id, 0);
+            SharedPreferences.Editor edit = prefs.edit().putLong("consumed:" + id, at)
+                    .putInt("consumedDay:" + id, day != 0 ? day : TaskRepository.dayKey(at))
+                    .putLong("run_order", order).putString("run:" + id, run.savedRecord);
+            TaskRepository.clearPlan(prefs, id, edit, rollback);
+            if (edit.commit()) {
                 return run;
             }
             rollback.apply();

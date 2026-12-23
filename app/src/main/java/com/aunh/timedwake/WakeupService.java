@@ -24,9 +24,9 @@ import com.aunh.timedwake.platform.power.WakeLockController;
 
 /**
  * 唤醒执行的前台服务：
- * 1) 先拿带 ACQUIRE_CAUSES_WAKEUP 的 wakelock，把屏幕点亮（不依赖 Activity 能否前台）；
- * 2) 再拉起 LaunchActivity，由它 setTurnScreenOn/setShowWhenLocked + requestDismissKeyguard 完成上屏；
- * 3) 失败重试一次，并从系统侧记录状态，方便 logcat 判定卡在哪一环。
+ * 1) 接管队首任务后先发布前台通知，待启动阶段附带全屏入口；
+ * 2) 获取覆盖本轮剩余时间的唤醒锁，交由执行器安排启动和到期交接；
+ * 3) 仍在等待中介页且尚未超时时尝试直启及一次重试，恢复停留时只计时。
  * 运行状态及执行顺序由 TaskExecutor 维护，服务只持有对应的通知和唤醒锁。
  */
 public class WakeupService extends Service {

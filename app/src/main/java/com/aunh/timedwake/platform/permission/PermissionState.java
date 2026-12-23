@@ -87,8 +87,26 @@ public final class PermissionState {
         denied = blocked;
     }
 
+    static boolean unverified(Status status) {
+        return status == Status.UNKNOWN || status == Status.UNCONFIRMED;
+    }
+
+    /** 首次才引导未知项；复查补齐只处理明确关闭或未读到应用的项目。 */
+    boolean needsGuide(Item item, boolean firstGuide) {
+        Status status = items.get(item);
+        if (item == Item.LOCK) {
+            return false;
+        }
+        return status == Status.OFF || (item == Item.APPS && status == Status.UNAVAILABLE)
+                || (firstGuide && unverified(status));
+    }
+
+    public int pendingCount() {
+        return required - verified - confirmedItems.size();
+    }
+
     /** 手动核对项单独计数，不能把它们显示为系统已授权。 */
     public boolean complete() {
-        return required > 0 && verified + confirmedItems.size() == required;
+        return required > 0 && pendingCount() == 0;
     }
 }

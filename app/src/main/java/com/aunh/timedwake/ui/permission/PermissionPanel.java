@@ -103,7 +103,7 @@ public final class PermissionPanel {
             hint.setText("已手动确认：" + TextUtils.join("、", state.confirmedItems) + "\n点击对应权限行可核对或撤销确认。");
         }
         if (!state.complete()) {
-            summary.setText("待处理 " + (state.required - state.verified - state.confirmedItems.size()) + " 项");
+            summary.setText("待处理 " + state.pendingCount() + " 项");
             summary.setTextColor(state.denied ? activity.getColor(R.color.run) : 0xFFB45309);
         } else if (state.items.get(Item.LOCK) == Status.SECURE) {
             summary.setText("有安全锁");
