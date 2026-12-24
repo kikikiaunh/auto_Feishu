@@ -4,9 +4,11 @@ import android.app.Activity;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.task.TaskRun;
+import com.aunh.timedwake.feature.feishu.account.FeishuAccountManager;
 import com.aunh.timedwake.platform.accessibility.WindowAccess;
 import com.aunh.timedwake.platform.notification.TaskAlerts;
 
@@ -27,6 +29,11 @@ public final class TaskExecutor {
     private TaskStep step;
     private boolean launchPageSeen;
     private boolean suspended;
+    // 仅保存本轮弹窗实例和时间，不跨事件保存节点。单步与 Handler 使用相同的 uptime 时钟。
+    private int usbWindowId = -1;
+    private boolean feishuAnrObserved;
+    private long usbBlockedAt;
+    private long stepDeadlineAt;
 
     private TaskExecutor(Context app, TaskRequest request) {
         this.app = app.getApplicationContext();
@@ -92,7 +99,10 @@ public final class TaskExecutor {
         if (context.status() == TaskContext.Status.RUNNING) {
             startPlan(null);
         } else if (context.status() == TaskContext.Status.PENDING) {
-            work.postDelayed(deadline, 20000);
+            stepDeadlineAt = SystemClock.uptimeMillis() + 20000;
+            work.postAtTime(deadline, stepDeadlineAt);
+            // 任务启动前弹窗可能已经存在，此时不会再收到它首次显示的通知。
+            onWindowChanged(null);
         }
     }
 
@@ -146,6 +156,17 @@ public final class TaskExecutor {
         }
         if (suspended) {
             finish(TaskResult.failed("DISCONNECTED"));
+        } else if (usbWindowId >= 0) {
+            // 已点击的窗口可能早已消失。只有当前仍然看到同一个 USB 选择框，才能报告持续遮挡。
+            String reason = "FEISHU_WINDOW_UNAVAILABLE";
+            if (windows != null) {
+                reason = windows.usbWaitReason(usbWindowId, request.targetPackage);
+            }
+            if (feishuAnrObserved && "FEISHU_WINDOW_UNAVAILABLE".equals(reason)) {
+                reason = "FEISHU_ANR";
+            }
+            LogBuffer.i("STAGE=USB_WAIT_TIMEOUT window=" + usbWindowId + " reason=" + reason + " phase=" + request.run.phase());
+            finish(TaskResult.failed(reason));
         } else if (context.remainingMs() == 0) {
             // 整轮上限优先于单步超时，不能在到期时转入下一账号或完成后停留。
             finish(TaskResult.TIMEOUT);
@@ -174,10 +195,23 @@ public final class TaskExecutor {
             return;
         }
         TaskStep owner = step;
-        work.postDelayed(deadline, 20000);
+        stepDeadlineAt = SystemClock.uptimeMillis() + 20000;
+        // 定时步骤可能在遮挡期间完成。新步骤不能重置同一段遮挡的截止时刻。
+        work.postAtTime(deadline, usbWindowId < 0 ? stepDeadlineAt : usbBlockedAt + 20000);
         // 每个回调都绑定本轮和当前步骤，后台线程、迟到手势以及重复通知都不能越过所属步骤。
         try {
-            owner.start(context, result -> work.post(() -> complete(owner, result)));
+            owner.start(context, result -> {
+                // 窗口读取可能跨过单步截止点。主线程交出结果后，不能让已排队的旧超时抢在结果前结算。
+                // 失效步骤不得撤销新步骤的计时；USB 遮挡上限和独立的整轮到期回调仍然有效。
+                if (Looper.myLooper() == work.getLooper() && current == this && step == owner && usbWindowId < 0) {
+                    work.removeCallbacks(deadline);
+                }
+                work.post(() -> complete(owner, result));
+            });
+            // 覆盖中介页交接、重连重建和窗口先于步骤出现的情况。
+            if (FeishuAccountManager.PACKAGE.equals(request.targetPackage)) {
+                onWindowChanged(null);
+            }
         } catch (RuntimeException e) {
             LogBuffer.e("STAGE=STEP_START_FAIL step=" + owner.name(), e);
             finish(TaskResult.failed("STEP_START_FAILED"));
@@ -236,6 +270,58 @@ public final class TaskExecutor {
             current.startPlan(null);
             return;
         }
+        TaskExecutor active = current;
+        if (active != null && windows != null && !active.suspended && FeishuAccountManager.PACKAGE.equals(active.request.targetPackage)
+                && (active.context.status() == TaskContext.Status.PENDING || active.context.status() == TaskContext.Status.RUNNING)
+                && (packageName == null || "com.android.systemui".contentEquals(packageName) || active.usbWindowId >= 0)) {
+            if (active.context.remainingMs() == 0 || !active.request.run.matches()) {
+                return;
+            }
+            try {
+                int id = windows.dismissUsbDialog(active.usbWindowId, active.request.targetPackage);
+                if (id >= 0) {
+                    if (id != active.usbWindowId) {
+                        active.feishuAnrObserved = false;
+                    }
+                    if (active.usbWindowId < 0) {
+                        // 仅首次命中暂停原步骤。重复事件、同一段遮挡内更换弹窗均不续期。
+                        active.usbBlockedAt = SystemClock.uptimeMillis();
+                        active.work.removeCallbacks(active.deadline);
+                        active.work.postAtTime(active.deadline, active.usbBlockedAt + 20000);
+                    }
+                    active.usbWindowId = id;
+                }
+                if (active.usbWindowId >= 0) {
+                    // 弹窗消失和目标获焦可能分属两次事件，中间的空窗口不能解除阻塞。
+                    boolean blocked = id >= 0;
+                    if (active.plan != null) {
+                        active.plan.setUsbBlocked(blocked);
+                    }
+                    if (blocked) {
+                        // 系统可能在我们的等待期限之前关闭无响应窗口。仅记住本次遮挡期间明确出现的证据。
+                        if (!active.feishuAnrObserved && (packageName == null || "android".contentEquals(packageName))) {
+                            active.feishuAnrObserved = "FEISHU_ANR".equals(windows.usbWaitReason(id, active.request.targetPackage));
+                        }
+                        return;
+                    }
+                    long now = SystemClock.uptimeMillis();
+                    long remaining = Math.min(20000L, Math.max(0L, active.stepDeadlineAt - active.usbBlockedAt));
+                    active.stepDeadlineAt = now + remaining;
+                    active.work.removeCallbacks(active.deadline);
+                    active.work.postAtTime(active.deadline, active.stepDeadlineAt);
+                    LogBuffer.i("STAGE=USB_DIALOG_CLEARED blockedMs=" + (now - active.usbBlockedAt) + " remainingMs=" + remaining);
+                    active.usbWindowId = -1;
+                    active.feishuAnrObserved = false;
+                    packageName = active.request.targetPackage;
+                } else if (packageName == null) {
+                    packageName = active.request.targetPackage;
+                }
+            } catch (RuntimeException e) {
+                LogBuffer.e("STAGE=USB_WINDOW_CHECK_FAILED", e);
+                active.finish(TaskResult.failed("WINDOW_OPERATION_FAILED"));
+                return;
+            }
+        }
         if (current != null && current.step != null) {
             current.step.onWindowChanged(packageName);
         }
@@ -262,7 +348,14 @@ public final class TaskExecutor {
             } else if (status == TaskContext.Status.CANCELLED) {
                 terminal = TaskRun.Phase.CANCELLED;
             } else {
-                reason = request.run.failure(reason);
+                // 保留存储错误的优先级。USB 超时时也要告知用户哪项操作已经发出、不能重复执行。
+                String failure = request.run.failure(reason);
+                boolean windowFailure = "USB_BLOCKED".equals(reason) || "FEISHU_WINDOW_UNAVAILABLE".equals(reason) || "FEISHU_ANR".equals(reason);
+                if (windowFailure && ("PUNCH_SENT".equals(failure) || "SWITCH_SENT".equals(failure))) {
+                    reason = reason + "_" + failure;
+                } else {
+                    reason = failure;
+                }
             }
             // 只有业务成功或全员处理完且原始身份已核实的部分失败，才开始独立停留。
             if (status == TaskContext.Status.SUCCESS
@@ -306,6 +399,10 @@ public final class TaskExecutor {
     }
 
     private void clearSteps() {
+        // 暂时解绑时保留本轮已经处理的窗口，重连不能再次点击仍显示的同一遮罩。
+        if (!suspended) {
+            usbWindowId = -1;
+        }
         if (step != null) {
             step.cancel();
             step = null;

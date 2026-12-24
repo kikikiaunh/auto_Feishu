@@ -2,7 +2,6 @@ package com.aunh.timedwake.feature.feishu.account;
 
 import android.graphics.Rect;
 import android.os.Handler;
-import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.aunh.timedwake.common.log.LogBuffer;
@@ -18,7 +17,7 @@ public final class FeishuAccountManager {
     public static final String PACKAGE = "com.ss.android.lark";
 
     private enum Phase {
-        READY, CLOSE_BEFORE_FIRST, OPEN_LIST, SELECT, WAIT_BEFORE_RESTORE, TAPPING_ACCOUNT, WAIT_AFTER_TAP, VERIFY, READ_BACK, CLOSE_AFTER_VERIFY
+        READY, CLOSE_BEFORE_FIRST, OPEN_LIST, SELECT, WAIT_BEFORE_RESTORE, TAPPING_ACCOUNT, WAIT_AFTER_TAP, VERIFY, OPEN_FOR_RECHECK, READ_BACK, CLOSE_AFTER_VERIFY
     }
 
     private final WindowAccess windows;
@@ -30,6 +29,8 @@ public final class FeishuAccountManager {
     private boolean failed;
     private boolean cancelled;
     private boolean restoreReady;
+    private boolean gestureObscured;
+    private boolean verifyingOriginal;
 
     public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, boolean legacy, TaskRun run, List<Config.FeishuIdentity> remaining) {
         this.run = run;
@@ -47,8 +48,31 @@ public final class FeishuAccountManager {
         return account != null && account.nextCandidate;
     }
 
+    /** 换号和回切都先预登记，只有实际手势完成后才交给计划等待。 */
+    public boolean waitingAfterAccountTap() {
+        return phase == Phase.WAIT_AFTER_TAP && (run.phase() == TaskRun.Phase.SWITCH_SENT || run.phase() == TaskRun.Phase.RESTORE_SENT);
+    }
+
     public String problem() {
         return account == null ? null : account.problem;
+    }
+
+    /** USB 窗口可能打断侧栏动画或分页。只作废屏幕读取结果，保留本轮已提交的动作和身份依据。 */
+    public void onUsbDialog() {
+        if (account != null) {
+            account.resetRows();
+        }
+        // 遮挡期间收起侧栏的手势可能已完成也可能被取消，恢复后以新窗口为准，不再等待旧动画。
+        if (phase == Phase.CLOSE_BEFORE_FIRST) {
+            failed = false;
+            phase = Phase.READY;
+        } else if (phase == Phase.SELECT) {
+            phase = Phase.OPEN_LIST;
+        } else if (phase == Phase.READ_BACK || phase == Phase.CLOSE_AFTER_VERIFY) {
+            failed = false;
+            phase = Phase.VERIFY;
+        }
+        gestureObscured = phase == Phase.TAPPING_ACCOUNT;
     }
 
     /** 进入工作台前需要收好侧栏，仅切换账号则可直接使用已展开的列表。 */
@@ -57,6 +81,10 @@ public final class FeishuAccountManager {
     }
 
     public AppNavigator.Result advance(AccessibilityNodeInfo root, boolean closeDrawer) {
+        // 换号或回切手势完成后原步骤已交接，计划在五秒等待结束后才启动只读核验。
+        if (waitingAfterAccountTap()) {
+            phase = Phase.VERIFY;
+        }
         if (phase == Phase.READY || phase == Phase.CLOSE_BEFORE_FIRST) {
             // 恢复时若曾经发送手势，只能打开侧栏核对，不能再次选择身份。
             boolean verifyOnly = run.phase() == TaskRun.Phase.SWITCH_SENT || run.phase() == TaskRun.Phase.RESTORE_SENT || run.verifiedAccount();
@@ -65,7 +93,32 @@ public final class FeishuAccountManager {
         return inspect(root, closeDrawer, false);
     }
 
+    /** 初次匹配并确认侧栏关闭后，重开侧栏独立复核。此步骤没有选择候选和派发切换手势的权限。 */
+    public AppNavigator.Result verifyOriginalAccount(AccessibilityNodeInfo root) {
+        if (!verifyingOriginal) {
+            if (phase != Phase.CLOSE_AFTER_VERIFY || !run.restoring() || account.nextCandidate) {
+                account.problem = "ORIGINAL_VERIFY";
+                return AppNavigator.Result.REJECTED;
+            }
+            verifyingOriginal = true;
+            account.resetRows();
+            phase = Phase.OPEN_FOR_RECHECK;
+            LogBuffer.i("STAGE=FEISHU_ORIGINAL_RECHECK id=" + run.id);
+        }
+        return inspect(root, true, false);
+    }
+
     private AppNavigator.Result inspect(AccessibilityNodeInfo root, boolean closeDrawer, boolean pageReady) {
+        if (failed && gestureObscured) {
+            // 手势取消和焦点变化通知的顺序不固定。切换动作已预登记，只能读回，不再触摸账号行。
+            failed = false;
+            gestureObscured = false;
+            phase = Phase.VERIFY;
+            if (run.phase() == TaskRun.Phase.SWITCH_SENT || run.phase() == TaskRun.Phase.RESTORE_SENT) {
+                // USB 打断的手势结果未知。结束定位步骤，让独立读回判断实际身份，不当作手势成功。
+                return AppNavigator.Result.COMPLETE;
+            }
+        }
         if (failed || cancelled) {
             return AppNavigator.Result.REJECTED;
         }
@@ -92,7 +145,7 @@ public final class FeishuAccountManager {
             if (phase == Phase.READY || phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY) {
                 return AppNavigator.Result.COMPLETE;
             }
-            if (phase == Phase.OPEN_LIST || phase == Phase.VERIFY) {
+            if (phase == Phase.OPEN_LIST || phase == Phase.VERIFY || phase == Phase.OPEN_FOR_RECHECK) {
                 // 切换后飞书会关闭侧栏，需再次展开读取实际的当前身份。
                 AccessibilityNodeInfo avatar = avatars.get(0);
                 if (!avatar.isEnabled() || !avatar.isClickable()) {
@@ -104,11 +157,15 @@ public final class FeishuAccountManager {
                     LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AVATAR_CLICK_REJECTED");
                     return AppNavigator.Result.REJECTED;
                 }
+                if (run.restoring()) {
+                    LogBuffer.i("STAGE=FEISHU_RESTORE_DRAWER_REQUESTED phase=" + phase + " recheck=" + verifyingOriginal);
+                }
             }
             return AppNavigator.Result.WAITING;
         }
 
-        if (phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY) {
+        // 收起动画残留的列表不能作为复核证据，必须先通过头像重新打开侧栏。
+        if (phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY || phase == Phase.OPEN_FOR_RECHECK) {
             return AppNavigator.Result.WAITING;
         }
         AccessibilityNodeInfo list = lists.get(0);
@@ -127,7 +184,7 @@ public final class FeishuAccountManager {
         if (phase != Phase.READY) {
             boolean selecting = phase == Phase.OPEN_LIST || phase == Phase.SELECT;
             Rect tapBounds = new Rect();
-            AppNavigator.Result result = account.inspect(list, panel, listBounds, selecting, tapBounds);
+            AppNavigator.Result result = account.inspect(list, panel, listBounds, selecting, verifyingOriginal, tapBounds);
             // 只有未命中任何待办身份时才继续试切。已核实的目标交给执行计划处理。
             if (result != AppNavigator.Result.COMPLETE || account.nextCandidate) {
                 return result;
@@ -137,6 +194,7 @@ public final class FeishuAccountManager {
                 // 已在原账号时不增加等待。确需回切才等待五秒，随后按最新列表重新选行，不复用旧坐标。
                 if (run.phase() == TaskRun.Phase.RESTORING && !restoreReady) {
                     phase = Phase.WAIT_BEFORE_RESTORE;
+                    LogBuffer.i("STAGE=FEISHU_RESTORE_PREPARED id=" + run.id);
                     handler.postDelayed(() -> {
                         if (cancelled || phase != Phase.WAIT_BEFORE_RESTORE) {
                             return;
@@ -146,6 +204,12 @@ public final class FeishuAccountManager {
                         phase = Phase.OPEN_LIST;
                         signal.run();
                     }, 5000L);
+                    return AppNavigator.Result.WAITING;
+                }
+                // 跨页读表可能耗时。窗口已被覆盖时不预登记动作，等新的飞书窗口事件重新定位。
+                AccessibilityNodeInfo active = windows.root(PACKAGE);
+                if (active == null || active.getWindowId() != root.getWindowId()) {
+                    account.resetRows();
                     return AppNavigator.Result.WAITING;
                 }
                 if (!account.saveSelection()) {
@@ -177,11 +241,16 @@ public final class FeishuAccountManager {
             return AppNavigator.Result.WAITING;
         }
         phase = phase == Phase.READY ? Phase.CLOSE_BEFORE_FIRST : Phase.CLOSE_AFTER_VERIFY;
+        if (run.restoring() && phase == Phase.CLOSE_AFTER_VERIFY) {
+            // 区分身份已经匹配但侧栏尚未收起，与尚未成功读取身份两种情况。
+            LogBuffer.i("STAGE=FEISHU_RESTORE_MATCHED recheck=" + verifyingOriginal);
+        }
         dispatchTap(x, y);
         return AppNavigator.Result.WAITING;
     }
 
     private void dispatchTap(int x, int y) {
+        gestureObscured = false;
         Phase sent = phase;
         windows.tap(x, y, handler, () -> {
             // 关闭侧栏的窗口通知可以早于手势回调。只接受当前任务、当前阶段的回调。
@@ -192,15 +261,14 @@ public final class FeishuAccountManager {
                 signal.run();
                 return;
             }
-            long tapCompletedMs = SystemClock.uptimeMillis();
             phase = Phase.WAIT_AFTER_TAP;
-            handler.postAtTime(() -> {
-                if (cancelled || phase != Phase.WAIT_AFTER_TAP) {
-                    return;
-                }
-                phase = Phase.VERIFY;
-                signal.run();
-            }, tapCompletedMs + 5000L);
+            if (run.phase() == TaskRun.Phase.RESTORE_SENT) {
+                LogBuffer.i("STAGE=FEISHU_RESTORE_TAP_COMPLETED id=" + run.id);
+            } else {
+                LogBuffer.i("STAGE=FEISHU_SWITCH_TAP_COMPLETED id=" + run.id);
+            }
+            // 切换中飞书可能暂时没有活动窗口。直接交给计划计时，不在选行步骤内等待和读回。
+            signal.run();
         }, () -> {
             if (!cancelled && phase == sent) {
                 failed = true;

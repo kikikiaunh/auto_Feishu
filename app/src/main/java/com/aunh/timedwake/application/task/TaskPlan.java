@@ -44,6 +44,7 @@ final class TaskPlan {
     private final TaskRun run;
     private String problem;
     private boolean seenWindow;
+    private boolean usbBlocked;
 
     TaskPlan(Context app, Activity activity, TaskRequest request, TaskContext context, WindowAccess windows, Handler handler) {
         this.app = app;
@@ -112,6 +113,14 @@ final class TaskPlan {
         if (listening == null) {
             return "TIMEOUT";
         }
+        if ("VERIFY_ORIGINAL".equals(listening.name())) {
+            return "ORIGINAL_VERIFY";
+        }
+        // 动作预登记后尚未完成首次读回和收起侧栏，不能据此断言账号未切换。
+        if ("RESTORE_READBACK".equals(listening.name())
+                || ("RESTORE_ACCOUNT".equals(listening.name()) && run.phase() == TaskRun.Phase.RESTORE_SENT)) {
+            return "RESTORE_UNCONFIRMED";
+        }
         return accounts != null ? "PAGE" : "TIMEOUT";
     }
 
@@ -173,9 +182,9 @@ final class TaskPlan {
                 return accounts.prepare(root, false, false);
             }));
             if (restoring) {
-                // 回切前的等待由账号模块在确认确需切换后启动。重连时已发出手势则先等待再只读核验。
+                // 重连时已登记回切，ACCOUNT_HOME 完成后由 afterStep 安排等待和只读核验，不再进入选行步骤。
                 if (run.phase() == TaskRun.Phase.RESTORE_SENT) {
-                    steps.add(new BeforeSwitch(handler));
+                    return steps.poll();
                 }
                 steps.add(new WindowStep("RESTORE_ACCOUNT", root -> accounts.advance(root, true)));
                 return steps.poll();
@@ -184,8 +193,9 @@ final class TaskPlan {
             if (!legacyCurrent) {
                 steps.add(new BeforeSwitch(handler));
             }
-            // 正式核实后需要进入假勤时必须收起侧栏。试切不匹配时由账号模块保持侧栏展开。
-            steps.add(new WindowStep("VERIFY_ACCOUNT", root -> accounts.advance(root, attendance != null)));
+            // 重连已有换号记录时，沿用上面的一次等待，随后只核对实际身份，不再选行。
+            String accountStep = run.phase() == TaskRun.Phase.SWITCH_SENT ? "SWITCH_READBACK" : "VERIFY_ACCOUNT";
+            steps.add(new WindowStep(accountStep, root -> accounts.advance(root, attendance != null)));
         }
         return steps.poll();
     }
@@ -198,16 +208,41 @@ final class TaskPlan {
         if (!run.matches()) {
             return TaskResult.CANCELLED;
         }
-        boolean verifying = "VERIFY_ACCOUNT".equals(owner.name());
+        boolean selectingAccount = "VERIFY_ACCOUNT".equals(owner.name());
+        boolean verifying = selectingAccount || "SWITCH_READBACK".equals(owner.name());
         boolean restoringAccount = "RESTORE_ACCOUNT".equals(owner.name());
+        boolean readingBack = "RESTORE_READBACK".equals(owner.name());
         boolean success = result.status == TaskContext.Status.SUCCESS;
         // 试到列表外或已处理的身份时不消耗目标，保留原始身份并给下一次尝试分配独立时限。
-        if (success && (verifying || restoringAccount) && accounts.needsCandidate()) {
+        if (success && (verifying || restoringAccount || readingBack) && accounts.needsCandidate()) {
             return TaskResult.SUCCESS;
         }
+        // 仅实际派发过的普通换号需要独立读回。当前身份已经匹配时直接走下方的考勤或结果处理。
+        if (success && selectingAccount && run.phase() == TaskRun.Phase.SWITCH_SENT) {
+            if (accounts.waitingAfterAccountTap()) {
+                steps.add(new BeforeSwitch(handler));
+            }
+            // 复用同一账号管理器。USB 打断并取消的手势只读回，试切不匹配时仍保留侧栏和候选预算。
+            steps.add(new WindowStep("SWITCH_READBACK", root -> accounts.advance(root, attendance != null)));
+            return result;
+        }
         if (run.restoring()) {
-            // 回切成功后只提交恢复进度，不追加考勤结果，也不清除已有账号的失败状态。
-            if (restoringAccount && success) {
+            // 成功回调与重连各等待一次。USB 打断并取消的手势沿用原有只读恢复，不把预登记当作手势完成。
+            boolean resuming = "ACCOUNT_HOME".equals(owner.name());
+            if (success && (restoringAccount || resuming) && run.phase() == TaskRun.Phase.RESTORE_SENT) {
+                if (resuming || accounts.waitingAfterAccountTap()) {
+                    steps.add(new BeforeSwitch(handler));
+                }
+                // 保留同一账号管理器和试切记录。首次核验从新步骤启动时独立计时，不随窗口刷新续期。
+                steps.add(new WindowStep("RESTORE_READBACK", root -> accounts.advance(root, true)));
+                return result;
+            }
+            // 同名候选未命中已在上方返回。仅初次匹配并收起侧栏后，才追加一次独立读回。
+            if ((restoringAccount || readingBack) && success) {
+                steps.add(new WindowStep("VERIFY_ORIGINAL", accounts::verifyOriginalAccount));
+            }
+            // 复核前仍沿用原来的回切阶段。已发送的回切在重连后只能读回，不能再次选择账号。
+            if ("VERIFY_ORIGINAL".equals(owner.name()) && success) {
                 if (!run.mark(TaskRun.Phase.RESTORED)) {
                     return TaskResult.failed("STORAGE");
                 }
@@ -284,8 +319,24 @@ final class TaskPlan {
 
     private void signal() {
         if (listening != null) {
+            // 手势完成时飞书窗口可能尚未就绪。立即交还当前步骤，待执行器核实归属后再启动五秒等待。
+            boolean selecting = "VERIFY_ACCOUNT".equals(listening.name()) || "RESTORE_ACCOUNT".equals(listening.name());
+            if (selecting && listening.callback != null && accounts.waitingAfterAccountTap()) {
+                TaskCallback done = listening.callback;
+                listening.callback = null;
+                done.complete(TaskResult.SUCCESS);
+                return;
+            }
             listening.signal();
         }
+    }
+
+    /** 阻止已经排入主线程的窗口回调越过遮挡。恢复后由执行器转发新的飞书窗口事件。 */
+    void setUsbBlocked(boolean blocked) {
+        if (blocked && !usbBlocked && accounts != null && listening != null && listening.callback != null) {
+            accounts.onUsbDialog();
+        }
+        usbBlocked = blocked;
     }
 
     /** 当前窗口步骤订阅事件，结束时解除订阅。连续通知只按最新窗口推进。 */
@@ -312,6 +363,11 @@ final class TaskPlan {
             expiresAt = context.executionDeadlineElapsedMs;
             problem = null;
             listening = this;
+            if ("RESTORE_READBACK".equals(name)) {
+                LogBuffer.i("STAGE=FEISHU_RESTORE_READBACK_READY id=" + run.id);
+            } else if ("SWITCH_READBACK".equals(name)) {
+                LogBuffer.i("STAGE=FEISHU_SWITCH_READBACK_READY id=" + run.id);
+            }
             signal();
         }
 
@@ -328,7 +384,7 @@ final class TaskPlan {
         }
 
         private void advance() {
-            if (listening != this || callback == null || SystemClock.elapsedRealtime() >= expiresAt) {
+            if (usbBlocked || listening != this || callback == null || SystemClock.elapsedRealtime() >= expiresAt) {
                 return;
             }
             AppNavigator.Result result;
@@ -362,8 +418,12 @@ final class TaskPlan {
                     }
                 }
                 result = action.apply(root);
-                if ("VERIFY_ACCOUNT".equals(name) || "RESTORE_ACCOUNT".equals(name)) {
+                if ("VERIFY_ACCOUNT".equals(name) || "SWITCH_READBACK".equals(name)
+                        || "RESTORE_ACCOUNT".equals(name) || "RESTORE_READBACK".equals(name) || "VERIFY_ORIGINAL".equals(name)) {
                     problem = accounts.problem();
+                    if ("VERIFY_ORIGINAL".equals(name) && result == AppNavigator.Result.REJECTED && problem == null) {
+                        problem = "ORIGINAL_VERIFY";
+                    }
                 }
             } catch (RuntimeException e) {
                 LogBuffer.e("STAGE=WINDOW_STEP_FAIL step=" + name, e);

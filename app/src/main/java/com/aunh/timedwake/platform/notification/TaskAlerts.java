@@ -47,6 +47,17 @@ public final class TaskAlerts {
             case "IDENTITY": message = "无法唯一确认飞书身份，已停止本轮。请核对侧栏名称、个人显示名及当前身份。"; break;
             case "PROBE_EXHAUSTED": message = "未能在可用账号中核实目标身份，已停止试切。请核对个人显示名和当前账号。"; break;
             case "ACCOUNT_LIST": message = "未能完整读取飞书账号列表，已停止本轮。请检查侧栏和当前账号。"; break;
+            case "ORIGINAL_VERIFY": message = "原账号独立复核未通过，请核对飞书侧栏的选中身份和个人显示名。"; break;
+            case "RESTORE_UNCONFIRMED": message = "回切后的首次页面核验超时，请在飞书侧栏核对选中身份。"; break;
+            case "USB_BLOCKED": message = "USB 用途弹窗仍在前台，请检查弹窗和飞书当前账号。"; break;
+            case "USB_BLOCKED_SWITCH_SENT": message = "USB 用途弹窗阻挡了账号切换结果的核验。请核对当前身份，本轮不会重复切换。"; break;
+            case "USB_BLOCKED_PUNCH_SENT": message = "USB 用途弹窗阻挡了打卡结果的核验。请检查打卡记录，本轮不会重复提交。"; break;
+            case "FEISHU_WINDOW_UNAVAILABLE": message = "未能确认飞书窗口恢复，请检查飞书是否可以正常使用。"; break;
+            case "FEISHU_WINDOW_UNAVAILABLE_SWITCH_SENT": message = "未能确认飞书窗口恢复，切换结果未确认。请核对当前身份，本轮不会重复切换。"; break;
+            case "FEISHU_WINDOW_UNAVAILABLE_PUNCH_SENT": message = "未能确认飞书窗口恢复，打卡结果未确认。请检查打卡记录，本轮不会重复提交。"; break;
+            case "FEISHU_ANR": message = "系统报告飞书无响应，本轮已停止。请检查飞书。"; break;
+            case "FEISHU_ANR_SWITCH_SENT": message = "系统报告飞书无响应，切换结果未确认。请核对当前身份，本轮不会重复切换。"; break;
+            case "FEISHU_ANR_PUNCH_SENT": message = "系统报告飞书无响应，打卡结果未确认。请检查打卡记录，本轮不会重复提交。"; break;
             case "ORIGINAL_IDENTITY": message = "无法确认任务开始时的飞书账号，已停止本轮。请核对侧栏和个人显示名。"; break;
             case "ACCOUNT_RECOVERY": message = "无法核实中断前的飞书身份，已停止本轮。请核对当前身份及打卡记录。"; break;
             case "RESTORING": message = "未能恢复任务开始前的飞书账号，请手动核对当前身份。"; break;
@@ -67,9 +78,9 @@ public final class TaskAlerts {
         String details = " id=" + id + " reason=" + reason + " accountNumber=" + accountNumber;
         if (restorePhase != null) {
             details += " restorePhase=" + restorePhase;
-            if ("RESTORE_SENT".equals(restorePhase)) {
+            if ("RESTORE_SENT".equals(restorePhase) && !"ORIGINAL_VERIFY".equals(reason)) {
                 message = "切回原账号的结果未确认，本轮不会重复切换。" + message;
-            } else if (!"RESTORING".equals(reason)) {
+            } else if (!"RESTORING".equals(reason) && !"ORIGINAL_VERIFY".equals(reason)) {
                 message = "未能恢复原账号，请核对当前身份。" + message;
             }
         }

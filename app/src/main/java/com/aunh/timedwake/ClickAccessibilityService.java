@@ -75,6 +75,11 @@ public class ClickAccessibilityService extends AccessibilityService {
             return;
         }
         int type = event.getEventType();
+        // 窗口集合变化可能没有包名，也可能来自刚消失的弹窗。由执行器重新检查实际焦点。
+        if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            TaskExecutor.onWindowChanged(null);
+            return;
+        }
         if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 && type != AccessibilityEvent.TYPE_VIEW_SCROLLED
                 && type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
