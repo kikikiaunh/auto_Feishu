@@ -2,6 +2,7 @@ package com.aunh.timedwake.feature.feishu.account;
 
 import android.graphics.Rect;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.aunh.timedwake.common.log.LogBuffer;
@@ -126,9 +127,17 @@ public final class FeishuAccountManager {
             return AppNavigator.Result.WAITING;
         }
         String prefix = PACKAGE + ":id/";
+        // 三次控件查询连续进行，分别取边界时间，避免在查询之间输出日志。
+        long listStartedMs = SystemClock.uptimeMillis();
         List<AccessibilityNodeInfo> lists = root.findAccessibilityNodeInfosByViewId(prefix + "tenant_list");
+        long panelStartedMs = SystemClock.uptimeMillis();
         List<AccessibilityNodeInfo> panels = root.findAccessibilityNodeInfosByViewId(prefix + "drawer_fragment_container");
+        long avatarStartedMs = SystemClock.uptimeMillis();
         List<AccessibilityNodeInfo> avatars = root.findAccessibilityNodeInfosByViewId(prefix + "avatar_click_wrapper");
+        long controlsReadyMs = SystemClock.uptimeMillis();
+        LogBuffer.i("STAGE=FEISHU_DRAWER_TIMING phase=" + phase + " startMs=" + listStartedMs
+                + " listMs=" + (panelStartedMs - listStartedMs) + " panelMs=" + (avatarStartedMs - panelStartedMs)
+                + " avatarMs=" + (controlsReadyMs - avatarStartedMs));
         boolean listVisible = lists.size() == 1 && lists.get(0).isVisibleToUser();
         boolean panelVisible = panels.size() == 1 && panels.get(0).isVisibleToUser();
         if (lists.size() > 1 || panels.size() > 1 || listVisible != panelVisible) {
@@ -153,7 +162,12 @@ public final class FeishuAccountManager {
                 }
                 phase = phase == Phase.OPEN_LIST ? Phase.SELECT : Phase.READ_BACK;
                 account.resetRows();
-                if (!avatar.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                // 点击返回只表示动作请求的结果，后续侧栏展开和身份读回不计入本次耗时。
+                long clickStartedMs = SystemClock.uptimeMillis();
+                boolean accepted = avatar.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                long clickMs = SystemClock.uptimeMillis() - clickStartedMs;
+                LogBuffer.i("STAGE=FEISHU_AVATAR_CLICK_TIMING phase=" + phase + " startMs=" + clickStartedMs + " clickMs=" + clickMs + " accepted=" + accepted);
+                if (!accepted) {
                     LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AVATAR_CLICK_REJECTED");
                     return AppNavigator.Result.REJECTED;
                 }
@@ -184,7 +198,11 @@ public final class FeishuAccountManager {
         if (phase != Phase.READY) {
             boolean selecting = phase == Phase.OPEN_LIST || phase == Phase.SELECT;
             Rect tapBounds = new Rect();
+            // 列表已经可读时，单独统计本次扫描和身份匹配，不输出账号或资料。
+            long rowsStartedMs = SystemClock.uptimeMillis();
             AppNavigator.Result result = account.inspect(list, panel, listBounds, selecting, verifyingOriginal, tapBounds);
+            long rowsMs = SystemClock.uptimeMillis() - rowsStartedMs;
+            LogBuffer.i("STAGE=FEISHU_ROWS_TIMING phase=" + phase + " startMs=" + rowsStartedMs + " rowsMs=" + rowsMs);
             // 只有未命中任何待办身份时才继续试切。已核实的目标交给执行计划处理。
             if (result != AppNavigator.Result.COMPLETE || account.nextCandidate) {
                 return result;

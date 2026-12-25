@@ -38,6 +38,29 @@ public final class WindowAccess {
      * 操作被接受不代表弹窗已经消失，同一窗口只提交一次。空窗口及过渡窗口不能解除已有阻塞。
      */
     public int dismissUsbDialog(int handledWindowId, String targetPackage) {
+        // USB 用途框必须是活动且获焦的系统窗口。正常应用在前台时，避免为排除弹窗再向应用请求一次根节点。
+        // 已处理过弹窗时仍需读取实际包名和目标窗口焦点，不能仅凭应用窗口类型解除遮挡。
+        if (handledWindowId < 0) {
+            List<AccessibilityWindowInfo> windows = service.getWindows();
+            try {
+                int foregroundCount = 0;
+                boolean focusedApp = false;
+                for (AccessibilityWindowInfo window : windows) {
+                    if (window.isActive() || window.isFocused()) {
+                        foregroundCount++;
+                        focusedApp = window.isActive() && window.isFocused() && window.getType() == AccessibilityWindowInfo.TYPE_APPLICATION;
+                    }
+                }
+                // 窗口缺失、焦点转移或多个窗口状态不一致时，仍按原有控件和窗口信息确认。
+                if (foregroundCount == 1 && focusedApp) {
+                    return -1;
+                }
+            } finally {
+                for (AccessibilityWindowInfo window : windows) {
+                    window.recycle();
+                }
+            }
+        }
         AccessibilityNodeInfo root = service.getRootInActiveWindow();
         if (root == null || root.getPackageName() == null) {
             return handledWindowId;
