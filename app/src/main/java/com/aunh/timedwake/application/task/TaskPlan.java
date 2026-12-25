@@ -116,8 +116,8 @@ final class TaskPlan {
         if ("VERIFY_ORIGINAL".equals(listening.name())) {
             return "ORIGINAL_VERIFY";
         }
-        // 动作预登记后尚未完成首次读回和收起侧栏，不能据此断言账号未切换。
-        if ("RESTORE_READBACK".equals(listening.name())
+        // 首次读回或收起超时都不能据此断言账号未切换，日志中的步骤名可区分两者。
+        if ("RESTORE_READBACK".equals(listening.name()) || "RESTORE_CLOSE".equals(listening.name())
                 || ("RESTORE_ACCOUNT".equals(listening.name()) && run.phase() == TaskRun.Phase.RESTORE_SENT)) {
             return "RESTORE_UNCONFIRMED";
         }
@@ -232,8 +232,12 @@ final class TaskPlan {
                 steps.add(new WindowStep("RESTORE_READBACK", root -> accounts.advance(root, true)));
                 return result;
             }
-            // 同名候选未命中已在上方返回。仅初次匹配并收起侧栏后，才追加一次独立读回。
+            // 已在原身份和实际回切两条路径共用收起步骤。沿用单步上限，收起后立即推进，不等待满额。
             if ((restoringAccount || readingBack) && success) {
+                steps.add(new WindowStep("RESTORE_CLOSE", root -> accounts.advance(root, true)));
+            } else if ("RESTORE_CLOSE".equals(owner.name()) && success) {
+                // 遮罩手势完成不能代替页面确认。重新打开侧栏后才允许核对实际身份。
+                LogBuffer.i("STAGE=FEISHU_RESTORE_CLOSED id=" + run.id);
                 steps.add(new WindowStep("VERIFY_ORIGINAL", accounts::verifyOriginalAccount));
             }
             // 复核前仍沿用原来的回切阶段。已发送的回切在重连后只能读回，不能再次选择账号。
@@ -363,6 +367,8 @@ final class TaskPlan {
             listening = this;
             if ("RESTORE_READBACK".equals(name)) {
                 LogBuffer.i("STAGE=FEISHU_RESTORE_READBACK_READY id=" + run.id);
+            } else if ("RESTORE_CLOSE".equals(name)) {
+                LogBuffer.i("STAGE=FEISHU_RESTORE_CLOSE_READY id=" + run.id);
             } else if ("SWITCH_READBACK".equals(name)) {
                 LogBuffer.i("STAGE=FEISHU_SWITCH_READBACK_READY id=" + run.id);
             }
@@ -412,6 +418,10 @@ final class TaskPlan {
                     done.complete(TaskResult.CANCELLED);
                     return;
                 }
+                // 定时和选行手势由各自的回调唤醒。等待中无需重复读取飞书窗口，USB 遮挡仍由执行器独立处理。
+                if (("VERIFY_ACCOUNT".equals(name) || "RESTORE_ACCOUNT".equals(name)) && accounts.waitingForAccountCallback()) {
+                    return;
+                }
                 long rootStartedMs = SystemClock.uptimeMillis();
                 AccessibilityNodeInfo root = windows.root(pkg);
                 rootMs = SystemClock.uptimeMillis() - rootStartedMs;
@@ -425,7 +435,8 @@ final class TaskPlan {
                 boolean accountHome = "ACCOUNT_HOME".equals(name);
                 boolean closingAttendance = accountHome && FeishuAttendance.isOpen(root);
                 boolean accountWindow = switching && !closingAttendance && (accountHome || "VERIFY_ACCOUNT".equals(name)
-                        || "SWITCH_READBACK".equals(name) || "RESTORE_ACCOUNT".equals(name) || "RESTORE_READBACK".equals(name) || "VERIFY_ORIGINAL".equals(name));
+                        || "SWITCH_READBACK".equals(name) || "RESTORE_ACCOUNT".equals(name) || "RESTORE_READBACK".equals(name)
+                        || "RESTORE_CLOSE".equals(name) || "VERIFY_ORIGINAL".equals(name));
                 // 换号启动只接收窗口，后续首页负责识别。已发现网络异常时必须先复查，不能因侧栏可见就恢复操作。
                 boolean switchLaunch = switching && "LAUNCH".equals(name);
                 boolean checkFirst = (!accountWindow && !switchLaunch) || "NETWORK".equals(problem);
@@ -499,6 +510,12 @@ final class TaskPlan {
                 TaskCallback done = callback;
                 // 执行器异步接收结果。交接前不再处理窗口事件，步骤资源由执行器统一释放。
                 callback = null;
+                // 首次匹配、收起成功与原截止消息共用同一队列。及时结果在截止前交接，跨过期限的同步查询不能撤销已到期的超时。
+                boolean firstMatch = "RESTORE_READBACK".equals(name) || ("RESTORE_ACCOUNT".equals(name) && run.phase() == TaskRun.Phase.RESTORING);
+                if (result == AppNavigator.Result.COMPLETE && ("RESTORE_CLOSE".equals(name) || (firstMatch && !accounts.needsCandidate()))) {
+                    handler.post(() -> done.complete(TaskResult.SUCCESS));
+                    return;
+                }
                 String reason = problem == null ? "ACTION_REJECTED" : problem;
                 done.complete(result == AppNavigator.Result.COMPLETE ? TaskResult.SUCCESS : TaskResult.failed(reason));
             }

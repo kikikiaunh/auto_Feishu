@@ -12,6 +12,7 @@ import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.accessibility.AppNavigator;
 import com.aunh.timedwake.platform.accessibility.WindowAccess;
 
+import java.util.Collections;
 import java.util.List;
 
 /** 处理飞书首页、侧栏的打开和关闭，以及一次身份切换。内部不读取考勤配置。 */
@@ -19,7 +20,7 @@ public final class FeishuAccountManager {
     public static final String PACKAGE = "com.ss.android.lark";
 
     private enum Phase {
-        READY, CLOSE_BEFORE_FIRST, OPEN_LIST, SELECT, WAIT_BEFORE_RESTORE, TAPPING_ACCOUNT, WAIT_AFTER_TAP, VERIFY, OPEN_FOR_RECHECK, READ_BACK, CLOSE_AFTER_VERIFY
+        READY, CLOSE_BEFORE_FIRST, OPEN_LIST, SELECT, WAIT_BEFORE_RESTORE, TAPPING_ACCOUNT, WAIT_AFTER_TAP, VERIFY, OPEN_FOR_RECHECK, READ_BACK, RESTORE_MATCHED, CLOSE_AFTER_VERIFY
     }
 
     private final WindowAccess windows;
@@ -51,6 +52,11 @@ public final class FeishuAccountManager {
         return account != null && account.nextCandidate;
     }
 
+    /** 这两段由定时或手势回调唤醒。手势取消后必须交给原失败或遮挡分支处理。 */
+    public boolean waitingForAccountCallback() {
+        return !failed && !cancelled && (phase == Phase.WAIT_BEFORE_RESTORE || phase == Phase.TAPPING_ACCOUNT);
+    }
+
     /** 换号和回切都先预登记，只有实际手势完成后才交给计划等待。 */
     public boolean waitingAfterAccountTap() {
         return phase == Phase.WAIT_AFTER_TAP && (run.phase() == TaskRun.Phase.SWITCH_SENT || run.phase() == TaskRun.Phase.RESTORE_SENT);
@@ -75,6 +81,10 @@ public final class FeishuAccountManager {
             phase = Phase.READY;
         } else if (phase == Phase.SELECT) {
             phase = Phase.OPEN_LIST;
+        } else if (phase == Phase.CLOSE_AFTER_VERIFY && run.restoring() && !verifyingOriginal) {
+            // 已交接首次匹配。遮挡解除后只用新窗口判断是否还需收起，不再选行或重新分配收起时限。
+            failed = false;
+            phase = Phase.RESTORE_MATCHED;
         } else if (phase == Phase.READ_BACK || phase == Phase.CLOSE_AFTER_VERIFY) {
             failed = false;
             phase = Phase.VERIFY;
@@ -103,13 +113,12 @@ public final class FeishuAccountManager {
     /** 初次匹配并确认侧栏关闭后，重开侧栏独立复核。此步骤没有选择候选和派发切换手势的权限。 */
     public AppNavigator.Result verifyOriginalAccount(AccessibilityNodeInfo root) {
         if (!verifyingOriginal) {
-            if (phase != Phase.CLOSE_AFTER_VERIFY || !run.restoring() || account.nextCandidate) {
+            if (phase != Phase.OPEN_FOR_RECHECK || !run.restoring() || account.nextCandidate) {
                 account.problem = "ORIGINAL_VERIFY";
                 return AppNavigator.Result.REJECTED;
             }
             verifyingOriginal = true;
             account.resetRows();
-            phase = Phase.OPEN_FOR_RECHECK;
             LogBuffer.i("STAGE=FEISHU_ORIGINAL_RECHECK id=" + run.id);
         }
         return inspect(root, true, false);
@@ -161,25 +170,30 @@ public final class FeishuAccountManager {
             }
         }
         String prefix = PACKAGE + ":id/";
-        // 三次控件查询连续进行，分别取边界时间，避免在查询之间输出日志。
+        // 动画中仅凭列表即可判定本次不能推进时，不再跨进程查资料区和头像。完全缺少列表时仍需识别页面。
         long listStartedMs = SystemClock.uptimeMillis();
         List<AccessibilityNodeInfo> lists = root.findAccessibilityNodeInfosByViewId(prefix + "tenant_list");
         long panelStartedMs = SystemClock.uptimeMillis();
-        List<AccessibilityNodeInfo> panels = root.findAccessibilityNodeInfosByViewId(prefix + "drawer_fragment_container");
+        boolean listVisible = lists.size() == 1 && lists.get(0).isVisibleToUser();
+        boolean awaitingHide = phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY || phase == Phase.OPEN_FOR_RECHECK;
+        boolean awaitingShow = phase == Phase.SELECT || phase == Phase.READ_BACK;
+        boolean movingList = (awaitingHide && listVisible) || (awaitingShow && lists.size() == 1 && !listVisible);
+        boolean readPanel = lists.size() <= 1 && !movingList;
+        List<AccessibilityNodeInfo> panels = readPanel ? root.findAccessibilityNodeInfosByViewId(prefix + "drawer_fragment_container") : Collections.emptyList();
         long avatarStartedMs = SystemClock.uptimeMillis();
-        List<AccessibilityNodeInfo> avatars = root.findAccessibilityNodeInfosByViewId(prefix + "avatar_click_wrapper");
+        boolean panelVisible = panels.size() == 1 && panels.get(0).isVisibleToUser();
+        boolean readAvatar = readPanel && panels.size() <= 1 && listVisible == panelVisible;
+        List<AccessibilityNodeInfo> avatars = readAvatar ? root.findAccessibilityNodeInfosByViewId(prefix + "avatar_click_wrapper") : Collections.emptyList();
         long controlsReadyMs = SystemClock.uptimeMillis();
         LogBuffer.i("STAGE=FEISHU_DRAWER_TIMING phase=" + phase + " startMs=" + listStartedMs
-                + " listMs=" + (panelStartedMs - listStartedMs) + " panelMs=" + (avatarStartedMs - panelStartedMs)
-                + " avatarMs=" + (controlsReadyMs - avatarStartedMs));
-        boolean listVisible = lists.size() == 1 && lists.get(0).isVisibleToUser();
-        boolean panelVisible = panels.size() == 1 && panels.get(0).isVisibleToUser();
+                + " listMs=" + (panelStartedMs - listStartedMs) + " panelMs=" + (readPanel ? avatarStartedMs - panelStartedMs : -1)
+                + " avatarMs=" + (readAvatar ? controlsReadyMs - avatarStartedMs : -1));
         if (lists.size() > 1 || panels.size() > 1 || (account != null && avatars.size() > 1)) {
             pageUnavailable = account != null;
             return AppNavigator.Result.WAITING;
         }
-        // 列表和资料区可能先后出现，侧栏尚在移动时只等下一次窗口事件。
-        if (listVisible != panelVisible) {
+        // 跳过的控件不能当作已隐藏。旧列表仍可见时也不能作为重新展开后的复核证据。
+        if (movingList || listVisible != panelVisible) {
             return AppNavigator.Result.WAITING;
         }
 
@@ -192,6 +206,11 @@ public final class FeishuAccountManager {
                 boolean moving = phase == Phase.SELECT || phase == Phase.READ_BACK || phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY;
                 pageUnavailable = account != null && (!moving || (avatars.isEmpty() && lists.isEmpty() && panels.isEmpty()));
                 return AppNavigator.Result.WAITING;
+            }
+            // 列表和资料区都已隐藏，且唯一头像可见。即使飞书自行收起，也只能进入重新展开复核的入口。
+            if (run.restoring() && !verifyingOriginal && (phase == Phase.RESTORE_MATCHED || phase == Phase.CLOSE_AFTER_VERIFY)) {
+                phase = Phase.OPEN_FOR_RECHECK;
+                return AppNavigator.Result.COMPLETE;
             }
             if (phase == Phase.READY || phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY) {
                 return AppNavigator.Result.COMPLETE;
@@ -221,10 +240,6 @@ public final class FeishuAccountManager {
             return AppNavigator.Result.WAITING;
         }
 
-        // 收起动画残留的列表不能作为复核证据，必须先通过头像重新打开侧栏。
-        if (phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY || phase == Phase.OPEN_FOR_RECHECK) {
-            return AppNavigator.Result.WAITING;
-        }
         AccessibilityNodeInfo list = lists.get(0);
         AccessibilityNodeInfo panel = panels.get(0);
         Rect listBounds = new Rect();
@@ -243,7 +258,8 @@ public final class FeishuAccountManager {
             pageUnavailable = true;
             return AppNavigator.Result.WAITING;
         }
-        if (phase != Phase.READY) {
+        // 首次匹配的下一步只按当前窗口计算收起位置，不再扫描账号行或触发试切。
+        if (phase != Phase.READY && phase != Phase.RESTORE_MATCHED) {
             boolean selecting = phase == Phase.OPEN_LIST || phase == Phase.SELECT;
             Rect tapBounds = new Rect();
             // 列表已经可读时，单独统计本次扫描和身份匹配，不输出账号或资料。
@@ -288,6 +304,12 @@ public final class FeishuAccountManager {
                 dispatchTap(tapBounds.centerX(), tapBounds.centerY());
                 return AppNavigator.Result.WAITING;
             }
+            if (run.restoring() && !verifyingOriginal) {
+                // 身份核实即交接。遮罩手势和收起确认由计划的独立步骤处理，不占用首次匹配剩余时间。
+                phase = Phase.RESTORE_MATCHED;
+                LogBuffer.i("STAGE=FEISHU_RESTORE_MATCHED recheck=false");
+                return AppNavigator.Result.COMPLETE;
+            }
             if (!closeDrawer) {
                 return AppNavigator.Result.COMPLETE;
             }
@@ -307,9 +329,9 @@ public final class FeishuAccountManager {
             return AppNavigator.Result.WAITING;
         }
         phase = phase == Phase.READY ? Phase.CLOSE_BEFORE_FIRST : Phase.CLOSE_AFTER_VERIFY;
-        if (run.restoring() && phase == Phase.CLOSE_AFTER_VERIFY) {
-            // 区分身份已经匹配但侧栏尚未收起，与尚未成功读取身份两种情况。
-            LogBuffer.i("STAGE=FEISHU_RESTORE_MATCHED recheck=" + verifyingOriginal);
+        if (verifyingOriginal) {
+            // 独立复核仍要确认本次侧栏收起，才能把结果交给计划。
+            LogBuffer.i("STAGE=FEISHU_RESTORE_MATCHED recheck=true");
         }
         dispatchTap(x, y);
         return AppNavigator.Result.WAITING;
