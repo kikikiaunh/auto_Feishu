@@ -345,9 +345,8 @@ final class TaskPlan {
         private final Runnable update = this::advance;
         private TaskCallback callback;
         private long expiresAt;
-        // 飞书通知共用首次入队的回调。负值表示没有待执行的更新，时间单位为毫秒。
-        private long pendingSinceMs = -1;
-        private long postedAtMs;
+        // 飞书连续窗口事件共用首次入队的回调，出队或取消后才能再次调度。
+        private boolean updatePending;
 
         WindowStep(String name, Function<AccessibilityNodeInfo, AppNavigator.Result> action) {
             this.name = name;
@@ -385,31 +384,19 @@ final class TaskPlan {
         void signal() {
             // 回调执行时才读取最新窗口。连续的飞书通知不撤销已排队的更新，避免把它反复移到队尾。
             // 遮挡解除后执行器会重新转发目标窗口事件，已交出结果的步骤无需再入队。
-            if (FeishuAccountManager.PACKAGE.equals(pkg) && (pendingSinceMs >= 0 || usbBlocked || callback == null)) {
+            if (FeishuAccountManager.PACKAGE.equals(pkg) && (updatePending || usbBlocked || callback == null)) {
                 return;
             }
             handler.removeCallbacks(update);
-            postedAtMs = SystemClock.uptimeMillis();
-            if (pendingSinceMs < 0) {
-                pendingSinceMs = postedAtMs;
-            }
-            handler.post(update);
+            updatePending = handler.post(update);
         }
 
         private void advance() {
-            long startedMs = SystemClock.uptimeMillis();
-            long pendingMs = startedMs - pendingSinceMs;
-            long queueMs = startedMs - postedAtMs;
-            // 被遮挡的回调也已出队，下一次获焦后的事件应从头统计排队时间。
-            pendingSinceMs = -1;
+            // 被遮挡的回调也已出队，恢复焦点后必须允许新事件重新入队。
+            updatePending = false;
             if (usbBlocked || listening != this || callback == null || SystemClock.elapsedRealtime() >= expiresAt) {
                 return;
             }
-            // 未执行或未正常返回的分段记为 -1，区分耗时不足一毫秒和没有进入该阶段。
-            long rootMs = -1;
-            long statusMs = -1;
-            long actionMs = -1;
-            boolean hasRoot = false;
             AppNavigator.Result result;
             try {
                 if (!run.matches()) {
@@ -422,15 +409,11 @@ final class TaskPlan {
                 if (("VERIFY_ACCOUNT".equals(name) || "RESTORE_ACCOUNT".equals(name)) && accounts.waitingForAccountCallback()) {
                     return;
                 }
-                long rootStartedMs = SystemClock.uptimeMillis();
                 AccessibilityNodeInfo root = windows.root(pkg);
-                rootMs = SystemClock.uptimeMillis() - rootStartedMs;
                 if (root == null) {
                     return;
                 }
-                hasRoot = true;
                 seenWindow = true;
-                long actionStartedMs = SystemClock.uptimeMillis();
                 // 首页只判断一次是否需要退出假勤。普通账号页面由侧栏识别结果决定是否检查异常文字。
                 boolean accountHome = "ACCOUNT_HOME".equals(name);
                 boolean closingAttendance = accountHome && FeishuAttendance.isOpen(root);
@@ -441,9 +424,7 @@ final class TaskPlan {
                 boolean switchLaunch = switching && "LAUNCH".equals(name);
                 boolean checkFirst = (!accountWindow && !switchLaunch) || "NETWORK".equals(problem);
                 if (FeishuAccountManager.PACKAGE.equals(pkg) && checkFirst) {
-                    long statusStartedMs = SystemClock.uptimeMillis();
                     problem = FeishuStatus.problem(root);
-                    statusMs = SystemClock.uptimeMillis() - statusStartedMs;
                     // 等待新的窗口事件并沿用当前步骤的截止时间，不反复点击重试。
                     if ("NETWORK".equals(problem) && closingAttendance) {
                         // 前一账号因网络异常失败时，仍可通过已验证的假勤关闭入口退回侧栏。
@@ -464,8 +445,6 @@ final class TaskPlan {
                 } else {
                     result = action.apply(root);
                 }
-                // 首页识别计入操作时间，先行检查的耗时只计入 statusMs。
-                actionMs = SystemClock.uptimeMillis() - actionStartedMs - Math.max(0L, statusMs);
                 if (accountWindow) {
                     String accountProblem = accounts.problem();
                     if (result == AppNavigator.Result.WAITING && "PAGE".equals(accountProblem)) {
@@ -473,9 +452,7 @@ final class TaskPlan {
                         if (checkFirst) {
                             return;
                         }
-                        long statusStartedMs = SystemClock.uptimeMillis();
                         String status = FeishuStatus.problem(root);
-                        statusMs = SystemClock.uptimeMillis() - statusStartedMs;
                         if (status == null) {
                             return;
                         }
@@ -497,14 +474,6 @@ final class TaskPlan {
                 callback = null;
                 done.complete(TaskResult.failed("WINDOW_OPERATION_FAILED"));
                 return;
-            } finally {
-                // 空窗口、网络等待及操作异常也要留下本次耗时。分段已包含各自内部的细项，不能重复相加。
-                if (FeishuAccountManager.PACKAGE.equals(pkg)) {
-                    long elapsedMs = SystemClock.uptimeMillis() - startedMs;
-                    LogBuffer.i("STAGE=FEISHU_WINDOW_TIMING step=" + name + " startMs=" + startedMs
-                            + " pendingMs=" + pendingMs + " queueMs=" + queueMs + " rootMs=" + rootMs + " hasRoot=" + hasRoot
-                            + " statusMs=" + statusMs + " actionMs=" + actionMs + " elapsedMs=" + elapsedMs);
-                }
             }
             if (result != AppNavigator.Result.WAITING) {
                 TaskCallback done = callback;
@@ -527,7 +496,7 @@ final class TaskPlan {
                 listening = null;
             }
             handler.removeCallbacks(update);
-            pendingSinceMs = -1;
+            updatePending = false;
             callback = null;
         }
     }

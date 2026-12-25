@@ -283,13 +283,8 @@ public final class TaskExecutor {
             if (active.context.remainingMs() == 0 || !active.request.run.matches()) {
                 return;
             }
-            // 即使未命中弹窗也会读取活动窗口。将这次检查与后续业务步骤自己读取根节点的耗时分开。
-            String checkedStep = active.step == null ? "PENDING" : active.step.name();
-            long usbStartedMs = SystemClock.uptimeMillis();
-            long dialogMs = -1;
             try {
                 int id = windows.dismissUsbDialog(active.usbWindowId, active.request.targetPackage);
-                dialogMs = SystemClock.uptimeMillis() - usbStartedMs;
                 if (id >= 0) {
                     if (id != active.usbWindowId) {
                         active.feishuAnrObserved = false;
@@ -331,11 +326,6 @@ public final class TaskExecutor {
                 LogBuffer.e("STAGE=USB_WINDOW_CHECK_FAILED", e);
                 active.finish(TaskResult.failed("WINDOW_OPERATION_FAILED"));
                 return;
-            } finally {
-                // 总时长含弹窗识别及已有的焦点恢复处理，不把两次窗口事件之间的等待计入本次检查。
-                long elapsedMs = SystemClock.uptimeMillis() - usbStartedMs;
-                LogBuffer.i("STAGE=FEISHU_USB_TIMING step=" + checkedStep + " startMs=" + usbStartedMs
-                        + " dialogMs=" + dialogMs + " elapsedMs=" + elapsedMs);
             }
         }
         if (current != null && current.step != null) {

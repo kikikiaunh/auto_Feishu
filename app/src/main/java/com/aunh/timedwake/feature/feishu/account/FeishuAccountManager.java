@@ -2,7 +2,6 @@ package com.aunh.timedwake.feature.feishu.account;
 
 import android.graphics.Rect;
 import android.os.Handler;
-import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
@@ -171,23 +170,16 @@ public final class FeishuAccountManager {
         }
         String prefix = PACKAGE + ":id/";
         // 动画中仅凭列表即可判定本次不能推进时，不再跨进程查资料区和头像。完全缺少列表时仍需识别页面。
-        long listStartedMs = SystemClock.uptimeMillis();
         List<AccessibilityNodeInfo> lists = root.findAccessibilityNodeInfosByViewId(prefix + "tenant_list");
-        long panelStartedMs = SystemClock.uptimeMillis();
         boolean listVisible = lists.size() == 1 && lists.get(0).isVisibleToUser();
         boolean awaitingHide = phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY || phase == Phase.OPEN_FOR_RECHECK;
         boolean awaitingShow = phase == Phase.SELECT || phase == Phase.READ_BACK;
         boolean movingList = (awaitingHide && listVisible) || (awaitingShow && lists.size() == 1 && !listVisible);
         boolean readPanel = lists.size() <= 1 && !movingList;
         List<AccessibilityNodeInfo> panels = readPanel ? root.findAccessibilityNodeInfosByViewId(prefix + "drawer_fragment_container") : Collections.emptyList();
-        long avatarStartedMs = SystemClock.uptimeMillis();
         boolean panelVisible = panels.size() == 1 && panels.get(0).isVisibleToUser();
         boolean readAvatar = readPanel && panels.size() <= 1 && listVisible == panelVisible;
         List<AccessibilityNodeInfo> avatars = readAvatar ? root.findAccessibilityNodeInfosByViewId(prefix + "avatar_click_wrapper") : Collections.emptyList();
-        long controlsReadyMs = SystemClock.uptimeMillis();
-        LogBuffer.i("STAGE=FEISHU_DRAWER_TIMING phase=" + phase + " startMs=" + listStartedMs
-                + " listMs=" + (panelStartedMs - listStartedMs) + " panelMs=" + (readPanel ? avatarStartedMs - panelStartedMs : -1)
-                + " avatarMs=" + (readAvatar ? controlsReadyMs - avatarStartedMs : -1));
         if (lists.size() > 1 || panels.size() > 1 || (account != null && avatars.size() > 1)) {
             pageUnavailable = account != null;
             return AppNavigator.Result.WAITING;
@@ -224,11 +216,8 @@ public final class FeishuAccountManager {
                 }
                 phase = phase == Phase.OPEN_LIST ? Phase.SELECT : Phase.READ_BACK;
                 account.resetRows();
-                // 点击返回只表示动作请求的结果，后续侧栏展开和身份读回不计入本次耗时。
-                long clickStartedMs = SystemClock.uptimeMillis();
+                // 点击请求被接受后仍要等侧栏展开，按实际选中行和个人资料核验身份。
                 boolean accepted = avatar.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-                long clickMs = SystemClock.uptimeMillis() - clickStartedMs;
-                LogBuffer.i("STAGE=FEISHU_AVATAR_CLICK_TIMING phase=" + phase + " startMs=" + clickStartedMs + " clickMs=" + clickMs + " accepted=" + accepted);
                 if (!accepted) {
                     LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AVATAR_CLICK_REJECTED");
                     return AppNavigator.Result.REJECTED;
@@ -262,11 +251,7 @@ public final class FeishuAccountManager {
         if (phase != Phase.READY && phase != Phase.RESTORE_MATCHED) {
             boolean selecting = phase == Phase.OPEN_LIST || phase == Phase.SELECT;
             Rect tapBounds = new Rect();
-            // 列表已经可读时，单独统计本次扫描和身份匹配，不输出账号或资料。
-            long rowsStartedMs = SystemClock.uptimeMillis();
             AppNavigator.Result result = account.inspect(list, panel, listBounds, selecting, verifyingOriginal, tapBounds);
-            long rowsMs = SystemClock.uptimeMillis() - rowsStartedMs;
-            LogBuffer.i("STAGE=FEISHU_ROWS_TIMING phase=" + phase + " startMs=" + rowsStartedMs + " rowsMs=" + rowsMs);
             // 只有未命中任何待办身份时才继续试切。已核实的目标交给执行计划处理。
             if (result != AppNavigator.Result.COMPLETE || account.nextCandidate) {
                 return result;
