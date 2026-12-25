@@ -173,14 +173,9 @@ final class TaskPlan {
                 accounts.cancel();
             }
             accounts = new FeishuAccountManager(windows, handler, this::signal, legacy, run, remaining);
-            // 首次启动、上一项考勤结束及中断恢复都可能停在假勤。只关闭确认为假勤的页面。
+            // 退出假勤的导航器在同一步骤内复用。窗口回调确认仍在假勤时才交给它处理。
             AppNavigator back = FeishuAttendance.close();
-            steps.add(new WindowStep("ACCOUNT_HOME", root -> {
-                if (FeishuAttendance.isOpen(root)) {
-                    return back.advance(root);
-                }
-                return accounts.prepare(root, false, false);
-            }));
+            steps.add(new WindowStep("ACCOUNT_HOME", back::advance));
             if (restoring) {
                 // 重连时已登记回切，ACCOUNT_HOME 完成后由 afterStep 安排等待和只读核验，不再进入选行步骤。
                 if (run.phase() == TaskRun.Phase.RESTORE_SENT) {
@@ -425,12 +420,21 @@ final class TaskPlan {
                 }
                 hasRoot = true;
                 seenWindow = true;
-                if (FeishuAccountManager.PACKAGE.equals(pkg)) {
+                long actionStartedMs = SystemClock.uptimeMillis();
+                // 首页只判断一次是否需要退出假勤。普通账号页面由侧栏识别结果决定是否检查异常文字。
+                boolean accountHome = "ACCOUNT_HOME".equals(name);
+                boolean closingAttendance = accountHome && FeishuAttendance.isOpen(root);
+                boolean accountWindow = switching && !closingAttendance && (accountHome || "VERIFY_ACCOUNT".equals(name)
+                        || "SWITCH_READBACK".equals(name) || "RESTORE_ACCOUNT".equals(name) || "RESTORE_READBACK".equals(name) || "VERIFY_ORIGINAL".equals(name));
+                // 换号启动只接收窗口，后续首页负责识别。已发现网络异常时必须先复查，不能因侧栏可见就恢复操作。
+                boolean switchLaunch = switching && "LAUNCH".equals(name);
+                boolean checkFirst = (!accountWindow && !switchLaunch) || "NETWORK".equals(problem);
+                if (FeishuAccountManager.PACKAGE.equals(pkg) && checkFirst) {
                     long statusStartedMs = SystemClock.uptimeMillis();
                     problem = FeishuStatus.problem(root);
                     statusMs = SystemClock.uptimeMillis() - statusStartedMs;
                     // 等待新的窗口事件并沿用当前步骤的截止时间，不反复点击重试。
-                    if ("NETWORK".equals(problem) && "ACCOUNT_HOME".equals(name) && FeishuAttendance.isOpen(root)) {
+                    if ("NETWORK".equals(problem) && closingAttendance) {
                         // 前一账号因网络异常失败时，仍可通过已验证的假勤关闭入口退回侧栏。
                         problem = null;
                     }
@@ -444,12 +448,34 @@ final class TaskPlan {
                         return;
                     }
                 }
-                long actionStartedMs = SystemClock.uptimeMillis();
-                result = action.apply(root);
-                actionMs = SystemClock.uptimeMillis() - actionStartedMs;
-                if ("VERIFY_ACCOUNT".equals(name) || "SWITCH_READBACK".equals(name)
-                        || "RESTORE_ACCOUNT".equals(name) || "RESTORE_READBACK".equals(name) || "VERIFY_ORIGINAL".equals(name)) {
-                    problem = accounts.problem();
+                if (accountHome && !closingAttendance) {
+                    result = accounts.prepare(root, false, false);
+                } else {
+                    result = action.apply(root);
+                }
+                // 首页识别计入操作时间，先行检查的耗时只计入 statusMs。
+                actionMs = SystemClock.uptimeMillis() - actionStartedMs - Math.max(0L, statusMs);
+                if (accountWindow) {
+                    String accountProblem = accounts.problem();
+                    if (result == AppNavigator.Result.WAITING && "PAGE".equals(accountProblem)) {
+                        // 页面不可操作时本次只诊断。已复查过网络或没有匹配文案时仍等新窗口，保留原有超时归因。
+                        if (checkFirst) {
+                            return;
+                        }
+                        long statusStartedMs = SystemClock.uptimeMillis();
+                        String status = FeishuStatus.problem(root);
+                        statusMs = SystemClock.uptimeMillis() - statusStartedMs;
+                        if (status == null) {
+                            return;
+                        }
+                        problem = status;
+                        if ("NETWORK".equals(problem)) {
+                            return;
+                        }
+                        result = AppNavigator.Result.REJECTED;
+                    } else {
+                        problem = accountProblem;
+                    }
                     if ("VERIFY_ORIGINAL".equals(name) && result == AppNavigator.Result.REJECTED && problem == null) {
                         problem = "ORIGINAL_VERIFY";
                     }

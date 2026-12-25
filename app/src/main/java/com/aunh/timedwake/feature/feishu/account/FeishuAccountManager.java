@@ -4,6 +4,7 @@ import android.graphics.Rect;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.config.Config;
@@ -32,6 +33,7 @@ public final class FeishuAccountManager {
     private boolean restoreReady;
     private boolean gestureObscured;
     private boolean verifyingOriginal;
+    private boolean pageUnavailable;
 
     public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, boolean legacy, TaskRun run, List<Config.FeishuIdentity> remaining) {
         this.run = run;
@@ -55,6 +57,10 @@ public final class FeishuAccountManager {
     }
 
     public String problem() {
+        // PAGE 只表示本次窗口不能操作，不覆盖分页或独立复核保存的具体原因。
+        if (pageUnavailable) {
+            return "PAGE";
+        }
         return account == null ? null : account.problem;
     }
 
@@ -110,6 +116,7 @@ public final class FeishuAccountManager {
     }
 
     private AppNavigator.Result inspect(AccessibilityNodeInfo root, boolean closeDrawer, boolean pageReady) {
+        pageUnavailable = false;
         if (failed && gestureObscured) {
             // 手势取消和焦点变化通知的顺序不固定。切换动作已预登记，只能读回，不再触摸账号行。
             failed = false;
@@ -126,6 +133,33 @@ public final class FeishuAccountManager {
         if (root == null || phase == Phase.WAIT_BEFORE_RESTORE || phase == Phase.TAPPING_ACCOUNT || phase == Phase.WAIT_AFTER_TAP) {
             return AppNavigator.Result.WAITING;
         }
+        if (account != null) {
+            // 只在换号和回切时检查窗口。焦点不明确或有子窗口时，不能使用下层侧栏的身份和坐标。
+            AccessibilityWindowInfo window = root.getWindow();
+            if (window == null) {
+                pageUnavailable = true;
+                return AppNavigator.Result.WAITING;
+            }
+            try {
+                if (window.getId() != root.getWindowId() || window.getType() != AccessibilityWindowInfo.TYPE_APPLICATION
+                        || !window.isActive() || !window.isFocused() || window.getChildCount() > 0) {
+                    pageUnavailable = true;
+                    return AppNavigator.Result.WAITING;
+                }
+            } finally {
+                window.recycle();
+            }
+            // 标准对话框可能与侧栏控件同时可见。正按钮仅用于识别遮挡，不点击也不推断异常类型。
+            for (AccessibilityNodeInfo button : root.findAccessibilityNodeInfosByViewId("android:id/button1")) {
+                if (button.isVisibleToUser()) {
+                    pageUnavailable = true;
+                }
+                button.recycle();
+            }
+            if (pageUnavailable) {
+                return AppNavigator.Result.WAITING;
+            }
+        }
         String prefix = PACKAGE + ":id/";
         // 三次控件查询连续进行，分别取边界时间，避免在查询之间输出日志。
         long listStartedMs = SystemClock.uptimeMillis();
@@ -140,7 +174,12 @@ public final class FeishuAccountManager {
                 + " avatarMs=" + (controlsReadyMs - avatarStartedMs));
         boolean listVisible = lists.size() == 1 && lists.get(0).isVisibleToUser();
         boolean panelVisible = panels.size() == 1 && panels.get(0).isVisibleToUser();
-        if (lists.size() > 1 || panels.size() > 1 || listVisible != panelVisible) {
+        if (lists.size() > 1 || panels.size() > 1 || (account != null && avatars.size() > 1)) {
+            pageUnavailable = account != null;
+            return AppNavigator.Result.WAITING;
+        }
+        // 列表和资料区可能先后出现，侧栏尚在移动时只等下一次窗口事件。
+        if (listVisible != panelVisible) {
             return AppNavigator.Result.WAITING;
         }
 
@@ -149,6 +188,9 @@ public final class FeishuAccountManager {
                 return pageReady ? AppNavigator.Result.COMPLETE : AppNavigator.Result.WAITING;
             }
             if (avatars.size() != 1 || !avatars.get(0).isVisibleToUser()) {
+                // 已请求开合侧栏时，控件仍在但暂不可见属于动画过渡。完全失去页面特征时才诊断。
+                boolean moving = phase == Phase.SELECT || phase == Phase.READ_BACK || phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY;
+                pageUnavailable = account != null && (!moving || (avatars.isEmpty() && lists.isEmpty() && panels.isEmpty()));
                 return AppNavigator.Result.WAITING;
             }
             if (phase == Phase.READY || phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY) {
@@ -158,6 +200,7 @@ public final class FeishuAccountManager {
                 // 切换后飞书会关闭侧栏，需再次展开读取实际的当前身份。
                 AccessibilityNodeInfo avatar = avatars.get(0);
                 if (!avatar.isEnabled() || !avatar.isClickable()) {
+                    pageUnavailable = true;
                     return AppNavigator.Result.WAITING;
                 }
                 phase = phase == Phase.OPEN_LIST ? Phase.SELECT : Phase.READ_BACK;
@@ -194,6 +237,11 @@ public final class FeishuAccountManager {
         }
         if (phase == Phase.READY && !closeDrawer) {
             return AppNavigator.Result.COMPLETE;
+        }
+        // 收起侧栏需要头像位置。缺少定位依据时先暂停，避免读表过程中写入身份或发出手势。
+        if (account != null && closeDrawer && avatars.isEmpty()) {
+            pageUnavailable = true;
+            return AppNavigator.Result.WAITING;
         }
         if (phase != Phase.READY) {
             boolean selecting = phase == Phase.OPEN_LIST || phase == Phase.SELECT;
