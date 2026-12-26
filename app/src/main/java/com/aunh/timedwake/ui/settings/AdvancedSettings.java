@@ -6,7 +6,6 @@ import android.content.SharedPreferences;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -17,13 +16,12 @@ import android.widget.Toast;
 import com.aunh.timedwake.R;
 import com.aunh.timedwake.application.schedule.ScheduleManager;
 import com.aunh.timedwake.data.config.Config;
-import com.aunh.timedwake.feature.feishu.account.FeishuAccountManager;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** 飞书账号和打卡按各自开关保存；任务随机时间范围独立应用于所有目标。 */
+/** 打卡开关即时生效。飞书账号和所有目标共用的随机范围分别手动保存，关闭时立即停用。 */
 public final class AdvancedSettings {
     private final Activity activity;
     private final Switch switching;
@@ -73,45 +71,41 @@ public final class AdvancedSettings {
         });
         activity.findViewById(R.id.btn_save_feishu_account).setOnClickListener(v -> save());
 
-        // 先从已保存配置回填，再监听用户输入，避免重建页面时把已有计划重新抽取。
+        // 页面重建时只回填已保存的开关和分钟数，避免把编辑中的内容当作生效配置。
         SharedPreferences prefs = activity.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
         Switch random = activity.findViewById(R.id.sw_daily_random);
         View rangeRow = activity.findViewById(R.id.ll_daily_random_range);
         EditText minutes = activity.findViewById(R.id.et_daily_random_minutes);
+        Button saveRangeButton = activity.findViewById(R.id.btn_save_daily_random);
         random.setChecked(prefs.getBoolean(Config.K_DAILY_RANDOM_ENABLED, false));
         if (prefs.contains(Config.K_DAILY_RANDOM_MINUTES)) {
             minutes.setText(String.valueOf(prefs.getInt(Config.K_DAILY_RANDOM_MINUTES, 0)));
         }
         rangeRow.setVisibility(random.isChecked() ? View.VISIBLE : View.GONE);
+        saveRangeButton.setVisibility(rangeRow.getVisibility());
         random.setOnCheckedChangeListener((button, checked) -> {
-            // 关闭时一起保存尚未失焦的最终输入，避免先按新范围重排一次再切回固定时间。
-            if (!saveRandomRange(minutes, checked)) {
-                button.setChecked(!checked);
-                return;
+            // 开启只展开编辑区。仅在关闭已生效的范围时写入，取消未保存的开启不触发排程。
+            if (!checked && prefs.getBoolean(Config.K_DAILY_RANDOM_ENABLED, false)) {
+                saveRandomRange(minutes, random);
             }
-            rangeRow.setVisibility(checked ? View.VISIBLE : View.GONE);
+            // 关闭失败时开关已恢复，输入行和按钮都按最终状态显示。
+            rangeRow.setVisibility(random.isChecked() ? View.VISIBLE : View.GONE);
+            saveRangeButton.setVisibility(rangeRow.getVisibility());
         });
-        minutes.setOnEditorActionListener((view, action, event) -> {
-            if (action == EditorInfo.IME_ACTION_DONE || action == EditorInfo.IME_NULL) {
-                saveRandomRange(minutes, random.isChecked());
-            }
-            // 继续让系统处理完成键和收起键盘。
-            return false;
-        });
-        minutes.setOnFocusChangeListener((view, focused) -> {
-            if (!focused && random.isChecked()) {
-                saveRandomRange(minutes, true);
-            }
-        });
+        saveRangeButton.setOnClickListener(v -> saveRandomRange(minutes, random));
     }
 
-    /** 只在编辑完成后解释整个输入。空值清除范围，非法输入恢复最近一次有效值。 */
-    private boolean saveRandomRange(EditText minutes, boolean enabled) {
+    /** 点击保存时校验完整输入，关闭时保留上次保存的分钟数。 */
+    private void saveRandomRange(EditText minutes, Switch random) {
         SharedPreferences prefs = activity.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
         Integer saved = prefs.contains(Config.K_DAILY_RANDOM_MINUTES) ? prefs.getInt(Config.K_DAILY_RANDOM_MINUTES, 0) : null;
+        boolean enabled = random.isChecked();
         String text = minutes.getText().toString();
         Integer value = null;
-        if (!text.isEmpty()) {
+        if (!enabled) {
+            // 未提交的输入不参与关闭操作，保留已保存的空值和 0 的区别。
+            value = saved;
+        } else if (!text.isEmpty()) {
             try {
                 value = Integer.valueOf(text);
             } catch (NumberFormatException e) {
@@ -119,17 +113,16 @@ public final class AdvancedSettings {
                 value = -1;
             }
             if (value < 0 || value > 60) {
-                value = saved;
                 minutes.setText(saved == null ? "" : saved.toString());
                 Toast.makeText(activity, "请输入 0 至 60 的整数，已保留原数值", Toast.LENGTH_SHORT).show();
+                return;
             }
         }
         if (!ScheduleManager.setRandomRange(activity, enabled, value)) {
+            random.setChecked(prefs.getBoolean(Config.K_DAILY_RANDOM_ENABLED, false));
             minutes.setText(saved == null ? "" : saved.toString());
             Toast.makeText(activity, "随机范围保存失败，已保留原设置", Toast.LENGTH_SHORT).show();
-            return false;
         }
-        return true;
     }
 
     private void updateVisibility() {
@@ -193,9 +186,6 @@ public final class AdvancedSettings {
         }
         legacy = legacyAccount != null;
         updateVisibility();
-        String message = FeishuAccountManager.PACKAGE.equals(Config.targetPackage(activity))
-                ? "已保存账号设置" : "已保存，仅在目标应用为飞书时生效";
-        Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();
     }
 
     private final class Row {

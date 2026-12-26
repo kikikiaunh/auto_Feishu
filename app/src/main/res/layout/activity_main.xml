@@ -313,6 +313,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"
+                    android:saveEnabled="false"
                     android:text="飞书自动切换账号"
                     android:textColor="@color/text_primary"
                     android:textSize="15sp"
@@ -354,7 +355,7 @@
                         android:layout_gravity="end"
                         android:layout_marginTop="8dp"
                         android:minHeight="48dp"
-                        android:text="保存设置" />
+                        android:text="保存账号设置" />
                 </LinearLayout>
 
                 <!-- 所有目标应用共用，放在账号编辑区外，账号切换关闭时也能设置。 -->
@@ -407,6 +408,17 @@
                         android:textColor="@color/text_primary"
                         android:textSize="14sp" />
                 </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_save_daily_random"
+                    style="@style/SmallButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="8dp"
+                    android:minHeight="48dp"
+                    android:text="保存随机范围"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
