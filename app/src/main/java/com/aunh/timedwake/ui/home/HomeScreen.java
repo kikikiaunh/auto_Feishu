@@ -396,19 +396,14 @@ public final class HomeScreen {
 
             r.time.setText(String.format(Locale.CHINA, "%02d:%02d",
                     item.optInt("h"), item.optInt("m")));
-            // 按保存的规则显示预设名称，自定义任务保留实际星期；完整节假日规则可在编辑页核对。
+            // 卡片将周六、周日简写为周末，无障碍朗读仍列出实际星期。
             int rep = DailySchedule.rep(item);
-            String rule = DailySchedule.ruleSummary(rep, false, false);
-            int preset = DailySchedule.presetOf(rep, DailySchedule.skipHoliday(item), DailySchedule.includeMakeup(item));
-            if (preset == DailySchedule.PRESET_WEEKDAY) {
-                rule = "工作日";
-            } else if (preset == DailySchedule.PRESET_WEEKEND) {
-                rule = "周末";
-            }
+            String days = DailySchedule.ruleSummary(rep);
+            String rule = rep == DailySchedule.REP_WEEKEND ? "周末" : days;
             int stay = item.optInt("stay", Config.defaultStay(activity));
             String after = stay == 0 ? "完成后不额外停留" : "完成后停留 " + stay + " 分钟";
             r.rule.setText(rule + " · " + after);
-            r.rule.setContentDescription(DailySchedule.ruleSummary(item) + " · " + after);
+            r.rule.setContentDescription(days + " · " + after);
             r.sw.setContentDescription(r.time.getText() + " 任务");
             r.sw.setChecked(item.optBoolean("on", true));
             r.sw.setOnCheckedChangeListener((button, checked) -> setTaskEnabled(r, checked));

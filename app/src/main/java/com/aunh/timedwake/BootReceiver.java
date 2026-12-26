@@ -1,15 +1,17 @@
 package com.aunh.timedwake;
 
 import android.app.AlarmManager;
+import android.app.job.JobScheduler;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 
 import com.aunh.timedwake.application.schedule.ScheduleManager;
 import com.aunh.timedwake.application.task.TaskScheduler;
 import com.aunh.timedwake.application.task.TaskHealthChecker;
 import com.aunh.timedwake.common.log.LogBuffer;
-import com.aunh.timedwake.feature.holiday.HolidaySync;
+import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.platform.alarm.AlarmScheduler;
 
 /**
@@ -48,8 +50,20 @@ public class BootReceiver extends BroadcastReceiver {
             return;
         }
 
-        // 开机后补一次节假日同步（有网才跑），并确保每天的周期任务仍然注册着
-        HolidaySync.ensurePeriodic(context);
-        HolidaySync.scheduleBootOnce(context);
+        // 覆盖安装时撤销旧版同步作业。若开机时仍有旧同步记录，也在这里处理，保留任务巡检 4210。
+        SharedPreferences prefs = context.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action) || prefs.contains("holiday_sync_at")) {
+            JobScheduler jobs = context.getSystemService(JobScheduler.class);
+            if (jobs != null) {
+                try {
+                    jobs.cancel(4201);
+                    jobs.cancel(4203);
+                    jobs.cancel(4204);
+                    prefs.edit().remove("holiday_sync_at").apply();
+                } catch (RuntimeException e) {
+                    LogBuffer.e("STAGE=LEGACY_SYNC_CANCEL_FAIL", e);
+                }
+            }
+        }
     }
 }

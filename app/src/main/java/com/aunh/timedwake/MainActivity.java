@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.view.View;
 
 import com.aunh.timedwake.application.task.TaskHealthChecker;
-import com.aunh.timedwake.feature.holiday.HolidaySync;
 import com.aunh.timedwake.platform.permission.PermissionManager;
 import com.aunh.timedwake.ui.home.HomeScreen;
 import com.aunh.timedwake.ui.permission.PermissionPanel;
@@ -30,9 +29,6 @@ public class MainActivity extends Activity {
         }
         AdvancedSettings.bind(this);
         home = new HomeScreen(this, permissions::refresh);
-        // 有网时自动更新节假日数据：每天一次 + 开机一次 + 30 天兜底
-        HolidaySync.ensurePeriodic(this);
-        HolidaySync.maybeSyncIfStale(this);
     }
 
     @Override

@@ -60,16 +60,14 @@ public final class TaskManager {
 
     /** 返回 null 表示未保存，需要保留编辑内容。排程失败时任务已保存，返回具体提示。 */
     public String saveDaily(JSONObject existing, int h, int m, int stay, int delayMinutes, boolean on,
-                           int rep, boolean skipHoliday, boolean includeMakeup, TaskRepository.PunchType punch) {
+                           int rep, TaskRepository.PunchType punch) {
         long id = existing != null ? existing.optLong("id") : System.currentTimeMillis();
         try {
             JSONObject item = new JSONObject()
                     .put("id", id).put("h", h).put("m", m)
                     .put("stay", stay).put("delayMinutes", delayMinutes).put("on", on)
                     .put("punchType", punch.name())
-                    .put("rep", rep)
-                    .put("skipHoliday", skipHoliday)
-                    .put("includeMakeup", includeMakeup);
+                    .put("rep", rep);
             if (!TaskRepository.save(context, item)) {
                 return null;
             }

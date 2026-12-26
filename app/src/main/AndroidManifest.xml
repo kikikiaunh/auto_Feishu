@@ -14,9 +14,6 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- 重启后重排每日定时（AlarmManager 的闹钟在重启后会被清空） -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- 节假日数据同步：只在有网时更新本地缓存；任务排程本身不联网 -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- “全部应用”包含当前用户没有桌面入口的已安装包，不能仅按桌面 Intent 限定可见范围。 -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
@@ -78,15 +75,9 @@
                 android:value="user scheduled daily app launch" />
         </service>
 
-        <!-- 离线核对任务状态，不依赖节假日联网同步。 -->
+        <!-- 定期离线核对任务状态和计划。 -->
         <service
             android:name=".application.task.TaskHealthChecker"
-            android:exported="false"
-            android:permission="android.permission.BIND_JOB_SERVICE" />
-
-        <!-- 节假日数据同步任务（JobScheduler，约束 NETWORK_TYPE_ANY） -->
-        <service
-            android:name=".HolidayJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 

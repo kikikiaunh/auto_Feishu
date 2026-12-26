@@ -12,16 +12,15 @@ import org.json.JSONTokener;
 
 import java.util.Calendar;
 
-/** 统一读写原有每日任务列表，保持文件名、字段和任务 ID 不变。 */
+/** 统一读写每日任务列表，沿用原存储位置和任务 ID。 */
 public final class TaskRepository {
     private TaskRepository() {
     }
 
     /**
-     * 每日定时列表：[{id,h,m,stay,delayMinutes,on,rep,skipHoliday,includeMakeup,punchType}]。
+     * 每日定时列表：[{id,h,m,stay,delayMinutes,on,rep,punchType}]。
      * h/m 为 24 小时制，stay 为完成后停留分钟数（0 至 120，0 表示立即交接）；
-     * rep 为星期位图（bit0=周一 … bit6=周日，127=每天），旧数据缺省按每天处理；
-     * skipHoliday=true 表示法定放假日不执行；includeMakeup=true 表示调休上班日照常执行。
+     * rep 为星期位图（bit0=周一 … bit6=周日，127=每天），旧数据缺省按每天处理。
      */
     public static final String K_DAILY = "daily_list";
 
@@ -50,7 +49,8 @@ public final class TaskRepository {
     /** 未设置时返回空数组，损坏时返回 null。读取失败不能当作已删除全部任务。 */
     public static JSONArray dailyList(Context c) {
         try {
-            String s = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getString(K_DAILY, "");
+            SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+            String s = prefs.getString(K_DAILY, "");
             if (s == null || s.isEmpty()) {
                 return new JSONArray();
             }
@@ -59,9 +59,20 @@ public final class TaskRepository {
             if (input.nextClean() != 0) {
                 return null;
             }
-            // 不允许编辑时静默丢弃无法识别的行，保留原始内容供后续恢复。
+            // 升级时只移除旧日期开关，保留原星期、任务 ID 和其他字段。
+            boolean migrated = false;
             for (int i = 0; i < tasks.length(); i++) {
-                tasks.getJSONObject(i).getLong("id");
+                JSONObject task = tasks.getJSONObject(i);
+                task.getLong("id");
+                if (task.has("skipHoliday") || task.has("includeMakeup")) {
+                    task.remove("skipHoliday");
+                    task.remove("includeMakeup");
+                    migrated = true;
+                }
+            }
+            // 全部行通过原有校验后才回写列表，不经过会清除本轮执行记录的单任务保存路径。
+            if (migrated) {
+                prefs.edit().putString(K_DAILY, tasks.toString()).apply();
             }
             return tasks;
         } catch (JSONException | ClassCastException e) {

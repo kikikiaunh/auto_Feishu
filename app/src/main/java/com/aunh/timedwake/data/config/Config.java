@@ -31,8 +31,6 @@ public final class Config {
     public static final String K_DAILY_RANDOM_MINUTES = "daily_random_minutes";
     public static final String K_DEFAULT_STAY = "default_stay";
     public static final int DEFAULT_STAY_MINUTES = 1;
-    /** 上次尝试同步节假日数据的时间，用于判断启动时是否需要补同步。 */
-    public static final String K_HOLIDAY_SYNC_AT = "holiday_sync_at";
 
     private Config() {
     }
@@ -216,11 +214,4 @@ public final class Config {
         return sp(c).getInt(K_DEFAULT_STAY, 10);
     }
 
-    public static long holidayLastSyncAt(Context c) {
-        return sp(c).getLong(K_HOLIDAY_SYNC_AT, 0L);
-    }
-
-    public static void setHolidayLastSyncAt(Context c, long at) {
-        sp(c).edit().putLong(K_HOLIDAY_SYNC_AT, at).apply();
-    }
 }

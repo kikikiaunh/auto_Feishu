@@ -3,7 +3,6 @@ package com.aunh.timedwake.application.schedule;
 import android.content.Context;
 
 import com.aunh.timedwake.data.config.Config;
-import com.aunh.timedwake.data.holiday.HolidayRepo;
 import com.aunh.timedwake.data.task.TaskRepository;
 
 import org.json.JSONObject;
@@ -15,20 +14,12 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * 每日定时任务：同一批配置既用于「排下一次闹钟」，也用于「响铃后自动往后排」。
  *
- * 数据存在 TaskRepository.dailyList：[{id,h,m,stay,delayMinutes,on,rep,skipHoliday,includeMakeup,punchType}]
+ * 数据存在 TaskRepository.dailyList：[{id,h,m,stay,delayMinutes,on,rep,punchType}]
  *  - h/m：24 小时制，本机时区；
  *  - stay：任务完成后的停留分钟数，到期无其他待执行任务时尝试熄屏；
  *  - delayMinutes：从登记的计划时刻起允许延迟启动的分钟数，不参与选时；
  *  - on：是否启用；
- *  - rep：星期位图，bit0=周一 … bit6=周日（127=每天）；
- *  - skipHoliday：法定放假日（isOffDay=true）不执行；
- *  - includeMakeup：调休上班日（isOffDay=false）即使当天星期没勾也执行。
- *
- * 判定顺序：
- * 1) 先算星期规则（rep）；
- * 2) 查本地节假日数据：放假日 + skipHoliday → 不执行；调休日 + includeMakeup → 执行；
- * 3) 该年没有节假日数据 → 只按星期规则执行（降级，不静默失效）。
- * 这里不会发起任何网络请求，网络状态不影响任务是否执行。
+ *  - rep：按本地日期的星期位图选日，bit0=周一 … bit6=周日（127=每天）。
  */
 public final class DailySchedule {
 
@@ -59,14 +50,6 @@ public final class DailySchedule {
         // 旧数据没有 rep 字段，按「每天」兼容，不让历史任务静默失效
         int v = item.optInt("rep", REP_ALL);
         return v & REP_ALL;
-    }
-
-    public static boolean skipHoliday(JSONObject item) {
-        return item != null && item.optBoolean("skipHoliday", false);
-    }
-
-    public static boolean includeMakeup(JSONObject item) {
-        return item != null && item.optBoolean("includeMakeup", false);
     }
 
     /** Calendar.DAY_OF_WEEK → 位图位。 */
@@ -109,13 +92,11 @@ public final class DailySchedule {
         }
         int h = item.optInt("h", -1);
         int m = item.optInt("m", -1);
-        return nextOccurrenceFrom(c, rep(item), skipHoliday(item), includeMakeup(item),
-                h, m, System.currentTimeMillis(), item.optLong("id"), false);
+        return nextOccurrenceFrom(c, rep(item), h, m, System.currentTimeMillis(), item.optLong("id"), false);
     }
 
     /** 按本地日期查找任务。预览只取首个候选分钟，不消耗随机数或修改计划。 */
-    public static long nextOccurrenceFrom(Context c, int rep, boolean skipHoliday,
-                                          boolean includeMakeup, int hour, int minute,
+    public static long nextOccurrenceFrom(Context c, int rep, int hour, int minute,
                                           long fromMillis, long taskId, boolean preview) {
         if (rep == REP_NONE || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
             return -1L;
@@ -138,7 +119,7 @@ public final class DailySchedule {
             cal.set(Calendar.MILLISECOND, 0);
             Calendar candidate = (Calendar) cal.clone();
             for (int i = 0; i < MAX_LOOKAHEAD_DAYS; i++, cal.add(Calendar.DAY_OF_YEAR, 1)) {
-                if (TaskRepository.dayKey(cal) == consumedDay || !decide(c, cal, rep, skipHoliday, includeMakeup)) {
+                if (TaskRepository.dayKey(cal) == consumedDay || !decide(cal, rep)) {
                     continue;
                 }
                 int count = 0;
@@ -172,7 +153,7 @@ public final class DailySchedule {
             cal.add(Calendar.DAY_OF_YEAR, 1);
         }
         for (int i = 0; i < MAX_LOOKAHEAD_DAYS; i++) {
-            if (TaskRepository.dayKey(cal) != consumedDay && decide(c, cal, rep, skipHoliday, includeMakeup)) {
+            if (TaskRepository.dayKey(cal) != consumedDay && decide(cal, rep)) {
                 return cal.getTimeInMillis();
             }
             cal.add(Calendar.DAY_OF_YEAR, 1);
@@ -180,20 +161,10 @@ public final class DailySchedule {
         return -1L;
     }
 
-    /** 普通日期按星期执行，法定假日和调休上班日分别受对应开关控制。 */
-    private static boolean decide(Context c, Calendar cal, int rep,
-                                   boolean skipHoliday, boolean includeMakeup) {
+    /** 固定任务和随机任务都按用户选中的本地星期执行。 */
+    private static boolean decide(Calendar cal, int rep) {
         int bit = bitOf(cal.get(Calendar.DAY_OF_WEEK));
-        boolean base = (rep & bit) != 0;
-        HolidayRepo.Day day = HolidayRepo.info(c, cal);
-        // 普通日期及缺少当年数据的日期，都沿用用户勾选的星期。
-        if (day == null) {
-            return base;
-        }
-        if (day.offDay) {
-            return !skipHoliday && base;
-        }
-        return includeMakeup || base;
+        return (rep & bit) != 0;
     }
 
     /** 编辑预览和保存提示共用带星期的日期格式。 */
@@ -208,12 +179,8 @@ public final class DailySchedule {
 
     // ---------------- 规则摘要 / 预设 ----------------
 
-    /** 任务卡上的一行规则，例如「周一至周五 · 跳过法定节假日 · 调休日照常执行」。 */
-    public static String ruleSummary(JSONObject item) {
-        return ruleSummary(rep(item), skipHoliday(item), includeMakeup(item));
-    }
-
-    public static String ruleSummary(int rep, boolean skipHoliday, boolean includeMakeup) {
+    /** 任务卡片按实际选中的星期显示重复规则。 */
+    public static String ruleSummary(int rep) {
         StringBuilder sb = new StringBuilder();
         if (rep == REP_ALL) {
             sb.append("每天");
@@ -234,24 +201,18 @@ public final class DailySchedule {
                 sb.append("未选星期");
             }
         }
-        if (skipHoliday) {
-            sb.append(" · 跳过法定节假日");
-        }
-        if (includeMakeup) {
-            sb.append(" · 调休日照常执行");
-        }
         return sb.toString();
     }
 
-    /** 列表和编辑页使用同一套星期、节假日与调休规则识别预设。 */
-    public static int presetOf(int rep, boolean skip, boolean makeup) {
-        if (rep == REP_ALL && skip && makeup) {
+    /** 预设只由星期位图决定，重新编辑时直接回显。 */
+    public static int presetOf(int rep) {
+        if (rep == REP_ALL) {
             return PRESET_DAILY;
         }
-        if (rep == REP_WEEKDAY && skip && makeup) {
+        if (rep == REP_WEEKDAY) {
             return PRESET_WEEKDAY;
         }
-        if (rep == REP_WEEKEND && skip && !makeup) {
+        if (rep == REP_WEEKEND) {
             return PRESET_WEEKEND;
         }
         return PRESET_CUSTOM;

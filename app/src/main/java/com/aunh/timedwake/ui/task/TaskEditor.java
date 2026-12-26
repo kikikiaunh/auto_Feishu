@@ -2,10 +2,12 @@ package com.aunh.timedwake.ui.task;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.NumberPicker;
 import android.widget.RadioGroup;
-import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -35,12 +37,17 @@ public final class TaskEditor {
         this.changed = changed;
     }
 
-    /** 添加/编辑任务：滚轮选时 + 4 个预设 / 7 天多选 + 节假日两个独立开关。 */
+    /** 添加和编辑共用时分滚轮、星期预设和两组分钟输入。 */
     public void show(final JSONObject existing) {
         View content = activity.getLayoutInflater().inflate(R.layout.dialog_time_picker, null);
         NumberPicker npHour = content.findViewById(R.id.np_hour);
         NumberPicker npMinute = content.findViewById(R.id.np_minute);
-        NumberPicker npStay = content.findViewById(R.id.np_stay);
+        EditText stayInput = content.findViewById(R.id.et_stay_minutes);
+        EditText delayInput = content.findViewById(R.id.et_delay_minutes);
+        View stayMinus = content.findViewById(R.id.btn_stay_minus);
+        View stayPlus = content.findViewById(R.id.btn_stay_plus);
+        View delayMinus = content.findViewById(R.id.btn_delay_minus);
+        View delayPlus = content.findViewById(R.id.btn_delay_plus);
         // 即使整组隐藏也先回填原选择，修改时间或重复规则不会清空打卡类型。
         RadioGroup punchGroup = content.findViewById(R.id.rg_punch_type);
         TaskRepository.PunchType savedPunch = TaskRepository.punchType(existing);
@@ -53,10 +60,8 @@ public final class TaskEditor {
         punchGroup.check(checkedPunch);
         content.findViewById(R.id.ll_punch_type).setVisibility(Config.feishuPunchEnabled(activity) ? View.VISIBLE : View.GONE);
         Switch swEnabled = content.findViewById(R.id.sw_enabled);
-        Switch swSkip = content.findViewById(R.id.sw_skip_holiday);
-        Switch swMakeup = content.findViewById(R.id.sw_include_makeup);
         TextView tvPreview = content.findViewById(R.id.tv_rule_preview);
-        TextView stayValue = content.findViewById(R.id.tv_stay_value);
+        View customDays = content.findViewById(R.id.ll_custom_days);
         ToggleButton[] dayBtns = {
                 content.findViewById(R.id.tg_day_mon), content.findViewById(R.id.tg_day_tue),
                 content.findViewById(R.id.tg_day_wed), content.findViewById(R.id.tg_day_thu),
@@ -79,61 +84,90 @@ public final class TaskEditor {
         npMinute.setMaxValue(59);
         npMinute.setFormatter(v -> String.format(Locale.US, "%02d", v));
 
-        npStay.setMinValue(0);
-        npStay.setMaxValue(120);
-        npStay.setFormatter(v -> String.valueOf(v));
-
         int h = existing != null ? existing.optInt("h", 8) : 8;
         int m = existing != null ? existing.optInt("m", 0) : 0;
         int stay = existing != null ? existing.optInt("stay", Config.defaultStay(activity))
                 : Config.DEFAULT_STAY_MINUTES;
         boolean on = existing == null || existing.optBoolean("on", true);
 
-        // 新任务默认「每天」预设（含跳过节假日 + 含调休）；老任务没有规则字段时保持原有每天行为
+        // 位图决定首次展开状态。自定义编辑中改变时分或星期不会自动收起。
         int initRep = DailySchedule.rep(existing);
-        boolean initSkip = existing == null || DailySchedule.skipHoliday(existing);
-        boolean initMakeup = existing == null || DailySchedule.includeMakeup(existing);
+        int initialPreset = DailySchedule.presetOf(initRep);
+        customDays.setVisibility(initialPreset == DailySchedule.PRESET_CUSTOM ? View.VISIBLE : View.GONE);
+        highlightPreset(presetChips, initialPreset);
 
         npHour.setValue(clamp(h, 0, 23));
         npMinute.setValue(clamp(m, 0, 59));
-        npStay.setValue(clamp(stay, 0, 120));
         swEnabled.setChecked(on);
 
-        // 零分钟只省略完成后的等待，不会停用任务。
-        stayValue.setText(npStay.getValue() == 0 ? "不额外停留" : npStay.getValue() + " 分钟");
-        npStay.setOnValueChangedListener((picker, oldValue, newValue) ->
-                stayValue.setText(newValue == 0 ? "不额外停留" : newValue + " 分钟"));
-        content.findViewById(R.id.btn_toggle_stay).setOnClickListener(v -> {
-            boolean showing = npStay.getVisibility() == View.VISIBLE;
-            npStay.clearFocus();
-            npStay.setVisibility(showing ? View.GONE : View.VISIBLE);
-            content.findViewById(R.id.tv_stay_arrow).setRotation(showing ? 0f : 90f);
-            stayValue.setText(npStay.getValue() == 0 ? "不额外停留" : npStay.getValue() + " 分钟");
-            if (!showing) {
-                npStay.post(() -> ((ScrollView) content).smoothScrollTo(0, npStay.getBottom()));
+        // 回填、键入和加减都由输入框的监听同步按钮状态。空值、溢出或越界记为 -1，不沿用旧值。
+        // 停留 0 分钟只省略任务完成后的等待。
+        final int[] stayMinutes = {clamp(stay, 0, 120)};
+        stayInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
             }
-        });
 
-        // 允许延迟从原计划时间计算，与执行上限和完成后停留分别计算。
-        NumberPicker delay = content.findViewById(R.id.np_delay);
-        TextView delayLabel = content.findViewById(R.id.btn_toggle_delay);
-        delay.setMinValue(1);
-        delay.setMaxValue(60);
-        delay.setValue(TaskRepository.delayMinutes(existing));
-        delayLabel.setText("允许延迟　" + delay.getValue() + " 分钟　›");
-        delay.setOnValueChangedListener((picker, oldValue, value) -> delayLabel.setText("允许延迟　" + value + " 分钟　›"));
-        delayLabel.setOnClickListener(v -> {
-            delay.clearFocus();
-            boolean expand = delay.getVisibility() == View.GONE;
-            delay.setVisibility(expand ? View.VISIBLE : View.GONE);
-            delayLabel.setText("允许延迟　" + delay.getValue() + " 分钟　›");
-            if (expand) {
-                delay.post(() -> ((ScrollView) content).smoothScrollTo(0, delay.getBottom()));
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                int value;
+                try {
+                    value = Integer.parseInt(text.toString());
+                } catch (NumberFormatException e) {
+                    value = -1;
+                }
+                if (value < 0 || value > 120) {
+                    value = -1;
+                }
+                stayMinutes[0] = value;
+                stayMinus.setEnabled(value > 0);
+                stayPlus.setEnabled(value >= 0 && value < 120);
+                stayMinus.setAlpha(stayMinus.isEnabled() ? 1f : 0.35f);
+                stayPlus.setAlpha(stayPlus.isEnabled() ? 1f : 0.35f);
             }
         });
+        stayInput.setText(String.valueOf(stayMinutes[0]));
+        stayMinus.setOnClickListener(v -> stayInput.setText(String.valueOf(stayMinutes[0] - 1)));
+        stayPlus.setOnClickListener(v -> stayInput.setText(String.valueOf(stayMinutes[0] + 1)));
+
+        // 允许延迟从登记的计划时刻开始计算，最少 1 分钟，与停留时间独立。
+        final int[] delayMinutes = {TaskRepository.delayMinutes(existing)};
+        delayInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                int value;
+                try {
+                    value = Integer.parseInt(text.toString());
+                } catch (NumberFormatException e) {
+                    value = -1;
+                }
+                if (value < 1 || value > 60) {
+                    value = -1;
+                }
+                delayMinutes[0] = value;
+                delayMinus.setEnabled(value > 1);
+                delayPlus.setEnabled(value >= 1 && value < 60);
+                delayMinus.setAlpha(delayMinus.isEnabled() ? 1f : 0.35f);
+                delayPlus.setAlpha(delayPlus.isEnabled() ? 1f : 0.35f);
+            }
+        });
+        delayInput.setText(String.valueOf(delayMinutes[0]));
+        delayMinus.setOnClickListener(v -> delayInput.setText(String.valueOf(delayMinutes[0] - 1)));
+        delayPlus.setOnClickListener(v -> delayInput.setText(String.valueOf(delayMinutes[0] + 1)));
+
         applyRep(dayBtns, initRep);
-        swSkip.setChecked(initSkip);
-        swMakeup.setChecked(initMakeup);
 
         final boolean[] updating = {false};
         Runnable refreshPreview = () -> {
@@ -141,9 +175,7 @@ public final class TaskEditor {
                 return;
             }
             int rep = readRep(dayBtns);
-            highlightPreset(presetChips, DailySchedule.presetOf(rep, swSkip.isChecked(), swMakeup.isChecked()));
-            updateDialogPreview(tvPreview, rep, swSkip.isChecked(), swMakeup.isChecked(),
-                    npHour.getValue(), npMinute.getValue(), existing);
+            updateDialogPreview(tvPreview, rep, npHour.getValue(), npMinute.getValue(), existing);
         };
 
         npHour.setOnValueChangedListener((picker, oldValue, newValue) -> refreshPreview.run());
@@ -151,22 +183,20 @@ public final class TaskEditor {
         for (ToggleButton b : dayBtns) {
             b.setOnCheckedChangeListener((button, checked) -> refreshPreview.run());
         }
-        swSkip.setOnCheckedChangeListener((button, checked) -> refreshPreview.run());
-        swMakeup.setOnCheckedChangeListener((button, checked) -> refreshPreview.run());
 
-        // 预设 = 一次性套用一组常用配置，之后的微调会显示为「自定义」
+        // 自定义沿用当前勾选。切回预设时一次性更新七天，最后只刷新一次预览。
         final int[] presetReps = {DailySchedule.REP_ALL, DailySchedule.REP_WEEKDAY, DailySchedule.REP_WEEKEND};
         for (int i = 0; i < presetChips.length; i++) {
             final int idx = i;
             presetChips[i].setOnClickListener(v -> {
+                highlightPreset(presetChips, idx);
                 if (idx == DailySchedule.PRESET_CUSTOM) {
-                    highlightPreset(presetChips, DailySchedule.PRESET_CUSTOM);
+                    customDays.setVisibility(View.VISIBLE);
                     return;
                 }
+                customDays.setVisibility(View.GONE);
                 updating[0] = true;
                 applyRep(dayBtns, presetReps[idx]);
-                swSkip.setChecked(true);
-                swMakeup.setChecked(idx != DailySchedule.PRESET_WEEKEND);
                 updating[0] = false;
                 refreshPreview.run();
             });
@@ -201,8 +231,17 @@ public final class TaskEditor {
             // 先提交滚轮输入框中尚在编辑的数字，再读取实际选值。
             npHour.clearFocus();
             npMinute.clearFocus();
-            npStay.clearFocus();
-            delay.clearFocus();
+            // 即使输入框仍有焦点，也只提交本次完整、有效的分钟值。
+            if (stayMinutes[0] == -1) {
+                stayInput.setError("请输入 0 至 120 的整数");
+                stayInput.requestFocus();
+                return;
+            }
+            if (delayMinutes[0] == -1) {
+                delayInput.setError("请输入 1 至 60 的整数");
+                delayInput.requestFocus();
+                return;
+            }
             int rep = readRep(dayBtns);
             if (rep == 0) {
                 toast("请至少选择一天");
@@ -216,8 +255,7 @@ public final class TaskEditor {
                 punch = TaskRepository.PunchType.CLOCK_OUT;
             }
             String message = tasks.saveDaily(existing, npHour.getValue(), npMinute.getValue(),
-                    npStay.getValue(), delay.getValue(), swEnabled.isChecked(), rep,
-                    swSkip.isChecked(), swMakeup.isChecked(), punch);
+                    stayMinutes[0], delayMinutes[0], swEnabled.isChecked(), rep, punch);
             if (message == null) {
                 toast("无法读写任务列表，任务未保存");
                 return;
@@ -260,7 +298,7 @@ public final class TaskEditor {
         }
     }
 
-    private void updateDialogPreview(TextView tv, int rep, boolean skip, boolean makeup, int h, int m, JSONObject existing) {
+    private void updateDialogPreview(TextView tv, int rep, int h, int m, JSONObject existing) {
         if (rep == 0) {
             tv.setText("请至少选择一天");
             return;
@@ -271,7 +309,7 @@ public final class TaskEditor {
         if (range == 0 && existing != null && (existing.optInt("h") != h || existing.optInt("m") != m)) {
             id = 0;
         }
-        long next = DailySchedule.nextOccurrenceFrom(activity, rep, skip, makeup, h, m,
+        long next = DailySchedule.nextOccurrenceFrom(activity, rep, h, m,
                 System.currentTimeMillis(), id, true);
         if (range > 0 && next > 0) {
             // 滚轮只展示可用范围，正式登记时间由保存结果和首页顶部显示。

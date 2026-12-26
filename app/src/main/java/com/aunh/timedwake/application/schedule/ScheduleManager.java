@@ -163,7 +163,7 @@ public final class ScheduleManager {
         return false;
     }
 
-    /** 日历或随机范围改变后先核对到期任务，再按最新配置安排未来计划。 */
+    /** 随机范围改变后先核对到期任务，再按最新配置安排未来计划。 */
     public static int rescheduleIfChanged(Context c) {
         return TaskRecovery.reconcile(c, false, null);
     }
