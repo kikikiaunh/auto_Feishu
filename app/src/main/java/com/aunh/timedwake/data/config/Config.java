@@ -13,7 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** 目标应用、功能开关及同步时间，沿用原有 SharedPreferences 键。 */
+/** 目标应用、飞书设置和任务随机范围，沿用原有 SharedPreferences 键。 */
 public final class Config {
 
     public static final String PREFS = "demo_cfg";
@@ -70,7 +70,7 @@ public final class Config {
         return sp(c).getLong("action_revision", 0L);
     }
 
-    /** 全部目标应用共用。关闭时保留输入值，未填写或为零时按原定时分排程。 */
+    /** 全部目标应用共用。关闭时保留上次保存的分钟数，关闭、未填写或为零时均按原定时分排程。 */
     public static int dailyRandomMinutes(Context c) {
         SharedPreferences prefs = sp(c);
         return prefs.getBoolean(K_DAILY_RANDOM_ENABLED, false) ? prefs.getInt(K_DAILY_RANDOM_MINUTES, 0) : 0;

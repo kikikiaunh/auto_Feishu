@@ -10,6 +10,7 @@ import android.os.Looper;
 import com.aunh.timedwake.ClickAccessibilityService;
 import com.aunh.timedwake.LaunchActivity;
 import com.aunh.timedwake.WakeupService;
+import com.aunh.timedwake.application.schedule.DailySchedule;
 import com.aunh.timedwake.application.schedule.ScheduleManager;
 import com.aunh.timedwake.common.log.LogBuffer;
 import com.aunh.timedwake.data.task.TaskRepository;
@@ -20,6 +21,8 @@ import com.aunh.timedwake.platform.power.WakeLockController;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.util.Calendar;
 
 /** 主线程协调广播、排队、取消和交接。只有当前计划能产生请求，同一计划只消费一次。 */
 public final class TaskScheduler {
@@ -55,14 +58,26 @@ public final class TaskScheduler {
     /** 返回是否成功登记了下一次闹钟。消费失败保留原计划，后续独立检查仍按原计划判断有效期。 */
     static boolean consume(Context c, JSONObject task, long plannedAt) {
         long id = task.optLong("id");
-        TaskRun run;
+        // 广播和巡检只核对尚未消费的原计划日。0 表示本次不创建新轮次。
+        int dayToConsume = 0;
         if (TaskRepository.consumedAt(c, id) != plannedAt) {
-            run = TaskRun.consume(c, id, plannedAt);
+            Calendar plannedDay = TaskRepository.plannedDay(c, id, plannedAt);
+            if (DailySchedule.decide(plannedDay, DailySchedule.rep(task))) {
+                dayToConsume = TaskRepository.dayKey(plannedDay);
+            } else {
+                // 旧版补班计划可能已到期。只撤销该登记，保留上一轮的排队、回切和消费记录。
+                TaskRepository.clearPlan(c, id);
+                LogBuffer.i("STAGE=TASK_SKIPPED reason=WEEKDAY_MISMATCH id=" + id + " plannedAt=" + plannedAt);
+            }
+        }
+        TaskRun run;
+        if (dayToConsume != 0) {
+            run = TaskRun.consume(c, id, plannedAt, dayToConsume);
             if (run == null) {
                 return false;
             }
         } else {
-            // 已经消费的时间点只恢复原记录，不能重新创建执行实例或重置停留时间。
+            // 已消费或已跳过的计划只能恢复已有记录，不重置执行或停留时间。
             run = TaskRun.read(c, id);
         }
         if (run != null) {

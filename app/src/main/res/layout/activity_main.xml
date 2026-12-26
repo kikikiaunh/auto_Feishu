@@ -374,51 +374,56 @@
                     android:id="@+id/ll_daily_random_range"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
+                    android:orientation="vertical"
                     android:visibility="gone">
 
-                    <TextView
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:labelFor="@id/et_daily_random_minutes"
+                            android:text="随机范围　±"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp" />
+
+                        <EditText
+                            android:id="@+id/et_daily_random_minutes"
+                            android:layout_width="96dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginLeft="8dp"
+                            android:layout_marginRight="8dp"
+                            android:gravity="center"
+                            android:hint="1 至 60"
+                            android:imeOptions="actionDone"
+                            android:inputType="number"
+                            android:minHeight="48dp"
+                            android:saveEnabled="false"
+                            android:singleLine="true"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="分钟"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btn_save_daily_random"
+                        style="@style/SmallButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:labelFor="@id/et_daily_random_minutes"
-                        android:text="随机范围　±"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
-
-                    <EditText
-                        android:id="@+id/et_daily_random_minutes"
-                        android:layout_width="96dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginLeft="8dp"
-                        android:layout_marginRight="8dp"
-                        android:gravity="center"
-                        android:hint="1 至 60"
-                        android:imeOptions="actionDone"
-                        android:inputType="number"
+                        android:layout_gravity="end"
+                        android:layout_marginTop="8dp"
                         android:minHeight="48dp"
-                        android:saveEnabled="false"
-                        android:singleLine="true"
-                        android:textSize="15sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="分钟"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
+                        android:text="保存随机范围" />
                 </LinearLayout>
-
-                <Button
-                    android:id="@+id/btn_save_daily_random"
-                    style="@style/SmallButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="end"
-                    android:layout_marginTop="8dp"
-                    android:minHeight="48dp"
-                    android:text="保存随机范围"
-                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

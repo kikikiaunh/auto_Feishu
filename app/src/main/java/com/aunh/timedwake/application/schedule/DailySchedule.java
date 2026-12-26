@@ -161,8 +161,8 @@ public final class DailySchedule {
         return -1L;
     }
 
-    /** 固定任务和随机任务都按用户选中的本地星期执行。 */
-    private static boolean decide(Calendar cal, int rep) {
+    /** 固定与随机选日、旧计划到期核对共用同一星期规则。 */
+    public static boolean decide(Calendar cal, int rep) {
         int bit = bitOf(cal.get(Calendar.DAY_OF_WEEK));
         return (rep & bit) != 0;
     }
@@ -186,8 +186,6 @@ public final class DailySchedule {
             sb.append("每天");
         } else if (rep == REP_WEEKDAY) {
             sb.append("周一至周五");
-        } else if (rep == REP_WEEKEND) {
-            sb.append("周六、周日");
         } else {
             for (int i = 0; i < 7; i++) {
                 if ((rep & (1 << i)) != 0) {

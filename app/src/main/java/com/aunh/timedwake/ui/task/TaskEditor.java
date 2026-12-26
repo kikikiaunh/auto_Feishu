@@ -20,6 +20,7 @@ import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRepository;
 import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.feature.feishu.account.FeishuAccountManager;
+import com.aunh.timedwake.ui.MinuteInputFilter;
 
 import org.json.JSONObject;
 
@@ -58,7 +59,7 @@ public final class TaskEditor {
             checkedPunch = R.id.rb_clock_out;
         }
         punchGroup.check(checkedPunch);
-        content.findViewById(R.id.ll_punch_type).setVisibility(Config.feishuPunchEnabled(activity) ? View.VISIBLE : View.GONE);
+        punchGroup.setVisibility(Config.feishuPunchEnabled(activity) ? View.VISIBLE : View.GONE);
         Switch swEnabled = content.findViewById(R.id.sw_enabled);
         TextView tvPreview = content.findViewById(R.id.tv_rule_preview);
         View customDays = content.findViewById(R.id.ll_custom_days);
@@ -100,72 +101,11 @@ public final class TaskEditor {
         npMinute.setValue(clamp(m, 0, 59));
         swEnabled.setChecked(on);
 
-        // 回填、键入和加减都由输入框的监听同步按钮状态。空值、溢出或越界记为 -1，不沿用旧值。
-        // 停留 0 分钟只省略任务完成后的等待。
+        // 停留允许为 0。延迟从计划时刻起算，至少 1 分钟。两组状态仅在本次编辑中使用。
         final int[] stayMinutes = {clamp(stay, 0, 120)};
-        stayInput.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence text, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable text) {
-                int value;
-                try {
-                    value = Integer.parseInt(text.toString());
-                } catch (NumberFormatException e) {
-                    value = -1;
-                }
-                if (value < 0 || value > 120) {
-                    value = -1;
-                }
-                stayMinutes[0] = value;
-                stayMinus.setEnabled(value > 0);
-                stayPlus.setEnabled(value >= 0 && value < 120);
-                stayMinus.setAlpha(stayMinus.isEnabled() ? 1f : 0.35f);
-                stayPlus.setAlpha(stayPlus.isEnabled() ? 1f : 0.35f);
-            }
-        });
-        stayInput.setText(String.valueOf(stayMinutes[0]));
-        stayMinus.setOnClickListener(v -> stayInput.setText(String.valueOf(stayMinutes[0] - 1)));
-        stayPlus.setOnClickListener(v -> stayInput.setText(String.valueOf(stayMinutes[0] + 1)));
-
-        // 允许延迟从登记的计划时刻开始计算，最少 1 分钟，与停留时间独立。
         final int[] delayMinutes = {TaskRepository.delayMinutes(existing)};
-        delayInput.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence text, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable text) {
-                int value;
-                try {
-                    value = Integer.parseInt(text.toString());
-                } catch (NumberFormatException e) {
-                    value = -1;
-                }
-                if (value < 1 || value > 60) {
-                    value = -1;
-                }
-                delayMinutes[0] = value;
-                delayMinus.setEnabled(value > 1);
-                delayPlus.setEnabled(value >= 1 && value < 60);
-                delayMinus.setAlpha(delayMinus.isEnabled() ? 1f : 0.35f);
-                delayPlus.setAlpha(delayPlus.isEnabled() ? 1f : 0.35f);
-            }
-        });
-        delayInput.setText(String.valueOf(delayMinutes[0]));
-        delayMinus.setOnClickListener(v -> delayInput.setText(String.valueOf(delayMinutes[0] - 1)));
-        delayPlus.setOnClickListener(v -> delayInput.setText(String.valueOf(delayMinutes[0] + 1)));
+        bindMinuteInput(stayInput, stayMinus, stayPlus, stayMinutes, 0, 120);
+        bindMinuteInput(delayInput, delayMinus, delayPlus, delayMinutes, 1, 60);
 
         applyRep(dayBtns, initRep);
 
@@ -276,6 +216,42 @@ public final class TaskEditor {
         dlg.show();
     }
 
+    /** 回填、键入和加减共用一次校验。minutes[0] 保存本行当前值，-1 表示尚不能提交。 */
+    private void bindMinuteInput(EditText input, View minus, View plus, int[] minutes, int minimum, int maximum) {
+        MinuteInputFilter.attach(input);
+        input.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                int value;
+                try {
+                    value = Integer.parseInt(text.toString());
+                } catch (NumberFormatException e) {
+                    // 允许编辑时暂时清空，整数溢出同样不能沿用之前的值。
+                    value = -1;
+                }
+                if (value < minimum || value > maximum) {
+                    value = -1;
+                }
+                minutes[0] = value;
+                minus.setEnabled(value > minimum);
+                plus.setEnabled(value >= minimum && value < maximum);
+                minus.setAlpha(minus.isEnabled() ? 1f : 0.35f);
+                plus.setAlpha(plus.isEnabled() ? 1f : 0.35f);
+            }
+        });
+        input.setText(String.valueOf(minutes[0]));
+        minus.setOnClickListener(v -> input.setText(String.valueOf(minutes[0] - 1)));
+        plus.setOnClickListener(v -> input.setText(String.valueOf(minutes[0] + 1)));
+    }
+
     private int readRep(ToggleButton[] dayBtns) {
         int rep = 0;
         for (int i = 0; i < dayBtns.length; i++) {
@@ -312,7 +288,7 @@ public final class TaskEditor {
         long next = DailySchedule.nextOccurrenceFrom(activity, rep, h, m,
                 System.currentTimeMillis(), id, true);
         if (range > 0 && next > 0) {
-            // 滚轮只展示可用范围，正式登记时间由保存结果和首页顶部显示。
+            // 预览文本显示可用时间范围，正式登记时间由保存结果和首页顶部显示。
             int last = Math.min(23 * 60 + 59, h * 60 + m + range);
             tv.setText("随机范围  " + DailySchedule.formatDay(next) + String.format(Locale.CHINA, " 至 %02d:%02d", last / 60, last % 60));
             return;

@@ -11,6 +11,7 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 
 import java.util.Calendar;
+import java.util.TimeZone;
 
 /** 统一读写每日任务列表，沿用原存储位置和任务 ID。 */
 public final class TaskRepository {
@@ -136,6 +137,21 @@ public final class TaskRepository {
     /** 先核对当前登记时间，迟到的旧广播不得重排或覆盖新计划。 */
     public static long plannedAt(Context c, long id) {
         return c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getLong("planned:" + id, -1L);
+    }
+
+    /** 还原登记时的本地年月日。只有未保存计划日的旧闹钟才按原时间戳和本机时区推算。 */
+    public static Calendar plannedDay(Context c, long id, long at) {
+        int key = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE).getInt("plannedDay:" + id, 0);
+        if (key == 0) {
+            Calendar day = Calendar.getInstance();
+            day.setTimeInMillis(at);
+            return day;
+        }
+        // 已有日期只用于核对星期和记录消费日，用固定时区还原，避免设备换时区后重新解释闹钟时刻。
+        Calendar day = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        day.clear();
+        day.set(key / 10000, key / 100 % 100 - 1, key % 100);
+        return day;
     }
 
     public static long consumedAt(Context c, long id) {

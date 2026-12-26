@@ -48,7 +48,7 @@ public final class TaskRun {
     }
 
     /** 消费标记、排队顺序和首个恢复点在同一次提交中写入，不能先清计划再单独入队。 */
-    public static TaskRun consume(Context c, long id, long at) {
+    public static TaskRun consume(Context c, long id, long at, int plannedDay) {
         SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
         try {
             long order = prefs.getLong("run_order", 0) + 1;
@@ -59,10 +59,9 @@ public final class TaskRun {
             SharedPreferences.Editor rollback = prefs.edit().putString("run:" + id, prefs.getString("run:" + id, null))
                     .putLong("run_order", order - 1);
             TaskRepository.backupConsumed(prefs, id, rollback);
-            // 使用登记时的日期，不能按实际唤醒时刻或新的时区推算；旧闹钟才按原时间戳兼容。
-            int day = prefs.getInt("plannedDay:" + id, 0);
+            // 消费日期沿用调度器核对过的原计划日，不能按实际唤醒时间重新取值。
             SharedPreferences.Editor edit = prefs.edit().putLong("consumed:" + id, at)
-                    .putInt("consumedDay:" + id, day != 0 ? day : TaskRepository.dayKey(at))
+                    .putInt("consumedDay:" + id, plannedDay)
                     .putLong("run_order", order).putString("run:" + id, run.savedRecord);
             TaskRepository.clearPlan(prefs, id, edit, rollback);
             if (edit.commit()) {

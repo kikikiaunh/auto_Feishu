@@ -23,7 +23,7 @@ public final class ScheduleManager {
     private ScheduleManager() {
     }
 
-    /** 一次保存开关和最终输入。空值删除数字，关闭时保留有效数字但不参与排程。 */
+    /** 一次保存开关和分钟数。空值删除数字，关闭时沿用上次保存的分钟数并按固定时分排程。 */
     public static boolean setRandomRange(Context c, boolean enabled, Integer minutes) {
         SharedPreferences prefs = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
         boolean previous = prefs.getBoolean(Config.K_DAILY_RANDOM_ENABLED, false);
@@ -68,7 +68,8 @@ public final class ScheduleManager {
             return false;
         }
         if (changed) {
-            rescheduleIfChanged(c);
+            // 仅在有效范围改变且提交成功后核对到期任务和未来计划。
+            TaskRecovery.reconcile(c, false, null);
         }
         return true;
     }
@@ -161,10 +162,5 @@ public final class ScheduleManager {
             TaskAlerts.show(c, task.optLong("id"), 0, "ALARM");
         }
         return false;
-    }
-
-    /** 随机范围改变后先核对到期任务，再按最新配置安排未来计划。 */
-    public static int rescheduleIfChanged(Context c) {
-        return TaskRecovery.reconcile(c, false, null);
     }
 }

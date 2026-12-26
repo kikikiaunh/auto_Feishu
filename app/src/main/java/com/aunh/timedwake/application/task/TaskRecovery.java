@@ -55,6 +55,11 @@ public final class TaskRecovery {
                 TaskScheduler.restore(c, task, run);
             }
             if (!exact) {
+                // 缺少精确闹钟权限时不能重新登记，先撤销不再符合星期的未消费计划。
+                if (planned > 0 && TaskRepository.consumedAt(c, id) != planned
+                        && !DailySchedule.decide(TaskRepository.plannedDay(c, id, planned), DailySchedule.rep(task))) {
+                    TaskRepository.clearPlan(c, id);
+                }
                 alarmBlocked = true;
                 continue;
             }

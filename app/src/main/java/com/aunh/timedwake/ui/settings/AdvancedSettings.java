@@ -16,6 +16,7 @@ import android.widget.Toast;
 import com.aunh.timedwake.R;
 import com.aunh.timedwake.application.schedule.ScheduleManager;
 import com.aunh.timedwake.data.config.Config;
+import com.aunh.timedwake.ui.MinuteInputFilter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,25 +75,23 @@ public final class AdvancedSettings {
         // 页面重建时只回填已保存的开关和分钟数，避免把编辑中的内容当作生效配置。
         SharedPreferences prefs = activity.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
         Switch random = activity.findViewById(R.id.sw_daily_random);
-        View rangeRow = activity.findViewById(R.id.ll_daily_random_range);
+        View rangeEditor = activity.findViewById(R.id.ll_daily_random_range);
         EditText minutes = activity.findViewById(R.id.et_daily_random_minutes);
-        Button saveRangeButton = activity.findViewById(R.id.btn_save_daily_random);
         random.setChecked(prefs.getBoolean(Config.K_DAILY_RANDOM_ENABLED, false));
         if (prefs.contains(Config.K_DAILY_RANDOM_MINUTES)) {
             minutes.setText(String.valueOf(prefs.getInt(Config.K_DAILY_RANDOM_MINUTES, 0)));
         }
-        rangeRow.setVisibility(random.isChecked() ? View.VISIBLE : View.GONE);
-        saveRangeButton.setVisibility(rangeRow.getVisibility());
+        MinuteInputFilter.attach(minutes);
+        rangeEditor.setVisibility(random.isChecked() ? View.VISIBLE : View.GONE);
         random.setOnCheckedChangeListener((button, checked) -> {
             // 开启只展开编辑区。仅在关闭已生效的范围时写入，取消未保存的开启不触发排程。
             if (!checked && prefs.getBoolean(Config.K_DAILY_RANDOM_ENABLED, false)) {
                 saveRandomRange(minutes, random);
             }
-            // 关闭失败时开关已恢复，输入行和按钮都按最终状态显示。
-            rangeRow.setVisibility(random.isChecked() ? View.VISIBLE : View.GONE);
-            saveRangeButton.setVisibility(rangeRow.getVisibility());
+            // 关闭失败时开关已恢复，整组按最终状态显示。
+            rangeEditor.setVisibility(random.isChecked() ? View.VISIBLE : View.GONE);
         });
-        saveRangeButton.setOnClickListener(v -> saveRandomRange(minutes, random));
+        activity.findViewById(R.id.btn_save_daily_random).setOnClickListener(v -> saveRandomRange(minutes, random));
     }
 
     /** 点击保存时校验完整输入，关闭时保留上次保存的分钟数。 */
@@ -100,14 +99,13 @@ public final class AdvancedSettings {
         SharedPreferences prefs = activity.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
         Integer saved = prefs.contains(Config.K_DAILY_RANDOM_MINUTES) ? prefs.getInt(Config.K_DAILY_RANDOM_MINUTES, 0) : null;
         boolean enabled = random.isChecked();
-        String text = minutes.getText().toString();
         Integer value = null;
         if (!enabled) {
             // 未提交的输入不参与关闭操作，保留已保存的空值和 0 的区别。
             value = saved;
-        } else if (!text.isEmpty()) {
+        } else if (minutes.length() > 0) {
             try {
-                value = Integer.valueOf(text);
+                value = Integer.valueOf(minutes.getText().toString());
             } catch (NumberFormatException e) {
                 // 超长数字也按非法输入处理，不能截取一个合法前缀。
                 value = -1;

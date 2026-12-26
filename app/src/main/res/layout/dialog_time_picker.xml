@@ -90,65 +90,58 @@
             android:textSize="13sp" />
 
         <!-- 和首页的自动打卡开关联动，关闭时不占用编辑页空间。 -->
-        <LinearLayout
-            android:id="@+id/ll_punch_type"
+        <RadioGroup
+            android:id="@+id/rg_punch_type"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:orientation="vertical"
+            android:orientation="horizontal"
             android:visibility="gone">
 
-            <RadioGroup
-                android:id="@+id/rg_punch_type"
-                android:layout_width="match_parent"
+            <RadioButton
+                android:id="@+id/rb_punch_none"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:background="@drawable/bg_day_toggle"
+                android:button="@null"
+                android:gravity="center"
+                android:minHeight="48dp"
+                android:padding="0dp"
+                android:text="不打卡"
+                android:textColor="@color/day_toggle_text"
+                android:textSize="14sp" />
 
-                <RadioButton
-                    android:id="@+id/rb_punch_none"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_day_toggle"
-                    android:button="@null"
-                    android:gravity="center"
-                    android:minHeight="48dp"
-                    android:padding="0dp"
-                    android:text="不打卡"
-                    android:textColor="@color/day_toggle_text"
-                    android:textSize="14sp" />
+            <RadioButton
+                android:id="@+id/rb_clock_in"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:layout_weight="1.2"
+                android:background="@drawable/bg_day_toggle"
+                android:button="@null"
+                android:gravity="center"
+                android:minHeight="48dp"
+                android:padding="0dp"
+                android:text="上班打卡"
+                android:textColor="@color/day_toggle_text"
+                android:textSize="14sp" />
 
-                <RadioButton
-                    android:id="@+id/rb_clock_in"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="8dp"
-                    android:layout_weight="1.2"
-                    android:background="@drawable/bg_day_toggle"
-                    android:button="@null"
-                    android:gravity="center"
-                    android:minHeight="48dp"
-                    android:padding="0dp"
-                    android:text="上班打卡"
-                    android:textColor="@color/day_toggle_text"
-                    android:textSize="14sp" />
-
-                <RadioButton
-                    android:id="@+id/rb_clock_out"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="8dp"
-                    android:layout_weight="1.2"
-                    android:background="@drawable/bg_day_toggle"
-                    android:button="@null"
-                    android:gravity="center"
-                    android:minHeight="48dp"
-                    android:padding="0dp"
-                    android:text="下班打卡"
-                    android:textColor="@color/day_toggle_text"
-                    android:textSize="14sp" />
-            </RadioGroup>
-        </LinearLayout>
+            <RadioButton
+                android:id="@+id/rb_clock_out"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:layout_weight="1.2"
+                android:background="@drawable/bg_day_toggle"
+                android:button="@null"
+                android:gravity="center"
+                android:minHeight="48dp"
+                android:padding="0dp"
+                android:text="下班打卡"
+                android:textColor="@color/day_toggle_text"
+                android:textSize="14sp" />
+        </RadioGroup>
 
         <!-- 周一至周五预留更多宽度，放大字体时允许分行。 -->
         <LinearLayout
