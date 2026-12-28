@@ -143,7 +143,7 @@
                 android:textSize="14sp" />
         </RadioGroup>
 
-        <!-- 周一至周五预留更多宽度，放大字体时允许分行。 -->
+        <!-- 「工作日」预设保留较宽的按钮，放大字体时允许分行。 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -173,7 +173,7 @@
                 android:layout_weight="1.8"
                 android:background="@drawable/bg_preset_chip"
                 android:gravity="center"
-                android:text="周一至周五"
+                android:text="工作日"
                 android:textColor="@color/preset_chip_text"
                 android:textSize="13sp" />
 

@@ -185,7 +185,7 @@ public final class DailySchedule {
         if (rep == REP_ALL) {
             sb.append("每天");
         } else if (rep == REP_WEEKDAY) {
-            sb.append("周一至周五");
+            sb.append("工作日");
         } else {
             for (int i = 0; i < 7; i++) {
                 if ((rep & (1 << i)) != 0) {
