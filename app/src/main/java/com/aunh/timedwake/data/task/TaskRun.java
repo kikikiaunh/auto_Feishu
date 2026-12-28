@@ -231,6 +231,40 @@ public final class TaskRun {
         return phase == Phase.RESTORING || phase == Phase.RESTORE_SENT;
     }
 
+    /** 业务失败后即使已回到原身份也应报告原错误。旧轮次及正常回切没有这个字段。 */
+    public String switchFailure() {
+        return record.optString("switchFailure", "");
+    }
+
+    /** 普通试切未读回时仅保留原同名组内的选行提示，不能当作已经发出的回切动作。 */
+    public int interruptedRank() {
+        return record.optInt("interruptedRank", -1);
+    }
+
+    /** 业务停止和待回切必须一起提交，断开重连时保留真实进度及执行期限，不能继续普通换号。 */
+    public boolean beginFailureRestore(String reason) {
+        // 普通选行预登记写入失败时，窗口可能只报告动作被拒绝。存储错误仍优先终止。
+        if (storageFailed) {
+            return false;
+        }
+        try {
+            record.put("switchFailure", reason);
+            if (phase == Phase.SWITCH_SENT && pendingRank() >= 0 && originalNameDigest().equals(probeGroup())) {
+                record.put("interruptedRank", pendingRank());
+            }
+            // 保留原身份、同名顺序及已完成结果。清除业务核验和试切上下文，回切只使用自己的派发记录。
+            record.remove("accountId");
+            record.remove("verifiedIdentity");
+            record.remove("probeGroup");
+            record.remove("probeSources");
+            record.remove("probeLimit");
+            record.remove("probeRank");
+            return mark(Phase.RESTORING);
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
     /** 每个同名组在本轮内独立推断顺序。空串表示未知身份，候选数量改变时放弃旧位置。 */
     public List<String> candidateOrder(String group, int count) {
         JSONArray saved = record.optJSONArray("order:" + group);

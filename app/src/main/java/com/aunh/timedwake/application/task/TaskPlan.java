@@ -70,7 +70,7 @@ final class TaskPlan {
                 }
             }
             // 中断后待回切或待回读仍需要飞书窗口。已核实回切的轮次只汇总，不再打开飞书。
-            if (!remaining.isEmpty() || run.restoring()) {
+            if (run.phase() != TaskRun.Phase.RESTORED && (!remaining.isEmpty() || run.restoring())) {
                 steps.add(new LaunchStep(activity));
             }
             return;
@@ -126,7 +126,7 @@ final class TaskPlan {
 
     /** 通知按配置列表的显示位置定位。尚未确定是哪一项时，不以已处理数量猜测。 */
     int accountNumber() {
-        if (remaining.isEmpty() || run.restoring()) {
+        if (remaining.isEmpty() || run.restoring() || !run.switchFailure().isEmpty()) {
             return 0;
         }
         String id = run.accountId();
@@ -148,7 +148,8 @@ final class TaskPlan {
                 stopReason = "IDENTITY";
                 return null;
             }
-            boolean restoring = remaining.isEmpty();
+            // 失败回切保留未处理目标供核对身份。即使断开重建，也不得再从剩余集合安排业务。
+            boolean restoring = remaining.isEmpty() || !run.switchFailure().isEmpty();
             if (restoring && run.phase() == TaskRun.Phase.RESTORED) {
                 return null;
             }
@@ -261,7 +262,22 @@ final class TaskPlan {
                 if (verifying && run.originalIdentityDigest().isEmpty()) {
                     return TaskResult.failed("ORIGINAL_IDENTITY");
                 }
-                return TaskResult.failed("IDENTITY");
+                result = TaskResult.failed("IDENTITY");
+            }
+            // 仅换号步骤遇到可重新核验的身份或列表问题时尝试恢复。尚未派发、已取消及打卡未决时不触发。
+            boolean switchStep = verifying || "ACCOUNT_HOME".equals(owner.name());
+            boolean recoverable = "ACCOUNT_LIST".equals(result.reason) || "IDENTITY".equals(result.reason) || "PROBE_EXHAUSTED".equals(result.reason);
+            boolean switched = run.phase() == TaskRun.Phase.SWITCH_SENT || run.phase() == TaskRun.Phase.ACCOUNT_CONFIRMED
+                    || (run.phase() == TaskRun.Phase.LAUNCHING && (run.accountIndex() > 0 || !run.probeSources().isEmpty()));
+            if (switchStep && recoverable && switched && !run.originalNameDigest().isEmpty() && !run.originalIdentityDigest().isEmpty()) {
+                if (!run.beginFailureRestore(result.reason)) {
+                    return TaskResult.failed("STORAGE");
+                }
+                // 进度和原失败已持久化。仅放行执行器调度回切，回切本身的失败由上面的恢复分支直接交还。
+                steps.clear();
+                attendance = null;
+                LogBuffer.i("STAGE=FEISHU_FAILURE_RESTORE_START id=" + run.id + " step=" + owner.name() + " reason=" + result.reason);
+                return TaskResult.SUCCESS;
             }
             return result;
         }
@@ -301,6 +317,10 @@ final class TaskPlan {
     TaskResult result() {
         if (stopReason != null) {
             return TaskResult.failed(stopReason);
+        }
+        // 原身份复核成功只表示恢复完成，不能覆盖换号失败，也不进入部分考勤失败的停留路径。
+        if (!run.switchFailure().isEmpty()) {
+            return TaskResult.failed(run.switchFailure());
         }
         return run.accountFailed() ? TaskResult.failed("ACCOUNT_PARTIAL") : TaskResult.SUCCESS;
     }
