@@ -212,19 +212,17 @@ public final class TaskRun {
         return record.optString("originalIdentityDigest", "");
     }
 
-    /** 仅在首项尚未选择、核实或考勤时记录一次。恢复时不能用中途身份覆盖起点。 */
-    public boolean rememberOriginal(String nameDigest, String identityDigest, List<String> order) {
+    /** 只把已复核的起点放入首笔动作的待提交记录，由调用方一次提交。中途恢复不得改写起点。 */
+    private boolean rememberOriginal(String nameDigest, String identityDigest, List<String> order) throws JSONException {
         if (phase != Phase.LAUNCHING || accountIndex() != 0 || record.has("originalNameDigest") || record.has("originalIdentityDigest")) {
             return false;
         }
-        try {
-            record.put("originalNameDigest", nameDigest).put("originalIdentityDigest", identityDigest);
-            record.put("order:" + nameDigest, new JSONArray(order));
-            return mark(Phase.LAUNCHING);
-        } catch (JSONException e) {
-            storageFailed = true;
+        if (nameDigest == null || identityDigest == null || order == null || !order.contains(identityDigest)) {
             return false;
         }
+        record.put("originalNameDigest", nameDigest).put("originalIdentityDigest", identityDigest);
+        record.put("order:" + nameDigest, new JSONArray(order));
+        return true;
     }
 
     public boolean restoring() {
@@ -301,17 +299,26 @@ public final class TaskRun {
     }
 
     /** 在发出手势前同时保存排序、来源和发送阶段。限额以第一次可尝试的候选数为准，重连不重置。 */
-    public boolean beforeProbe(String group, List<String> order, int rank, String source, int limit) {
+    public boolean beforeProbe(String group, List<String> order, int rank, String source, int limit, String initialGroup, List<String> initialOrder) {
         if ((phase != Phase.LAUNCHING && phase != Phase.RESTORING) || verifiedAccount()) {
             return false;
         }
         try {
+            // 首次试切可能跨同名组，原账号组的顺序独立于目标组。只有预登记提交成功才可触摸。
+            boolean capture = originalIdentityDigest().isEmpty();
+            if (capture && !rememberOriginal(initialGroup, source, initialOrder)) {
+                return false;
+            }
             List<String> sources = probeSources();
             sources.add(source);
             record.put("order:" + group, new JSONArray(order));
             record.put("probeGroup", group);
             record.put("probeSources", new JSONArray(sources)).put("probeRank", rank).put("probeLimit", limit);
-            return mark(restoring() ? Phase.RESTORE_SENT : Phase.SWITCH_SENT);
+            boolean saved = mark(restoring() ? Phase.RESTORE_SENT : Phase.SWITCH_SENT);
+            if (saved && capture) {
+                LogBuffer.i("STAGE=FEISHU_ORIGINAL_SAVED id=" + id + " phase=" + phase);
+            }
+            return saved;
         } catch (JSONException e) {
             storageFailed = true;
             return false;
@@ -364,7 +371,7 @@ public final class TaskRun {
         }
     }
 
-    public boolean confirmAccount(String matchedId, String identity, String group, List<String> order) {
+    public boolean confirmAccount(String matchedId, String identity, String group, List<String> order, String currentIdentity) {
         if (verifiedAccount()) {
             // 包括 PUNCH_SENT 和 PUNCH_DONE，恢复时必须同时命中原配置 ID 和原身份。
             return matchedId.equals(accountId()) && identity.equals(record.optString("verifiedIdentity")) && matches();
@@ -373,6 +380,11 @@ public final class TaskRun {
             return false;
         }
         try {
+            // 当前账号直接命中时，完整起点和正式身份一起提交。配置未填显示名时，两种摘要的含义不同。
+            boolean capture = originalIdentityDigest().isEmpty();
+            if (capture && !rememberOriginal(group, currentIdentity, order)) {
+                return false;
+            }
             // 试切命中时，排序、候选位置清理和正式身份必须同一次落盘。中断只会读到发送前后的完整阶段。
             if (pendingRank() >= 0) {
                 if (phase != Phase.SWITCH_SENT || group == null || order == null) {
@@ -383,7 +395,11 @@ public final class TaskRun {
             }
             // 已验证的配置 ID 和身份摘要一起提交，覆盖旧版本可能提前登记的候选 ID。
             record.put("accountId", matchedId).put("verifiedIdentity", identity);
-            return mark(Phase.ACCOUNT_CONFIRMED);
+            boolean saved = mark(Phase.ACCOUNT_CONFIRMED);
+            if (saved && capture) {
+                LogBuffer.i("STAGE=FEISHU_ORIGINAL_SAVED id=" + id + " phase=" + phase);
+            }
+            return saved;
         } catch (JSONException e) {
             storageFailed = true;
             return false;

@@ -19,7 +19,8 @@ public final class FeishuAccountManager {
     public static final String PACKAGE = "com.ss.android.lark";
 
     private enum Phase {
-        READY, CLOSE_BEFORE_FIRST, OPEN_LIST, SELECT, WAIT_BEFORE_RESTORE, TAPPING_ACCOUNT, WAIT_AFTER_TAP, VERIFY, OPEN_FOR_RECHECK, READ_BACK, RESTORE_MATCHED, CLOSE_AFTER_VERIFY
+        READY, CLOSE_BEFORE_FIRST, OPEN_LIST, SELECT, CLOSE_FOR_ORIGINAL, WAIT_BEFORE_RESTORE, TAPPING_ACCOUNT, WAIT_AFTER_TAP,
+        VERIFY, OPEN_FOR_RECHECK, READ_BACK, RESTORE_MATCHED, CLOSE_AFTER_VERIFY
     }
 
     private final WindowAccess windows;
@@ -78,6 +79,10 @@ public final class FeishuAccountManager {
         if (phase == Phase.CLOSE_BEFORE_FIRST) {
             failed = false;
             phase = Phase.READY;
+        } else if (phase == Phase.CLOSE_FOR_ORIGINAL) {
+            // USB 遮挡可能打断收起手势。保留候选，恢复后按实际窗口判定是否已经收起。
+            failed = false;
+            phase = Phase.OPEN_LIST;
         } else if (phase == Phase.SELECT) {
             phase = Phase.OPEN_LIST;
         } else if (phase == Phase.CLOSE_AFTER_VERIFY && run.restoring() && !verifyingOriginal) {
@@ -172,7 +177,8 @@ public final class FeishuAccountManager {
         // 动画中仅凭列表即可判定本次不能推进时，不再跨进程查资料区和头像。完全缺少列表时仍需识别页面。
         List<AccessibilityNodeInfo> lists = root.findAccessibilityNodeInfosByViewId(prefix + "tenant_list");
         boolean listVisible = lists.size() == 1 && lists.get(0).isVisibleToUser();
-        boolean awaitingHide = phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY || phase == Phase.OPEN_FOR_RECHECK;
+        boolean awaitingHide = phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_FOR_ORIGINAL
+                || phase == Phase.CLOSE_AFTER_VERIFY || phase == Phase.OPEN_FOR_RECHECK;
         boolean awaitingShow = phase == Phase.SELECT || phase == Phase.READ_BACK;
         boolean movingList = (awaitingHide && listVisible) || (awaitingShow && lists.size() == 1 && !listVisible);
         boolean readPanel = lists.size() <= 1 && !movingList;
@@ -207,6 +213,10 @@ public final class FeishuAccountManager {
             if (phase == Phase.READY || phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_AFTER_VERIFY) {
                 return AppNavigator.Result.COMPLETE;
             }
+            // 首次候选必须经历一次真实的隐藏状态，不能把收起动画里的重复通知当成独立复核。
+            if (phase == Phase.CLOSE_FOR_ORIGINAL) {
+                phase = Phase.OPEN_LIST;
+            }
             if (phase == Phase.OPEN_LIST || phase == Phase.VERIFY || phase == Phase.OPEN_FOR_RECHECK) {
                 // 切换后飞书会关闭侧栏，需再次展开读取实际的当前身份。
                 AccessibilityNodeInfo avatar = avatars.get(0);
@@ -221,6 +231,10 @@ public final class FeishuAccountManager {
                 if (!accepted) {
                     LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AVATAR_CLICK_REJECTED");
                     return AppNavigator.Result.REJECTED;
+                }
+                if (account != null && account.closeForOriginal) {
+                    account.closeForOriginal = false;
+                    LogBuffer.i("STAGE=FEISHU_ORIGINAL_REOPEN id=" + run.id);
                 }
                 if (run.restoring()) {
                     LogBuffer.i("STAGE=FEISHU_RESTORE_DRAWER_REQUESTED phase=" + phase + " recheck=" + verifyingOriginal);
@@ -295,7 +309,8 @@ public final class FeishuAccountManager {
                 LogBuffer.i("STAGE=FEISHU_RESTORE_MATCHED recheck=false");
                 return AppNavigator.Result.COMPLETE;
             }
-            if (!closeDrawer) {
+            // 即使关闭打卡，首次候选也只允许开合侧栏，不能提前把成功交给任务计划。
+            if (!closeDrawer && !account.closeForOriginal) {
                 return AppNavigator.Result.COMPLETE;
             }
         }
@@ -314,6 +329,9 @@ public final class FeishuAccountManager {
             return AppNavigator.Result.WAITING;
         }
         phase = phase == Phase.READY ? Phase.CLOSE_BEFORE_FIRST : Phase.CLOSE_AFTER_VERIFY;
+        if (account != null && account.closeForOriginal) {
+            phase = Phase.CLOSE_FOR_ORIGINAL;
+        }
         if (verifyingOriginal) {
             // 独立复核仍要确认本次侧栏收起，才能把结果交给计划。
             LogBuffer.i("STAGE=FEISHU_RESTORE_MATCHED recheck=true");

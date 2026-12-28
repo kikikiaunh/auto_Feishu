@@ -42,6 +42,11 @@ final class FeishuAccountSwitch {
     private int scrollLast = -1;
     private int scrollCount;
     private boolean rowsChanged;
+    // 首次核验跨两次侧栏读取，只保存摘要。重新开合时清空行缓存，不能把候选当作已提交的原身份。
+    private String candidateIdentity;
+    private String initialGroup;
+    private List<String> initialOrder;
+    boolean closeForOriginal;
     private String probeGroup;
     private String probeSource;
     private List<String> probeOrder;
@@ -76,7 +81,7 @@ final class FeishuAccountSwitch {
 
     boolean saveSelection() {
         if (!legacy) {
-            return run.beforeProbe(probeGroup, probeOrder, probeRank, probeSource, probeLimit);
+            return run.beforeProbe(probeGroup, probeOrder, probeRank, probeSource, probeLimit, initialGroup, initialOrder);
         }
         return run.phase() != TaskRun.Phase.SWITCH_SENT
                 && run.beforeSwitch(digest(targetAccount), targetAccount.equals(originalAccount), originalPosition, selectedPosition);
@@ -367,22 +372,47 @@ final class FeishuAccountSwitch {
             return AppNavigator.Result.COMPLETE;
         }
         if (capture) {
-            // 先以选中行和个人资料保存起点。已读同名行仅作顺序提示，补齐后数量不符时 candidateOrder 会丢弃提示。
-            List<String> initialOrder = new ArrayList<>();
+            // 补齐侧栏并回到可见选中行，避免把不同页面的选中标记、名称和个人资料当作同一份起点。
+            if (missing >= 0) {
+                return scroll(list, first, last, missing);
+            }
+            if (selectedOnPage != current || !visible.containsKey(current)) {
+                return scroll(list, first, last, current);
+            }
+            if (candidateIdentity == null) {
+                candidateIdentity = identity;
+                closeForOriginal = true;
+                LogBuffer.i("STAGE=FEISHU_ORIGINAL_CANDIDATE id=" + run.id);
+            }
+            if (closeForOriginal) {
+                // 本次仅通知管理器收起侧栏。确认隐藏并重新展开后才允许比较。
+                problem = "ORIGINAL_IDENTITY";
+                return AppNavigator.Result.COMPLETE;
+            }
+            if (!candidateIdentity.equals(identity)) {
+                // 冷启动资料发生变化，作废首读。新读数仍是候选，等下一次窗口事件完整重读，不能直接换号。
+                candidateIdentity = identity;
+                names = null;
+                problem = "ORIGINAL_IDENTITY";
+                LogBuffer.i("STAGE=FEISHU_ORIGINAL_CANDIDATE_CHANGED id=" + run.id);
+                return AppNavigator.Result.WAITING;
+            }
+            // 此处只准备本次有效读数的顺序，直到首个动作预登记或当前身份确认时才与起点一起提交。
+            initialGroup = currentGroup;
+            initialOrder = new ArrayList<>();
             for (int i = 0; i < count; i++) {
                 if (!warnings[i] && currentName.equals(names[i])) {
                     initialOrder.add(i == current ? identity : "");
                 }
             }
-            if (!run.rememberOriginal(currentGroup, identity, initialOrder)) {
-                return AppNavigator.Result.REJECTED;
-            }
-            LogBuffer.i("STAGE=FEISHU_ORIGINAL_SAVED id=" + run.id);
         }
         Config.FeishuIdentity expected = legacy ? remaining.get(0) : null;
         // 旧模式第一项是当前身份。已核实的项中断后只复核身份摘要，不再发起切换。
         if (legacy && (run.accountIndex() == 0 || run.verifiedAccount())) {
-            return run.confirmAccount(expected.id, identity, null, null) ? AppNavigator.Result.COMPLETE : AppNavigator.Result.REJECTED;
+            if (!run.confirmAccount(expected.id, identity, currentGroup, initialOrder, identity)) {
+                return AppNavigator.Result.REJECTED;
+            }
+            return AppNavigator.Result.COMPLETE;
         }
         // 普通试切或回切手势已经发出，仍读到来源身份时等资料刷新，不先为了缺失行发滚动。
         List<String> sources = run.probeSources();
@@ -590,7 +620,7 @@ final class FeishuAccountSwitch {
                 }
                 boolean firstConfirmation = !run.verifiedAccount();
                 boolean switched = run.phase() == TaskRun.Phase.SWITCH_SENT;
-                if (!run.confirmAccount(expected.id, targetIdentity, group, order)) {
+                if (!run.confirmAccount(expected.id, targetIdentity, group, capture ? initialOrder : order, identity)) {
                     return AppNavigator.Result.REJECTED;
                 }
                 if (firstConfirmation) {
@@ -742,7 +772,7 @@ final class FeishuAccountSwitch {
                 return AppNavigator.Result.WAITING;
             }
         }
-        if (!run.confirmAccount(expected.id, identity, null, null)) {
+        if (!run.confirmAccount(expected.id, identity, null, null, identity)) {
             // 旧版同名切换时资料可能尚未刷新，仍是上一身份就继续等候，不重发手势。
             return run.accountDone(null, identity) ? AppNavigator.Result.WAITING : AppNavigator.Result.REJECTED;
         }
