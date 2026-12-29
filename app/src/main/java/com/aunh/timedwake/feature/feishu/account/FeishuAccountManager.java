@@ -2,6 +2,7 @@ package com.aunh.timedwake.feature.feishu.account;
 
 import android.graphics.Rect;
 import android.os.Handler;
+import android.view.Choreographer;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
@@ -35,6 +36,7 @@ public final class FeishuAccountManager {
     private boolean gestureObscured;
     private boolean verifyingOriginal;
     private boolean pageUnavailable;
+    private Choreographer.FrameCallback selectionFrame;
 
     public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, boolean legacy, TaskRun run, List<Config.FeishuIdentity> remaining) {
         this.run = run;
@@ -46,6 +48,10 @@ public final class FeishuAccountManager {
 
     public void cancel() {
         cancelled = true;
+        if (selectionFrame != null) {
+            Choreographer.getInstance().removeFrameCallback(selectionFrame);
+            selectionFrame = null;
+        }
     }
 
     public boolean needsCandidate() {
@@ -72,6 +78,11 @@ public final class FeishuAccountManager {
 
     /** USB 窗口可能打断侧栏动画或分页。只作废屏幕读取结果，保留本轮已提交的动作和身份依据。 */
     public void onUsbDialog() {
+        // 遮挡前的首屏观察不能与解除遮挡后的窗口合并。恢复由原窗口事件重新驱动。
+        if (selectionFrame != null) {
+            Choreographer.getInstance().removeFrameCallback(selectionFrame);
+            selectionFrame = null;
+        }
         if (account != null) {
             account.resetRows();
         }
@@ -143,7 +154,8 @@ public final class FeishuAccountManager {
         if (failed || cancelled) {
             return AppNavigator.Result.REJECTED;
         }
-        if (root == null || phase == Phase.WAIT_BEFORE_RESTORE || phase == Phase.TAPPING_ACCOUNT || phase == Phase.WAIT_AFTER_TAP) {
+        // 同一帧的多次窗口通知不能当成首屏已经稳定的依据。
+        if (root == null || selectionFrame != null || phase == Phase.WAIT_BEFORE_RESTORE || phase == Phase.TAPPING_ACCOUNT || phase == Phase.WAIT_AFTER_TAP) {
             return AppNavigator.Result.WAITING;
         }
         if (account != null) {
@@ -266,6 +278,17 @@ public final class FeishuAccountManager {
             boolean selecting = phase == Phase.OPEN_LIST || phase == Phase.SELECT;
             Rect tapBounds = new Rect();
             AppNavigator.Result result = account.inspect(list, panel, listBounds, selecting, verifyingOriginal, tapBounds);
+            if (account.recheckSelection) {
+                // 选中行真在屏外时，静止页面可能没有后续事件。下一帧只唤醒原步骤，重新取窗口并沿用原截止时间。
+                selectionFrame = frameTimeNanos -> {
+                    selectionFrame = null;
+                    if (!cancelled && account.recheckSelection) {
+                        signal.run();
+                    }
+                };
+                Choreographer.getInstance().postFrameCallback(selectionFrame);
+                return AppNavigator.Result.WAITING;
+            }
             // 只有未命中任何待办身份时才继续试切。已核实的目标交给执行计划处理。
             if (result != AppNavigator.Result.COMPLETE || account.nextCandidate) {
                 return result;

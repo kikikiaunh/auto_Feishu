@@ -42,6 +42,13 @@ final class FeishuAccountSwitch {
     private int scrollLast = -1;
     private int scrollCount;
     private boolean rowsChanged;
+    // 顶部首次缺少选中标记时只保留窗口和可读范围，跨帧不持有控件或点击坐标。
+    boolean recheckSelection;
+    private int selectionWindow;
+    private int selectionCount;
+    private int selectionLast;
+    private final Rect selectionBounds = new Rect();
+    private final Rect selectionPanel = new Rect();
     // 首次核验跨两次侧栏读取，只保存摘要。重新开合时清空行缓存，不能把候选当作已提交的原身份。
     private String candidateIdentity;
     private String initialGroup;
@@ -90,6 +97,7 @@ final class FeishuAccountSwitch {
     }
 
     void resetRows() {
+        recheckSelection = false;
         names = null;
         warnings = null;
         selectedProfile = null;
@@ -210,6 +218,9 @@ final class FeishuAccountSwitch {
 
     AppNavigator.Result inspect(AccessibilityNodeInfo list, AccessibilityNodeInfo panel, Rect listBounds,
                                 boolean selecting, boolean verifyOriginal, Rect tapBounds) {
+        // 复核依据只交给紧接着的一次读表。后面的行表初始化也会调用 resetRows。
+        boolean rechecking = recheckSelection;
+        recheckSelection = false;
         String prefix = FeishuAccountManager.PACKAGE + ":id/";
         int visibleCount = list.getChildCount();
         if (visibleCount == 0) {
@@ -323,6 +334,31 @@ final class FeishuAccountSwitch {
             }
         }
         problem = null;
+        // 名称可能先于选中标记出现。只有从第 0 行连续读到末个可见名称、缺口在下方时才暂缓首次下滚。
+        // 已经知道选中行、需要往上找或正在翻页时，仍按原来的定位规则处理。
+        if (current < 0 && selectedOnPage < 0 && scrollCount == 0 && first == 0 && missing > last) {
+            Rect panelBounds = new Rect();
+            panel.getBoundsInScreen(panelBounds);
+            int window = list.getWindowId();
+            boolean stable = rechecking && selectionWindow == window && selectionCount == count && selectionLast == last
+                    && selectionBounds.equals(listBounds) && selectionPanel.equals(panelBounds);
+            if (!stable) {
+                selectionWindow = window;
+                selectionCount = count;
+                selectionLast = last;
+                selectionBounds.set(listBounds);
+                selectionPanel.set(panelBounds);
+                recheckSelection = true;
+                // 作废未选中的行快照，避免下一帧才出现的标记被误判为同一轮扫描中的行冲突。
+                names = null;
+                LogBuffer.i("STAGE=FEISHU_LIST_SELECTION_CHECK id=" + run.id + " phase=" + run.phase() + " action=WAIT_FRAME last=" + last + " missing=" + missing);
+                return AppNavigator.Result.WAITING;
+            }
+        }
+        if (rechecking) {
+            LogBuffer.i("STAGE=FEISHU_LIST_SELECTION_CHECK id=" + run.id + " phase=" + run.phase() + " action=READ_BACK"
+                    + " current=" + current + " selectedOnPage=" + selectedOnPage + " missing=" + missing);
+        }
         if (current < 0) {
             if (missing >= 0) {
                 return scroll(list, first, last, selectedOnPage >= 0 ? selectedOnPage : missing);
