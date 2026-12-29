@@ -20,7 +20,7 @@ public final class FeishuAccountManager {
     public static final String PACKAGE = "com.ss.android.lark";
 
     private enum Phase {
-        READY, CLOSE_BEFORE_FIRST, OPEN_LIST, SELECT, CLOSE_FOR_ORIGINAL, WAIT_BEFORE_RESTORE, TAPPING_ACCOUNT, WAIT_AFTER_TAP,
+        READY, CLOSE_BEFORE_FIRST, OPEN_LIST, SELECT, CLOSE_FOR_ORIGINAL, TAPPING_ACCOUNT, WAIT_AFTER_TAP,
         VERIFY, OPEN_FOR_RECHECK, READ_BACK, RESTORE_MATCHED, CLOSE_AFTER_VERIFY
     }
 
@@ -32,7 +32,6 @@ public final class FeishuAccountManager {
     private Phase phase = Phase.READY;
     private boolean failed;
     private boolean cancelled;
-    private boolean restoreReady;
     private boolean gestureObscured;
     private boolean verifyingOriginal;
     private boolean pageUnavailable;
@@ -54,6 +53,9 @@ public final class FeishuAccountManager {
 
     public void cancel() {
         cancelled = true;
+        if (account != null) {
+            account.candidateSnapshot = null;
+        }
         if (selectionFrame != null) {
             Choreographer.getInstance().removeFrameCallback(selectionFrame);
             selectionFrame = null;
@@ -64,12 +66,12 @@ public final class FeishuAccountManager {
         return account != null && account.nextCandidate;
     }
 
-    /** 这两段由定时或手势回调唤醒。手势取消后必须交给原失败或遮挡分支处理。 */
+    /** 选行手势由回调唤醒。手势取消后必须交给原失败或遮挡分支处理。 */
     public boolean waitingForAccountCallback() {
-        return !failed && !cancelled && (phase == Phase.WAIT_BEFORE_RESTORE || phase == Phase.TAPPING_ACCOUNT);
+        return !failed && !cancelled && phase == Phase.TAPPING_ACCOUNT;
     }
 
-    /** 换号和回切都先预登记，只有实际手势完成后才交给计划等待。 */
+    /** 换号和回切都先预登记，只有实际手势完成后才通知计划交接读回。 */
     public boolean waitingAfterAccountTap() {
         return phase == Phase.WAIT_AFTER_TAP && (run.phase() == TaskRun.Phase.SWITCH_SENT || run.phase() == TaskRun.Phase.RESTORE_SENT);
     }
@@ -124,7 +126,7 @@ public final class FeishuAccountManager {
     }
 
     public AppNavigator.Result advance(AccessibilityNodeInfo root, boolean closeDrawer) {
-        // 换号或回切手势完成后原步骤已交接，计划在五秒等待结束后才启动只读核验。
+        // 手势完成后由计划独立启动核验，不能因窗口仍是原账号而再次选行。
         if (waitingAfterAccountTap()) {
             phase = Phase.VERIFY;
         }
@@ -141,16 +143,19 @@ public final class FeishuAccountManager {
         if (run.phase() == TaskRun.Phase.SWITCH_SENT) {
             readingSwitch = true;
         }
-        if (!readingSwitch) {
-            return inspect(root, closeDrawer, false);
-        }
         if (selectionFrame != null && root != null) {
             return AppNavigator.Result.WAITING;
         }
-        // 普通换号读回期间只允许检查侧栏及当前身份。没有活动窗口时作废旧的跨帧来源观察。
+        // 只有真正读到完整侧栏才能沿用跨帧依据。失焦、遮挡、侧栏移动或关闭均中断连续核验。
         drawerState = "UNKNOWN";
         AppNavigator.Result result = inspect(root, closeDrawer, false);
         boolean inspected = "OPEN".equals(drawerState);
+        if (!readingSwitch) {
+            if (!inspected && account != null) {
+                account.candidateSnapshot = null;
+            }
+            return result;
+        }
         // 只撤销当前窗口的证据，不重置已经消耗的试切和滚动次数。
         if (!inspected) {
             account.sourceRow = -1;
@@ -230,7 +235,7 @@ public final class FeishuAccountManager {
             return AppNavigator.Result.REJECTED;
         }
         // 同一帧的多次窗口通知不能当成首屏已经稳定的依据。
-        if (root == null || selectionFrame != null || phase == Phase.WAIT_BEFORE_RESTORE || phase == Phase.TAPPING_ACCOUNT || phase == Phase.WAIT_AFTER_TAP) {
+        if (root == null || selectionFrame != null || phase == Phase.TAPPING_ACCOUNT || phase == Phase.WAIT_AFTER_TAP) {
             return AppNavigator.Result.WAITING;
         }
         if (account != null) {
@@ -360,11 +365,12 @@ public final class FeishuAccountManager {
             Rect tapBounds = new Rect();
             drawerState = "OPEN";
             AppNavigator.Result result = account.inspect(list, panel, listBounds, selecting, verifyingOriginal, tapBounds);
-            if (account.recheckSelection || account.recheckSource) {
-                // 静止页面可能没有后续事件。首次缺标记或读到来源时，下一帧只唤醒原步骤重新取窗口，不续期。
+            boolean checkingCandidate = account.candidateSnapshot != null;
+            if (account.recheckSelection || account.recheckSource || checkingCandidate) {
+                // 等待期间可能短暂失去窗口。旧候选作废后仍唤醒原步骤重新取证，不续期、不复用坐标。
                 selectionFrame = frameTimeNanos -> {
                     selectionFrame = null;
-                    if (!cancelled && (account.recheckSelection || account.recheckSource)) {
+                    if (!cancelled && (account.recheckSelection || account.recheckSource || checkingCandidate)) {
                         signal.run();
                     }
                 };
@@ -377,21 +383,6 @@ public final class FeishuAccountManager {
             }
             // 完整匹配当前身份时没有待触摸的行，直接收起侧栏。
             if (selecting && !tapBounds.isEmpty()) {
-                // 已在原账号时不增加等待。确需回切才等待五秒，随后按最新列表重新选行，不复用旧坐标。
-                if (run.phase() == TaskRun.Phase.RESTORING && !restoreReady) {
-                    phase = Phase.WAIT_BEFORE_RESTORE;
-                    LogBuffer.i("STAGE=FEISHU_RESTORE_PREPARED id=" + run.id);
-                    handler.postDelayed(() -> {
-                        if (cancelled || phase != Phase.WAIT_BEFORE_RESTORE) {
-                            return;
-                        }
-                        restoreReady = true;
-                        account.resetRows();
-                        phase = Phase.OPEN_LIST;
-                        signal.run();
-                    }, 5000L);
-                    return AppNavigator.Result.WAITING;
-                }
                 // 跨页读表可能耗时。窗口已被覆盖时不预登记动作，等新的飞书窗口事件重新定位。
                 AccessibilityNodeInfo active = windows.root(PACKAGE);
                 if (active == null || active.getWindowId() != root.getWindowId()) {
@@ -463,7 +454,7 @@ public final class FeishuAccountManager {
             } else {
                 LogBuffer.i("STAGE=FEISHU_SWITCH_TAP_COMPLETED id=" + run.id);
             }
-            // 切换中飞书可能暂时没有活动窗口。直接交给计划计时，不在选行步骤内等待和读回。
+            // 切换中飞书可能暂时没有活动窗口。先交还选行步骤，由计划立即启动独立读回。
             signal.run();
         }, () -> {
             if (!cancelled && phase == sent) {

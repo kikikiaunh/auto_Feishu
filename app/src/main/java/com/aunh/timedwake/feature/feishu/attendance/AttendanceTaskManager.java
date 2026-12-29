@@ -27,25 +27,31 @@ public final class AttendanceTaskManager {
     private Phase phase = Phase.READY;
 
     private AttendanceTaskManager(TaskRepository.PunchType type, TaskRun run) {
-        punch = new FeishuPunch(type, run);
+        // 仅打开假勤时不创建打卡执行器，避免将未指定班次误作下班打卡。
+        punch = type == TaskRepository.PunchType.NONE ? null : new FeishuPunch(type, run);
     }
 
-    /** 只按本次闹钟 ID 读取任务，开关与类型均明确启用时才创建考勤流程。 */
+    /** 按本次闹钟 ID 读取任务，只有换号任务在未启用主动打卡时仍需打开假勤。 */
     public static AttendanceTaskManager forTask(Context context, TaskRun run) {
-        if (!PACKAGE.equals(run.pkg) || !Config.feishuPunchEnabled(context)) {
+        if (!PACKAGE.equals(run.pkg) || run.phase() == TaskRun.Phase.PUNCH_DONE) {
             return null;
         }
         JSONObject item = TaskRepository.find(TaskRepository.dailyList(context), run.id);
         if (item == null || !item.optBoolean("on", true)) {
             return null;
         }
-        TaskRepository.PunchType type = TaskRepository.punchType(item);
-        if (type == TaskRepository.PunchType.NONE) {
+        // 总开关关闭时忽略保存的班次。已发出打卡请求的任务只能核实原班次，不能降为仅打开。
+        TaskRepository.PunchType type = Config.feishuPunchEnabled(context) ? TaskRepository.punchType(item) : TaskRepository.PunchType.NONE;
+        if (type == TaskRepository.PunchType.NONE && (!Config.feishuSwitchEnabled(context) || run.phase() == TaskRun.Phase.PUNCH_SENT)) {
             return null;
         }
-        // 此时 B3 尚未绑定实际身份，只有已处理数量，不能把它当作配置行号。
+        // 此时可能尚未绑定实际身份，已处理数量不代表配置行号。
         LogBuffer.i("STAGE=ATTENDANCE_CONFIGURED id=" + run.id + " type=" + type + " completed=" + run.accountIndex());
         return new AttendanceTaskManager(type, run);
+    }
+
+    public boolean openOnly() {
+        return punch == null;
     }
 
     public boolean canStart(AccessibilityNodeInfo root) {
@@ -75,6 +81,11 @@ public final class AttendanceTaskManager {
             }
             navigation = null;
             LogBuffer.i("STAGE=FEISHU_ATTENDANCE_OPENED");
+            // 导航已确认假勤的打卡标签处于选中状态。仅打开时到此结束，不读取或提交打卡记录。
+            if (openOnly()) {
+                phase = Phase.FINISHED;
+                return AppNavigator.Result.COMPLETE;
+            }
             phase = Phase.PUNCHING;
         }
         if (phase != Phase.PUNCHING) {

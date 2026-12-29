@@ -19,6 +19,8 @@ import java.util.List;
 public final class TaskRun {
     /** 从实际出队算起，包含启动、所有账号、回切和等待重连。 */
     public static final long EXECUTION_LIMIT_MS = 5 * 60000L;
+    // 只给没有命中配置的起始身份使用。与列表内的 UUID 分开，不写回用户的账号设置。
+    public static final String ORIGINAL_ACCOUNT_ID = "round-original";
 
     public enum Phase {
         WAITING, LAUNCHING, ACCOUNT_CONFIRMED, ATTENDANCE, PUNCH_SENT, PUNCH_DONE, SWITCH_SENT,
@@ -473,10 +475,11 @@ public final class TaskRun {
 
     public boolean confirmAccount(String matchedId, String identity, String group, List<String> order, String currentIdentity, int prefix) {
         if (verifiedAccount()) {
-            // 包括 PUNCH_SENT 和 PUNCH_DONE，恢复时必须同时命中原配置 ID 和原身份。
-            return matchedId.equals(accountId()) && identity.equals(record.optString("verifiedIdentity")) && matches();
+            // 新记录按实际资料复核。兼容旧版仅填名称时记录的配置摘要，仍须命中原配置 ID。
+            String savedIdentity = record.optString("verifiedIdentity");
+            return matchedId.equals(accountId()) && (currentIdentity.equals(savedIdentity) || identity.equals(savedIdentity)) && matches();
         }
-        if ((phase != Phase.LAUNCHING && phase != Phase.SWITCH_SENT) || accountDone(matchedId, identity)) {
+        if ((phase != Phase.LAUNCHING && phase != Phase.SWITCH_SENT) || accountDone(matchedId, currentIdentity)) {
             return false;
         }
         try {
@@ -498,8 +501,8 @@ public final class TaskRun {
                 record.put("orderPrefix:" + group, prefix);
                 record.remove("probeRank");
             }
-            // 已验证的配置 ID 和身份摘要一起提交，覆盖旧版本可能提前登记的候选 ID。
-            record.put("accountId", matchedId).put("verifiedIdentity", identity);
+            // 未填显示名时配置摘要缺少个人资料，防重和中断恢复仍要使用本次看到的真实身份。
+            record.put("accountId", matchedId).put("verifiedIdentity", currentIdentity);
             boolean saved = mark(Phase.ACCOUNT_CONFIRMED);
             // 身份仍正常落盘，原顺序继续标记为不可用。只为本轮下一次选行保留待复核的已确认身份和手势序号。
             deferredIdentity = null;

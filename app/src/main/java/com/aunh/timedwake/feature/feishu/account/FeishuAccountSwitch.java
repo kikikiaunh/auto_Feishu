@@ -44,6 +44,8 @@ final class FeishuAccountSwitch {
     private boolean rowsChanged;
     // 顶部首次缺少选中标记时只保留窗口和可读范围，跨帧不持有控件或点击坐标。
     boolean recheckSelection;
+    // 普通换号只比较相邻两次读表的候选依据，不持有控件，触摸始终使用最新一帧。
+    List<?> candidateSnapshot;
     // 只保留本次手势读回的窗口和行号。来源身份仍以轮次里最后一次预登记的摘要为准。
     boolean recheckSource;
     private int sourceWindow;
@@ -105,6 +107,7 @@ final class FeishuAccountSwitch {
 
     void resetRows() {
         recheckSelection = false;
+        candidateSnapshot = null;
         recheckSource = false;
         sourceRow = -1;
         readbackRow = -1;
@@ -235,6 +238,9 @@ final class FeishuAccountSwitch {
         // 复核依据只交给紧接着的一次读表。后面的行表初始化也会调用 resetRows。
         boolean rechecking = recheckSelection;
         recheckSelection = false;
+        // 先接走上一帧，避免整表重新初始化时丢失依据。中途提前返回时旧候选自然作废。
+        List<?> previousCandidate = candidateSnapshot;
+        candidateSnapshot = null;
         // 每份读数只传给下一次观察。行表可能在本次重新建立，不能因内部清表丢掉上帧的比较依据。
         int previousSourceRow = sourceRow;
         int previousSourceWindow = sourceWindow;
@@ -527,6 +533,15 @@ final class FeishuAccountSwitch {
             }
         }
         if (!legacy && !restoring) {
+            // 列表外起点中断后只复核此前确认的真实身份，不能把重连时的其他身份当作起点。
+            if (run.verifiedAccount() && TaskRun.ORIGINAL_ACCOUNT_ID.equals(run.accountId())) {
+                if (selectedOnPage != current || !visible.containsKey(current) || !identity.equals(run.originalIdentityDigest())) {
+                    problem = "ORIGINAL_VERIFY";
+                    return AppNavigator.Result.WAITING;
+                }
+                return run.confirmAccount(run.accountId(), identity, currentGroup, null, identity, readPrefix)
+                        ? AppNavigator.Result.COMPLETE : AppNavigator.Result.REJECTED;
+            }
             // 已确认身份时只允许复核原 ID。未确认的试切只限定同名组，不能把候选行当作已匹配身份。
             String groupHint = run.probeGroup();
             boolean sent = run.phase() == TaskRun.Phase.SWITCH_SENT;
@@ -562,6 +577,14 @@ final class FeishuAccountSwitch {
                         }
                         expected = item;
                     }
+                }
+                // 起点已经过收起、重开和两次身份比对。优先消耗匹配的配置，否则先处理列表外的起点。
+                if (capture && selecting && expected == null) {
+                    if (!run.confirmAccount(TaskRun.ORIGINAL_ACCOUNT_ID, identity, currentGroup, initialOrder, identity, readPrefix)) {
+                        return AppNavigator.Result.REJECTED;
+                    }
+                    LogBuffer.i("STAGE=FEISHU_IDENTITY_CONFIRMED id=" + run.id + " completed=0 originalOutsideList=true");
+                    return AppNavigator.Result.COMPLETE;
                 }
                 if (expected == null && readPrefix != 0) {
                     // 优先使用从顶部连续读到的待办组。未选中行只能作为候选，不能据同名直接确认目标。
@@ -622,7 +645,7 @@ final class FeishuAccountSwitch {
                 return AppNavigator.Result.REJECTED;
             }
             // 同名候选只有选中后才能读取个人资料。位置和推断顺序永远不能通过身份核验。
-            if (!restoring && profile.isEmpty() && (matchingRows > 1 || !expected.profile.isEmpty())) {
+            if (!restoring && profile.isEmpty() && (currentRank >= 0 || matchingRows > 1 || !expected.profile.isEmpty())) {
                 return AppNavigator.Result.WAITING;
             }
             String targetIdentity;
@@ -894,6 +917,19 @@ final class FeishuAccountSwitch {
                 // 外层滚动区可能只露出行名。首次局部选行也要将这行移入可触摸范围。
                 boolean clipped = missing >= 0 && !rowBounds.isEmpty();
                 return paged || scrollCount > 0 || clipped ? scroll(list, first, last, candidate, missing, "CANDIDATE_BOUNDS") : AppNavigator.Result.WAITING;
+            }
+            if (!restoring) {
+                // 屏外选中行允许沿用已核实的跨页资料，是否可见也要连续一致。旧版空目标在比较通过后再固定名称。
+                Rect panelBounds = new Rect();
+                panel.getBoundsInScreen(panelBounds);
+                List<?> snapshot = Arrays.asList(list.getWindowId(), identity, current, selectedOnPage, count, first, last, readPrefix,
+                        candidate, legacy ? digest(selectedName) : probeGroup, eligible, probeOrder, listBounds, panelBounds, rowBounds);
+                if (!snapshot.equals(previousCandidate)) {
+                    candidateSnapshot = snapshot;
+                    LogBuffer.i("STAGE=FEISHU_CANDIDATE_CHECK id=" + run.id + " action=WAIT_FRAME");
+                    return AppNavigator.Result.WAITING;
+                }
+                LogBuffer.i("STAGE=FEISHU_CANDIDATE_CHECK id=" + run.id + " action=STABLE");
             }
             if (legacy) {
                 targetAccount = selectedName;

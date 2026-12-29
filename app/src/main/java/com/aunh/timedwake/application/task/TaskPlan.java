@@ -42,12 +42,14 @@ final class TaskPlan {
     private String stopReason;
     private WindowStep listening;
     private final TaskRun run;
+    private final TaskContext context;
     private String problem;
     private boolean seenWindow;
     private boolean usbBlocked;
 
     TaskPlan(Context app, Activity activity, TaskRequest request, TaskContext context, WindowAccess windows, Handler handler) {
         this.app = app;
+        this.context = context;
         run = request.run;
         this.windows = windows;
         this.handler = handler;
@@ -63,6 +65,10 @@ final class TaskPlan {
         }
         if (switching) {
             context.accountTotal = identities.size();
+            // 只按已经落盘的本轮起点恢复额外进度，不能给升级前已换号的轮次补做一次业务。
+            if (!legacy && (TaskRun.ORIGINAL_ACCOUNT_ID.equals(run.accountId()) || run.accountDone(TaskRun.ORIGINAL_ACCOUNT_ID, null))) {
+                context.accountTotal++;
+            }
             // 恢复时按已写入结果的配置 ID 排除，不假设列表前几项已经处理完。
             for (Config.FeishuIdentity item : identities) {
                 if (!run.accountDone(item.id, null)) {
@@ -90,7 +96,8 @@ final class TaskPlan {
     }
 
     private AppNavigator.Result punch(AccessibilityNodeInfo root) {
-        if (run.phase() == TaskRun.Phase.LAUNCHING || run.phase() == TaskRun.Phase.ACCOUNT_CONFIRMED) {
+        // 仅打开假勤不进入主动打卡阶段，重连时仍按已确认的身份复核。
+        if (!attendance.openOnly() && (run.phase() == TaskRun.Phase.LAUNCHING || run.phase() == TaskRun.Phase.ACCOUNT_CONFIRMED)) {
             if (!run.mark(TaskRun.Phase.ATTENDANCE)) {
                 problem = "STORAGE";
                 return AppNavigator.Result.REJECTED;
@@ -109,7 +116,7 @@ final class TaskPlan {
         if (!seenWindow) {
             return "LAUNCH_FAILED";
         }
-        // 纯计时步骤没有待识别的页面，整轮在等待中到期时按超时报告。
+        // 步骤交接期间没有待识别的页面。
         if (listening == null) {
             return "TIMEOUT";
         }
@@ -134,6 +141,10 @@ final class TaskPlan {
             return 0;
         }
         String id = run.accountId();
+        if (TaskRun.ORIGINAL_ACCOUNT_ID.equals(id)) {
+            // 列表外原账号没有配置行号，通知单独标识，其他账号仍按原来的配置位置显示。
+            return -1;
+        }
         if (!run.verifiedAccount() && !legacy) {
             return remaining.size() == 1 && id.isEmpty() ? identities.indexOf(remaining.get(0)) + 1 : 0;
         }
@@ -148,7 +159,9 @@ final class TaskPlan {
     TaskStep next() {
         // 首项在唤起飞书之前核对恢复记录，之后仅在上一项全部结束时准备下一项。
         if (switching && (accounts == null || steps.isEmpty())) {
-            if (identities.isEmpty() || run.accountIndex() + remaining.size() != identities.size()) {
+            // remaining 只包含正式配置。列表外原账号计入实际进度，不占用配置名额。
+            int configuredDone = run.accountIndex() - (run.accountDone(TaskRun.ORIGINAL_ACCOUNT_ID, null) ? 1 : 0);
+            if (identities.isEmpty() || configuredDone + remaining.size() != identities.size()) {
                 stopReason = "IDENTITY";
                 return null;
             }
@@ -165,7 +178,8 @@ final class TaskPlan {
             if (!restoring) {
                 // 只有旧版单目标按固定的“当前、目标”顺序处理。已绑定的中断记录必须属于剩余集合。
                 String id = legacy ? remaining.get(0).id : run.accountId();
-                if ((!id.isEmpty() && remaining.stream().noneMatch(item -> item.id.equals(id))) || !run.beginAccount(id)) {
+                boolean resumeOriginal = run.verifiedAccount() && TaskRun.ORIGINAL_ACCOUNT_ID.equals(id);
+                if ((!resumeOriginal && !id.isEmpty() && remaining.stream().noneMatch(item -> item.id.equals(id))) || !run.beginAccount(id)) {
                     stopReason = run.failure("ACCOUNT_RECOVERY");
                     return null;
                 }
@@ -173,6 +187,11 @@ final class TaskPlan {
             // 查找待办身份期间共用本轮班次配置。回切不创建考勤，已收到回执时不重复执行。
             if (accounts == null || !accounts.needsCandidate()) {
                 attendance = restoring || run.phase() == TaskRun.Phase.PUNCH_DONE ? null : AttendanceTaskManager.forTask(app, run);
+                if (run.phase() == TaskRun.Phase.PUNCH_SENT && attendance == null) {
+                    // 已提交的请求不能降级为仅打开或跳过，保留结果未确认的原因。
+                    stopReason = "PUNCH_SENT";
+                    return null;
+                }
             }
             if (accounts != null) {
                 accounts.cancel();
@@ -182,18 +201,14 @@ final class TaskPlan {
             AppNavigator back = FeishuAttendance.close();
             steps.add(new WindowStep("ACCOUNT_HOME", back::advance));
             if (restoring) {
-                // 重连时已登记回切，ACCOUNT_HOME 完成后由 afterStep 安排等待和只读核验，不再进入选行步骤。
+                // 重连时已登记回切，ACCOUNT_HOME 完成后由 afterStep 安排只读核验，不再进入选行步骤。
                 if (run.phase() == TaskRun.Phase.RESTORE_SENT) {
                     return steps.poll();
                 }
                 steps.add(new WindowStep("RESTORE_ACCOUNT", root -> accounts.advance(root, true)));
                 return steps.poll();
             }
-            boolean legacyCurrent = legacy && run.accountIndex() == 0;
-            if (!legacyCurrent) {
-                steps.add(new BeforeSwitch(handler));
-            }
-            // 重连已有换号记录时，沿用上面的一次等待，随后只核对实际身份，不再选行。
+            // 已登记换号的重连只核对实际身份，正常任务直接核验当前账号。
             String accountStep = run.phase() == TaskRun.Phase.SWITCH_SENT ? "SWITCH_READBACK" : "VERIFY_ACCOUNT";
             steps.add(new WindowStep(accountStep, root -> accounts.advance(root, attendance != null)));
         }
@@ -219,20 +234,14 @@ final class TaskPlan {
         }
         // 仅实际派发过的普通换号需要独立读回。当前身份已经匹配时直接走下方的考勤或结果处理。
         if (success && selectingAccount && run.phase() == TaskRun.Phase.SWITCH_SENT) {
-            if (accounts.waitingAfterAccountTap()) {
-                steps.add(new BeforeSwitch(handler));
-            }
-            // 复用同一账号管理器。USB 打断并取消的手势只读回，试切不匹配时仍保留侧栏和候选预算。
+            // 手势交接后直接核验。USB 打断并取消的手势只读回，仍保留原有试切预算。
             steps.add(new WindowStep("SWITCH_READBACK", root -> accounts.advance(root, attendance != null)));
             return result;
         }
         if (run.restoring()) {
-            // 成功回调与重连各等待一次。USB 打断并取消的手势沿用原有只读恢复，不把预登记当作手势完成。
+            // 成功回调、重连和 USB 打断都只核实实际身份，不能重发已登记的手势。
             boolean resuming = "ACCOUNT_HOME".equals(owner.name());
             if (success && (restoringAccount || resuming) && run.phase() == TaskRun.Phase.RESTORE_SENT) {
-                if (resuming || accounts.waitingAfterAccountTap()) {
-                    steps.add(new BeforeSwitch(handler));
-                }
                 // 保留同一账号管理器和试切记录。首次核验从新步骤启动时独立计时，不随窗口刷新续期。
                 steps.add(new WindowStep("RESTORE_READBACK", root -> accounts.advance(root, true)));
                 return result;
@@ -301,18 +310,26 @@ final class TaskPlan {
             return TaskResult.failed("ACCOUNT_RECOVERY");
         }
         String matchedId = run.accountId();
+        boolean extraOriginal = TaskRun.ORIGINAL_ACCOUNT_ID.equals(matchedId);
+        if (extraOriginal) {
+            context.accountTotal = identities.size() + 1;
+        }
         // 只在验证成功后排入考勤。总开关关闭、任务不打卡或已有回执时直接完成该项。
         if (verifying && attendance != null) {
             steps.add(new WindowStep("ATTENDANCE", this::punch));
             return TaskResult.SUCCESS;
         }
         String outcome = run.phase() == TaskRun.Phase.PUNCH_DONE ? "SUCCESS" : "SKIPPED";
+        if (punching && success && attendance.openOnly()) {
+            // 页面可识别只证明导航完成，不能用它表示飞书极速打卡已经成功。
+            outcome = "OPENED";
+        }
         String reason = result.reason;
         if (!success) {
             outcome = "FAILED";
             reason = run.failure(reason);
         }
-        if (!run.finishAccount(matchedId, outcome, reason, remaining.size() == 1)) {
+        if (!run.finishAccount(matchedId, outcome, reason, !extraOriginal && remaining.size() == 1)) {
             return TaskResult.failed("STORAGE");
         }
         remaining.removeIf(item -> item.id.equals(matchedId));
@@ -347,7 +364,7 @@ final class TaskPlan {
 
     private void signal() {
         if (listening != null) {
-            // 手势完成时飞书窗口可能尚未就绪。立即交还当前步骤，待执行器核实归属后再启动五秒等待。
+            // 手势完成时飞书窗口可能尚未就绪，交还当前步骤，待执行器核实归属后启动独立读回。
             boolean selecting = "VERIFY_ACCOUNT".equals(listening.name()) || "RESTORE_ACCOUNT".equals(listening.name());
             if (selecting && listening.callback != null && accounts.waitingAfterAccountTap()) {
                 TaskCallback done = listening.callback;
@@ -434,13 +451,16 @@ final class TaskPlan {
                     done.complete(TaskResult.CANCELLED);
                     return;
                 }
-                // 定时和选行手势由各自的回调唤醒。等待中无需重复读取飞书窗口，USB 遮挡仍由执行器独立处理。
+                // 选行手势由回调唤醒，等待中无需重复读取飞书窗口。USB 遮挡仍由执行器处理。
                 if (("VERIFY_ACCOUNT".equals(name) || "RESTORE_ACCOUNT".equals(name)) && accounts.waitingForAccountCallback()) {
                     return;
                 }
                 AccessibilityNodeInfo root = windows.root(pkg);
                 if (root == null) {
-                    // 暂无飞书窗口时撤销上一次来源复核依据，已识别的网络问题仍由原分支处理。
+                    // 窗口消失时作废选行或来源复核依据，不能用两个不同窗口共同证明候选已稳定。
+                    if ("VERIFY_ACCOUNT".equals(name)) {
+                        action.apply(null);
+                    }
                     if ("SWITCH_READBACK".equals(name)) {
                         action.apply(null);
                         if (!"NETWORK".equals(problem)) {
@@ -608,32 +628,4 @@ final class TaskPlan {
         return accounts.prepare(root, true, attendance.canStart(root));
     }
 
-    /** 计时步骤仅由时钟完成，不受飞书界面连续刷新的影响。 */
-    private static final class BeforeSwitch implements TaskStep {
-        private final Handler handler;
-        private Runnable done;
-
-        BeforeSwitch(Handler handler) {
-            this.handler = handler;
-        }
-
-        @Override
-        public String name() {
-            return "BEFORE_SWITCH";
-        }
-
-        @Override
-        public void start(TaskContext context, TaskCallback callback) {
-            done = () -> callback.complete(TaskResult.SUCCESS);
-            handler.postDelayed(done, 5000L);
-        }
-
-        @Override
-        public void cancel() {
-            if (done != null) {
-                handler.removeCallbacks(done);
-                done = null;
-            }
-        }
-    }
 }

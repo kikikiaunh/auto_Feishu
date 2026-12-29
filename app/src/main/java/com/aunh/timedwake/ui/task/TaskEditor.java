@@ -18,8 +18,6 @@ import com.aunh.timedwake.application.schedule.DailySchedule;
 import com.aunh.timedwake.application.task.TaskManager;
 import com.aunh.timedwake.data.config.Config;
 import com.aunh.timedwake.data.task.TaskRepository;
-import com.aunh.timedwake.data.task.TaskRun;
-import com.aunh.timedwake.feature.feishu.account.FeishuAccountManager;
 import com.aunh.timedwake.ui.MinuteInputFilter;
 
 import org.json.JSONObject;
@@ -199,15 +197,6 @@ public final class TaskEditor {
             if (message == null) {
                 toast("无法读写任务列表，任务未保存");
                 return;
-            }
-            // 账号切换与回切占用业务时间，与完成后的停留配置无关。
-            if (swEnabled.isChecked() && Config.feishuSwitchEnabled(activity)
-                    && FeishuAccountManager.PACKAGE.equals(Config.targetPackage(activity))) {
-                int count = Config.legacySwitch(activity) ? 1 : Config.identities(activity).size();
-                int waitSeconds = (count + 1) * 10;
-                if (count > 0 && waitSeconds * 1000L >= TaskRun.EXECUTION_LIMIT_MS) {
-                    message += "\n若每个账号和回切各切换一次，仅等待就需 " + waitSeconds + " 秒，可能超过 5 分钟执行上限。";
-                }
             }
             toast(message);
             changed.run();

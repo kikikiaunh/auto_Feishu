@@ -111,7 +111,9 @@ public final class TaskAlerts {
             }
             PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
             String title = at > 0 ? new SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(new Date(at)) + " 任务异常" : "任务运行条件异常";
-            if (accountNumber > 0) {
+            if (accountNumber < 0) {
+                title += " · 原账号";
+            } else if (accountNumber > 0) {
                 // 旧版单目标界面只有一个输入框，两个处理对象分别是原账号和切换后的账号。
                 if (Config.legacySwitch(c)) {
                     title += accountNumber == 1 ? " · 原账号" : " · 目标账号";
@@ -125,7 +127,7 @@ public final class TaskAlerts {
                     .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true).build();
             // 应用级闹钟异常和无障碍异常可以同时存在，不能互相覆盖。
             String tag = id == 0 ? "condition:" + reason : "task:" + id + ":" + at;
-            manager.notify(accountNumber > 0 ? tag + ":" + accountNumber : tag, 102, notification);
+            manager.notify(accountNumber != 0 ? tag + ":" + accountNumber : tag, 102, notification);
             // 系统接受通知调用不代表用户已经看到通知。
             LogBuffer.i("STAGE=TASK_ALERT" + details + " notification=SUBMITTED");
         } catch (RuntimeException e) {
