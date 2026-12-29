@@ -21,7 +21,7 @@ public final class FeishuAccountManager {
 
     private enum Phase {
         READY, CLOSE_BEFORE_FIRST, OPEN_LIST, SELECT, CLOSE_FOR_ORIGINAL, TAPPING_ACCOUNT, WAIT_AFTER_TAP,
-        VERIFY, OPEN_FOR_RECHECK, READ_BACK, RESTORE_MATCHED, CLOSE_AFTER_VERIFY
+        WAIT_FOR_HOME, VERIFY, OPEN_FOR_RECHECK, READ_BACK, RESTORE_MATCHED, CLOSE_AFTER_VERIFY
     }
 
     private final WindowAccess windows;
@@ -128,7 +128,8 @@ public final class FeishuAccountManager {
     public AppNavigator.Result advance(AccessibilityNodeInfo root, boolean closeDrawer) {
         // 手势完成后由计划独立启动核验，不能因窗口仍是原账号而再次选行。
         if (waitingAfterAccountTap()) {
-            phase = Phase.VERIFY;
+            // 手势回调可能早于旧侧栏退场。此时只能观察，不能在旧列表翻页或向旧主页请求展开。
+            phase = Phase.WAIT_FOR_HOME;
         }
         if (phase == Phase.READY || phase == Phase.CLOSE_BEFORE_FIRST) {
             // 恢复时若曾经发送手势，只能打开侧栏核对，不能再次选择身份。
@@ -269,6 +270,10 @@ public final class FeishuAccountManager {
         // 动画中仅凭列表即可判定本次不能推进时，不再跨进程查资料区和头像。完全缺少列表时仍需识别页面。
         List<AccessibilityNodeInfo> lists = root.findAccessibilityNodeInfosByViewId(prefix + "tenant_list");
         boolean listVisible = lists.size() == 1 && lists.get(0).isVisibleToUser();
+        if (phase == Phase.WAIT_FOR_HOME && !lists.isEmpty()) {
+            drawerState = listVisible ? "LEAVING" : "HIDDEN";
+            return AppNavigator.Result.WAITING;
+        }
         boolean awaitingHide = phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_FOR_ORIGINAL
                 || phase == Phase.CLOSE_AFTER_VERIFY || phase == Phase.OPEN_FOR_RECHECK;
         boolean awaitingShow = phase == Phase.SELECT || phase == Phase.READ_BACK;
@@ -302,6 +307,15 @@ public final class FeishuAccountManager {
             drawerState = "CLOSED";
             if (run.phase() == TaskRun.Phase.SWITCH_SENT) {
                 closedSeen = true;
+            }
+            if (phase == Phase.WAIT_FOR_HOME) {
+                // 列表仅变为不可见时，旧头像仍可能接受点击。等新主页有可用底栏和头像再交给核验。
+                List<AccessibilityNodeInfo> bars = root.findAccessibilityNodeInfosByViewId(prefix + "main_tab_bottom_bar");
+                if (bars.size() != 1 || !bars.get(0).isVisibleToUser()) {
+                    return AppNavigator.Result.WAITING;
+                }
+                LogBuffer.i("STAGE=FEISHU_SWITCH_HOME id=" + run.id + " restoring=" + run.restoring());
+                phase = Phase.VERIFY;
             }
             if (run.restoring() && !verifyingOriginal && (phase == Phase.RESTORE_MATCHED || phase == Phase.CLOSE_AFTER_VERIFY)) {
                 phase = Phase.OPEN_FOR_RECHECK;

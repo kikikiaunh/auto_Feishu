@@ -918,8 +918,8 @@ final class FeishuAccountSwitch {
                 boolean clipped = missing >= 0 && !rowBounds.isEmpty();
                 return paged || scrollCount > 0 || clipped ? scroll(list, first, last, candidate, missing, "CANDIDATE_BOUNDS") : AppNavigator.Result.WAITING;
             }
-            if (!restoring) {
-                // 屏外选中行允许沿用已核实的跨页资料，是否可见也要连续一致。旧版空目标在比较通过后再固定名称。
+            if (!restoring || scrollCount > 0) {
+                // 滚动过的回切也要等位置稳定。屏外选中行允许沿用已核实的跨页资料，可见范围须连续一致。
                 Rect panelBounds = new Rect();
                 panel.getBoundsInScreen(panelBounds);
                 List<?> snapshot = Arrays.asList(list.getWindowId(), identity, current, selectedOnPage, count, first, last, readPrefix,

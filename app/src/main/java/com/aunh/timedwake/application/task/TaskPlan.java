@@ -146,7 +146,7 @@ final class TaskPlan {
             return -1;
         }
         if (!run.verifiedAccount() && !legacy) {
-            return remaining.size() == 1 && id.isEmpty() ? identities.indexOf(remaining.get(0)) + 1 : 0;
+            return !run.originalIdentityDigest().isEmpty() && remaining.size() == 1 && id.isEmpty() ? identities.indexOf(remaining.get(0)) + 1 : 0;
         }
         for (Config.FeishuIdentity item : remaining) {
             if (item.id.equals(id)) {
