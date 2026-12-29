@@ -66,7 +66,7 @@ final class FeishuAccountSwitch {
     private List<String> probeOrder;
     private int probeRank;
     private int probeLimit;
-    private int probeKnown;
+    private List<Integer> probeRows;
     private int probePrefix;
     boolean nextCandidate;
     String problem;
@@ -97,7 +97,7 @@ final class FeishuAccountSwitch {
 
     boolean saveSelection() {
         if (!legacy) {
-            return run.beforeProbe(probeGroup, probeOrder, probeRank, probeSource, probeLimit, probeKnown, probePrefix, initialGroup, initialOrder);
+            return run.beforeProbe(probeGroup, probeOrder, probeRank, probeSource, probeLimit, probeRows, names.length, probePrefix, initialGroup, initialOrder);
         }
         return run.phase() != TaskRun.Phase.SWITCH_SENT
                 && run.beforeSwitch(digest(targetAccount), targetAccount.equals(originalAccount), originalPosition, selectedPosition);
@@ -641,7 +641,12 @@ final class FeishuAccountSwitch {
             if (currentRank < 0) {
                 group = restoring ? targetAccount : digest(targetAccount);
             }
-            List<String> order = run.candidateOrder(group, eligible.size(), readPrefix);
+            // 延后修正只能依赖本次窗口中可见的选中行和个人资料，不能用分页缓存或待核验的手势推断当前身份。
+            String observedIdentity = null;
+            if (selecting && pending < 0 && selectedOnPage == current && visible.containsKey(current) && !profile.isEmpty() && !rowsChanged) {
+                observedIdentity = identity;
+            }
+            List<String> order = run.candidateOrder(group, eligible, count, readPrefix, currentRank, observedIdentity);
             boolean failureRestore = restoring && !run.switchFailure().isEmpty();
             if (failureRestore && !matched) {
                 // 回切已发送后只读回，不能在未命中时转入下一个同名候选。
@@ -828,7 +833,8 @@ final class FeishuAccountSwitch {
             probeSource = identity;
             originalPosition = current;
             probeOrder = order;
-            probeKnown = eligible.size();
+            // 只传递有序的同名候选行号，下一次选行必须重新检查实际控件。
+            probeRows = eligible;
             probePrefix = readPrefix;
             candidate = eligible.get(probeRank);
         }

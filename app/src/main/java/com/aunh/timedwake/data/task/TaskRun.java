@@ -12,6 +12,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** 每个任务保留最近一次执行。主线程串行写，敏感动作只有在核验标志落盘后才能发出。 */
@@ -34,6 +35,12 @@ public final class TaskRun {
     private String savedRecord;
     private boolean storageFailed;
     private Phase phase;
+    // 仅保留本轮普通换号前的同名候选行号和列表长度，不保存节点、坐标或账号明文。
+    private List<Integer> probeRows;
+    private int probeRowCount;
+    // 仅当身份已确认但无法定位时启用。重建 TaskRun 后不从持久化记录推断待复核动作。
+    private String deferredIdentity;
+    private int deferredRank;
 
     private TaskRun(Context c, long id, JSONObject data) throws JSONException {
         app = c.getApplicationContext();
@@ -135,6 +142,8 @@ public final class TaskRun {
 
     /** 业务结果与停留期限一次提交。零停留、取消、严重失败均不留下可恢复的停留。 */
     public boolean finish(Phase result, int stayMinutes) {
+        probeRows = null;
+        deferredIdentity = null;
         try {
             long legacy = record.optLong("until", 0);
             record.remove("until");
@@ -246,6 +255,9 @@ public final class TaskRun {
 
     /** 业务停止和待回切必须一起提交，断开重连时保留真实进度及执行期限，不能继续普通换号。 */
     public boolean beginFailureRestore(String reason) {
+        // 失败回切只能使用原有的已提交证据，不补推上一笔未定位的排序。
+        probeRows = null;
+        deferredIdentity = null;
         // 普通选行预登记写入失败时，窗口可能只报告动作被拒绝。存储错误仍优先终止。
         if (storageFailed) {
             return false;
@@ -270,10 +282,28 @@ public final class TaskRun {
     }
 
     /** prefix 为从顶部连续读到的行数，-1 表示全表，0 表示不能确定组内位置。旧记录按全表处理。 */
-    public List<String> candidateOrder(String group, int count, int prefix) {
+    public List<String> candidateOrder(String group, List<Integer> eligible, int rowCount, int prefix, int currentRank, String currentIdentity) {
+        int count = eligible.size();
         JSONArray saved = record.optJSONArray("order:" + group);
         int previous = record.optInt("orderPrefix:" + group, -1);
         boolean keep = saved != null && previous != 0 && prefix != 0;
+        // 上一次只确认了身份。下一次选行必须从新窗口看清同一身份，且同名组的位置和数量仍与手势前一致。
+        boolean reconcile = false;
+        if (deferredIdentity != null && (phase == Phase.LAUNCHING || phase == Phase.RESTORING)) {
+            boolean sameIdentity = group.equals(originalNameDigest()) && deferredIdentity.equals(currentIdentity);
+            boolean sameRows = rowCount == probeRowCount && eligible.equals(probeRows) && saved != null && saved.length() == count;
+            boolean knownMove = currentRank == 0 || currentRank == deferredRank;
+            reconcile = previous == 0 && prefix != 0 && sameIdentity && sameRows && knownMove && switchFailure().isEmpty();
+            if (reconcile) {
+                keep = true;
+            } else {
+                // 本次有效观察已与预登记不符，后续窗口不能重新启用这份提示。
+                deferredIdentity = null;
+                probeRows = null;
+                LogBuffer.i("STAGE=FEISHU_LIST_ORDER id=" + id + " phase=" + phase + " reason=DEFERRED_DISCARDED"
+                        + " currentRank=" + currentRank + " eligibleCount=" + count + " prefix=" + prefix);
+            }
+        }
         int size = count;
         if (keep && count < saved.length()) {
             // 本次只看到组首时保留历史尾部供手势读回更新。全表确认成员减少才作废旧位置。
@@ -288,6 +318,29 @@ public final class TaskRun {
         List<String> order = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
             order.add(keep && i < saved.length() ? saved.optString(i, "") : "");
+        }
+        if (reconcile) {
+            // 只按已登记的那一行修正顺序。已知身份冲突、原身份缺失或不唯一时，仍返回未知顺序。
+            String original = originalIdentityDigest();
+            int originalRank = order.indexOf(original);
+            String hint = order.get(deferredRank);
+            boolean uniqueOriginal = originalRank >= 0 && originalRank == order.lastIndexOf(original) && originalRank != deferredRank;
+            boolean compatible = hint.isEmpty() && !order.contains(currentIdentity);
+            if (hint.equals(currentIdentity)) {
+                compatible = order.indexOf(currentIdentity) == order.lastIndexOf(currentIdentity);
+            }
+            if (uniqueOriginal && compatible) {
+                order.remove(deferredRank);
+                order.add(currentRank, currentIdentity);
+                // 只修正本次返回的候选提示，真正选行时仍由 beforeProbe 连同手势一次提交。
+                LogBuffer.i("STAGE=FEISHU_LIST_ORDER id=" + id + " phase=" + phase + " reason=DEFERRED_APPLIED"
+                        + " currentRank=" + currentRank + " pendingRank=" + deferredRank + " eligibleCount=" + count + " prefix=" + prefix);
+            } else {
+                Collections.fill(order, "");
+                deferredIdentity = null;
+                probeRows = null;
+                LogBuffer.i("STAGE=FEISHU_LIST_ORDER id=" + id + " phase=" + phase + " reason=DEFERRED_CONFLICT currentRank=" + currentRank);
+            }
         }
         return order;
     }
@@ -321,7 +374,7 @@ public final class TaskRun {
     }
 
     /** 在发出手势前同时保存排序、来源、已读范围和发送阶段。重连不重置本次已用次数。 */
-    public boolean beforeProbe(String group, List<String> order, int rank, String source, int limit, int knownCount, int prefix,
+    public boolean beforeProbe(String group, List<String> order, int rank, String source, int limit, List<Integer> eligible, int rowCount, int prefix,
                                String initialGroup, List<String> initialOrder) {
         if ((phase != Phase.LAUNCHING && phase != Phase.RESTORING) || verifiedAccount()) {
             return false;
@@ -338,6 +391,7 @@ public final class TaskRun {
                 record.put("order:" + initialGroup, new JSONArray(initialOrder));
                 record.put("orderPrefix:" + initialGroup, prefix);
             }
+            int knownCount = eligible.size();
             List<String> sources = probeSources();
             if (prefix < 0) {
                 record.remove("probeKnown");
@@ -350,6 +404,13 @@ public final class TaskRun {
             record.put("probeGroup", group);
             record.put("probeSources", new JSONArray(sources)).put("probeRank", rank).put("probeLimit", limit);
             boolean saved = mark(restoring() ? Phase.RESTORE_SENT : Phase.SWITCH_SENT);
+            // 新动作替换上一笔依据。局部读表保留的历史尾部和跨组换号都不能用于延后修正。
+            deferredIdentity = null;
+            probeRows = null;
+            if (saved && phase == Phase.SWITCH_SENT && group.equals(originalNameDigest()) && prefix != 0 && knownCount == order.size()) {
+                probeRows = new ArrayList<>(eligible);
+                probeRowCount = rowCount;
+            }
             if (saved && capture) {
                 LogBuffer.i("STAGE=FEISHU_ORIGINAL_SAVED id=" + id + " phase=" + phase);
             }
@@ -425,7 +486,8 @@ public final class TaskRun {
                 return false;
             }
             // 试切命中时，排序、候选位置清理和正式身份必须同一次落盘。中断只会读到发送前后的完整阶段。
-            if (pendingRank() >= 0) {
+            int sentRank = pendingRank();
+            if (sentRank >= 0) {
                 if (phase != Phase.SWITCH_SENT || group == null || order == null) {
                     return false;
                 }
@@ -439,6 +501,14 @@ public final class TaskRun {
             // 已验证的配置 ID 和身份摘要一起提交，覆盖旧版本可能提前登记的候选 ID。
             record.put("accountId", matchedId).put("verifiedIdentity", identity);
             boolean saved = mark(Phase.ACCOUNT_CONFIRMED);
+            // 身份仍正常落盘，原顺序继续标记为不可用。只为本轮下一次选行保留待复核的已确认身份和手势序号。
+            deferredIdentity = null;
+            if (saved && prefix == 0 && sentRank >= 0 && probeRows != null && identity.equals(currentIdentity)) {
+                deferredIdentity = currentIdentity;
+                deferredRank = sentRank;
+            } else {
+                probeRows = null;
+            }
             if (saved && capture) {
                 LogBuffer.i("STAGE=FEISHU_ORIGINAL_SAVED id=" + id + " phase=" + phase);
             }
@@ -464,6 +534,8 @@ public final class TaskRun {
             record.put("accountResults", results);
             if ("FAILED".equals(outcome)) {
                 record.put("accountFailed", true);
+                deferredIdentity = null;
+                probeRows = null;
             }
             record.remove("accountId");
             record.remove("verifiedIdentity");
@@ -511,6 +583,8 @@ public final class TaskRun {
     }
 
     public void expire() {
+        deferredIdentity = null;
+        probeRows = null;
         if (matches() && !terminal()) {
             String restorePhase = restoring() ? phase.name() : null;
             String reason = failure(phase == Phase.WAITING ? "EXPIRED" : "TIMEOUT");
