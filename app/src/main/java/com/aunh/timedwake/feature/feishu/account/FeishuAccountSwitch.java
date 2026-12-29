@@ -931,19 +931,17 @@ final class FeishuAccountSwitch {
                 boolean clipped = missing >= 0 && !rowBounds.isEmpty();
                 return paged || scrollCount > 0 || clipped ? scroll(list, first, last, candidate, missing, "CANDIDATE_BOUNDS") : AppNavigator.Result.WAITING;
             }
-            if (!restoring || scrollCount > 0) {
-                // 滚动过的回切也要等位置稳定。屏外选中行允许沿用已核实的跨页资料，可见范围须连续一致。
-                Rect panelBounds = new Rect();
-                panel.getBoundsInScreen(panelBounds);
-                List<?> snapshot = Arrays.asList(list.getWindowId(), identity, current, selectedOnPage, count, first, last, readPrefix,
-                        candidate, legacy ? digest(selectedName) : probeGroup, eligible, probeOrder, listBounds, panelBounds, rowBounds);
-                if (!snapshot.equals(previousCandidate)) {
-                    candidateSnapshot = snapshot;
-                    LogBuffer.i("STAGE=FEISHU_CANDIDATE_CHECK id=" + run.id + " action=WAIT_FRAME");
-                    return AppNavigator.Result.WAITING;
-                }
-                LogBuffer.i("STAGE=FEISHU_CANDIDATE_CHECK id=" + run.id + " action=STABLE");
+            // 两种切换都复核位置，USB 遮挡可能使滚动计数归零。屏外选中行允许沿用已核实的跨页资料。
+            Rect panelBounds = new Rect();
+            panel.getBoundsInScreen(panelBounds);
+            List<?> snapshot = Arrays.asList(list.getWindowId(), identity, current, selectedOnPage, count, first, last, readPrefix,
+                    candidate, legacy ? digest(selectedName) : probeGroup, eligible, probeOrder, listBounds, panelBounds, rowBounds);
+            if (!snapshot.equals(previousCandidate)) {
+                candidateSnapshot = snapshot;
+                LogBuffer.i("STAGE=FEISHU_CANDIDATE_CHECK id=" + run.id + " action=WAIT_FRAME");
+                return AppNavigator.Result.WAITING;
             }
+            LogBuffer.i("STAGE=FEISHU_CANDIDATE_CHECK id=" + run.id + " action=STABLE");
             if (legacy) {
                 targetAccount = selectedName;
                 originalAccount = currentName;

@@ -458,7 +458,7 @@ final class TaskPlan {
                 AccessibilityNodeInfo root = windows.root(pkg);
                 if (root == null) {
                     // 窗口消失时作废选行或来源复核依据，不能用两个不同窗口共同证明候选已稳定。
-                    if ("VERIFY_ACCOUNT".equals(name)) {
+                    if ("VERIFY_ACCOUNT".equals(name) || "RESTORE_ACCOUNT".equals(name)) {
                         action.apply(null);
                     }
                     if ("SWITCH_READBACK".equals(name)) {

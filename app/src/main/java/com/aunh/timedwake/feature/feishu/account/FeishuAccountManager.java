@@ -128,6 +128,10 @@ public final class FeishuAccountManager {
     }
 
     public AppNavigator.Result advance(AccessibilityNodeInfo root, boolean closeDrawer) {
+        if (root == null && failed && gestureObscured) {
+            // 空窗口通知只撤销观察依据，不能消耗手势取消后应由下一个有效窗口完成的交接。
+            return AppNavigator.Result.WAITING;
+        }
         // 手势完成后由计划独立启动核验，不能因窗口仍是原账号而再次选行。
         if (waitingAfterAccountTap()) {
             // 手势回调可能早于旧侧栏退场。此时只能观察，不能在旧列表翻页或向旧主页请求展开。
@@ -317,7 +321,7 @@ public final class FeishuAccountManager {
                     return AppNavigator.Result.WAITING;
                 }
                 List<AccessibilityNodeInfo> bars = root.findAccessibilityNodeInfosByViewId(prefix + "main_tab_bottom_bar");
-                if (bars.size() != 1 || !bars.get(0).isVisibleToUser()) {
+                if (bars.size() != 1 || !bars.get(0).isVisibleToUser() || !avatars.get(0).isEnabled() || !avatars.get(0).isClickable()) {
                     return AppNavigator.Result.WAITING;
                 }
                 LogBuffer.i("STAGE=FEISHU_SWITCH_HOME id=" + run.id + " restoring=" + run.restoring());
