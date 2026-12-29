@@ -213,15 +213,20 @@ public final class TaskRun {
     }
 
     /** 只把已复核的起点放入首笔动作的待提交记录，由调用方一次提交。中途恢复不得改写起点。 */
-    private boolean rememberOriginal(String nameDigest, String identityDigest, List<String> order) throws JSONException {
+    private boolean rememberOriginal(String nameDigest, String identityDigest, List<String> order, int prefix) throws JSONException {
         if (phase != Phase.LAUNCHING || accountIndex() != 0 || record.has("originalNameDigest") || record.has("originalIdentityDigest")) {
             return false;
         }
-        if (nameDigest == null || identityDigest == null || order == null || !order.contains(identityDigest)) {
+        if (nameDigest == null || identityDigest == null || order == null) {
+            return false;
+        }
+        // 选中行上方有缺口时只确认身份。真正离开前再登记位置，不能把可见第一行当成组首。
+        if (prefix == 0 ? !order.isEmpty() : !order.contains(identityDigest)) {
             return false;
         }
         record.put("originalNameDigest", nameDigest).put("originalIdentityDigest", identityDigest);
         record.put("order:" + nameDigest, new JSONArray(order));
+        record.put("orderPrefix:" + nameDigest, prefix);
         return true;
     }
 
@@ -256,6 +261,7 @@ public final class TaskRun {
             record.remove("probeGroup");
             record.remove("probeSources");
             record.remove("probeLimit");
+            record.remove("probeKnown");
             record.remove("probeRank");
             return mark(Phase.RESTORING);
         } catch (JSONException e) {
@@ -263,12 +269,25 @@ public final class TaskRun {
         }
     }
 
-    /** 每个同名组在本轮内独立推断顺序。空串表示未知身份，候选数量改变时放弃旧位置。 */
-    public List<String> candidateOrder(String group, int count) {
+    /** prefix 为从顶部连续读到的行数，-1 表示全表，0 表示不能确定组内位置。旧记录按全表处理。 */
+    public List<String> candidateOrder(String group, int count, int prefix) {
         JSONArray saved = record.optJSONArray("order:" + group);
-        List<String> order = new ArrayList<>(count);
-        for (int i = 0; i < count; i++) {
-            order.add(saved != null && saved.length() == count ? saved.optString(i, "") : "");
+        int previous = record.optInt("orderPrefix:" + group, -1);
+        boolean keep = saved != null && previous != 0 && prefix != 0;
+        int size = count;
+        if (keep && count < saved.length()) {
+            // 本次只看到组首时保留历史尾部供手势读回更新。全表确认成员减少才作废旧位置。
+            keep = prefix > 0;
+            if (keep) {
+                size = saved.length();
+            }
+        } else if (keep && count > saved.length()) {
+            // 只有原来没读完、这次确实读得更远，才可在已知顺序之后补入未知项。
+            keep = previous > 0 && (prefix < 0 || prefix > previous);
+        }
+        List<String> order = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            order.add(keep && i < saved.length() ? saved.optString(i, "") : "");
         }
         return order;
     }
@@ -290,28 +309,44 @@ public final class TaskRun {
         return sources;
     }
 
-    public int probeLimit() {
-        return record.optInt("probeLimit", 0);
+    public int probeLimit(int knownCount) {
+        // 仅局部起步的试切可以扩大范围。按历史已知成员数的增量扩展，同一批行反复出现不增加机会。
+        int limit = record.optInt("probeLimit", 0);
+        int known = record.optInt("probeKnown", -1);
+        return known < 0 ? limit : limit + Math.max(0, knownCount - known);
     }
 
     public int pendingRank() {
         return record.optInt("probeRank", -1);
     }
 
-    /** 在发出手势前同时保存排序、来源和发送阶段。限额以第一次可尝试的候选数为准，重连不重置。 */
-    public boolean beforeProbe(String group, List<String> order, int rank, String source, int limit, String initialGroup, List<String> initialOrder) {
+    /** 在发出手势前同时保存排序、来源、已读范围和发送阶段。重连不重置本次已用次数。 */
+    public boolean beforeProbe(String group, List<String> order, int rank, String source, int limit, int knownCount, int prefix,
+                               String initialGroup, List<String> initialOrder) {
         if ((phase != Phase.LAUNCHING && phase != Phase.RESTORING) || verifiedAccount()) {
             return false;
         }
         try {
             // 首次试切可能跨同名组，原账号组的顺序独立于目标组。只有预登记提交成功才可触摸。
             boolean capture = originalIdentityDigest().isEmpty();
-            if (capture && !rememberOriginal(initialGroup, source, initialOrder)) {
+            if (capture && !rememberOriginal(initialGroup, source, initialOrder, prefix)) {
                 return false;
             }
+            // 首项直接命中时可能只记录了身份。跨组离开前补上原组的位置，同组则由下面的选行顺序统一写入。
+            boolean leavingOriginal = !capture && source.equals(originalIdentityDigest()) && !group.equals(initialGroup);
+            if (leavingOriginal && record.optInt("orderPrefix:" + initialGroup, -1) == 0) {
+                record.put("order:" + initialGroup, new JSONArray(initialOrder));
+                record.put("orderPrefix:" + initialGroup, prefix);
+            }
             List<String> sources = probeSources();
+            if (prefix < 0) {
+                record.remove("probeKnown");
+            } else if (sources.isEmpty() || record.has("probeKnown")) {
+                record.put("probeKnown", Math.max(knownCount, record.optInt("probeKnown", 0)));
+            }
             sources.add(source);
             record.put("order:" + group, new JSONArray(order));
+            record.put("orderPrefix:" + group, prefix);
             record.put("probeGroup", group);
             record.put("probeSources", new JSONArray(sources)).put("probeRank", rank).put("probeLimit", limit);
             boolean saved = mark(restoring() ? Phase.RESTORE_SENT : Phase.SWITCH_SENT);
@@ -326,12 +361,16 @@ public final class TaskRun {
     }
 
     /** 仅处理未命中的试切和独立回切。普通命中由 confirmAccount 连同身份一次写入。 */
-    public boolean finishProbe(String group, List<String> order, boolean matched) {
+    public boolean finishProbe(String group, List<String> order, int prefix, boolean matched) {
         if (phase != Phase.SWITCH_SENT && phase != Phase.RESTORE_SENT) {
             return false;
         }
         try {
-            record.put("order:" + group, new JSONArray(order));
+            // 选中行之前有缺口时不能推算移动后的排序。保留原表，标记不可用于再次选行。
+            if (prefix != 0) {
+                record.put("order:" + group, new JSONArray(order));
+            }
+            record.put("orderPrefix:" + group, prefix);
             record.remove("probeRank");
             if (matched) {
                 return mark(phase);
@@ -371,7 +410,7 @@ public final class TaskRun {
         }
     }
 
-    public boolean confirmAccount(String matchedId, String identity, String group, List<String> order, String currentIdentity) {
+    public boolean confirmAccount(String matchedId, String identity, String group, List<String> order, String currentIdentity, int prefix) {
         if (verifiedAccount()) {
             // 包括 PUNCH_SENT 和 PUNCH_DONE，恢复时必须同时命中原配置 ID 和原身份。
             return matchedId.equals(accountId()) && identity.equals(record.optString("verifiedIdentity")) && matches();
@@ -382,7 +421,7 @@ public final class TaskRun {
         try {
             // 当前账号直接命中时，完整起点和正式身份一起提交。配置未填显示名时，两种摘要的含义不同。
             boolean capture = originalIdentityDigest().isEmpty();
-            if (capture && !rememberOriginal(group, currentIdentity, order)) {
+            if (capture && !rememberOriginal(group, currentIdentity, order, prefix)) {
                 return false;
             }
             // 试切命中时，排序、候选位置清理和正式身份必须同一次落盘。中断只会读到发送前后的完整阶段。
@@ -390,7 +429,11 @@ public final class TaskRun {
                 if (phase != Phase.SWITCH_SENT || group == null || order == null) {
                     return false;
                 }
-                record.put("order:" + group, new JSONArray(order));
+                // 已确认身份仍可提交，但不能以窗口内的相对行号覆盖本轮同名顺序。
+                if (prefix != 0) {
+                    record.put("order:" + group, new JSONArray(order));
+                }
+                record.put("orderPrefix:" + group, prefix);
                 record.remove("probeRank");
             }
             // 已验证的配置 ID 和身份摘要一起提交，覆盖旧版本可能提前登记的候选 ID。
@@ -428,6 +471,7 @@ public final class TaskRun {
             record.remove("probeGroup");
             record.remove("probeSources");
             record.remove("probeLimit");
+            record.remove("probeKnown");
             record.remove("probeRank");
             // 末项和待回切状态同时落盘，即使此刻进程结束也不会重做末项考勤。
             return mark(last ? Phase.RESTORING : Phase.LAUNCHING);
