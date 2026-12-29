@@ -33,6 +33,8 @@ public final class FeishuAccountManager {
     private boolean failed;
     private boolean cancelled;
     private boolean gestureObscured;
+    // 飞书可在同一窗口重建主页。节点哈希只用于排除旧头像，不能代替选中行和个人资料。
+    private Integer sourceAvatar;
     private boolean verifyingOriginal;
     private boolean pageUnavailable;
     private Choreographer.FrameCallback selectionFrame;
@@ -309,7 +311,11 @@ public final class FeishuAccountManager {
                 closedSeen = true;
             }
             if (phase == Phase.WAIT_FOR_HOME) {
-                // 列表仅变为不可见时，旧头像仍可能接受点击。等新主页有可用底栏和头像再交给核验。
+                // 旧侧栏收起后旧主页仍能接受点击。只有原头像已被替换才请求展开，避免新主页覆盖这次请求。
+                if (sourceAvatar != null && sourceAvatar == avatars.get(0).hashCode()) {
+                    drawerState = "PREVIOUS_HOME";
+                    return AppNavigator.Result.WAITING;
+                }
                 List<AccessibilityNodeInfo> bars = root.findAccessibilityNodeInfosByViewId(prefix + "main_tab_bottom_bar");
                 if (bars.size() != 1 || !bars.get(0).isVisibleToUser()) {
                     return AppNavigator.Result.WAITING;
@@ -407,6 +413,7 @@ public final class FeishuAccountManager {
                     account.problem = "STORAGE";
                     return AppNavigator.Result.REJECTED;
                 }
+                sourceAvatar = avatars.size() == 1 ? avatars.get(0).hashCode() : null;
                 // 切换后飞书可能重排，即使侧栏没有关闭，也不能复用切换前的行或选中标记。
                 account.resetRows();
                 phase = Phase.TAPPING_ACCOUNT;

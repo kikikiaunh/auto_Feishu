@@ -913,6 +913,19 @@ final class FeishuAccountSwitch {
             // 按当前可见账号行的屏幕中心触摸，避免列表动画或裁剪期间点到相邻身份。
             Rect rowBounds = new Rect();
             row.getBoundsInScreen(rowBounds);
+            // 系统可能已把边缘行裁到列表内部，中心点仍会落在状态栏。用相邻行的实际高度识别这种裁切。
+            boolean topEdge = candidate == first && first > 0 && rowBounds.top == listBounds.top;
+            boolean bottomEdge = candidate == last && last < count - 1 && rowBounds.bottom == listBounds.bottom;
+            if (topEdge || bottomEdge) {
+                AccessibilityNodeInfo adjacent = visible.get(topEdge ? candidate + 1 : candidate - 1);
+                if (adjacent != null) {
+                    Rect adjacentBounds = new Rect();
+                    adjacent.getBoundsInScreen(adjacentBounds);
+                    if (rowBounds.height() < adjacentBounds.height()) {
+                        return scroll(list, first, last, candidate, missing, "CANDIDATE_CLIPPED");
+                    }
+                }
+            }
             if (rowBounds.isEmpty() || !listBounds.contains(rowBounds)) {
                 // 外层滚动区可能只露出行名。首次局部选行也要将这行移入可触摸范围。
                 boolean clipped = missing >= 0 && !rowBounds.isEmpty();
