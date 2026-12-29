@@ -25,7 +25,7 @@ final class FeishuAccountSwitch {
     private String targetAccount;
     private String originalAccount;
     private String originalProfile;
-    private int originalPosition;
+    int originalPosition = -1;
     private int selectedPosition;
 
     private final TaskRun run;
@@ -44,6 +44,13 @@ final class FeishuAccountSwitch {
     private boolean rowsChanged;
     // 顶部首次缺少选中标记时只保留窗口和可读范围，跨帧不持有控件或点击坐标。
     boolean recheckSelection;
+    // 只保留本次手势读回的窗口和行号。来源身份仍以轮次里最后一次预登记的摘要为准。
+    boolean recheckSource;
+    private int sourceWindow;
+    int sourceRow = -1;
+    int readbackRow = -1;
+    boolean profileReady;
+    boolean sourceCompared;
     private int selectionWindow;
     private int selectionCount;
     private int selectionLast;
@@ -98,6 +105,11 @@ final class FeishuAccountSwitch {
 
     void resetRows() {
         recheckSelection = false;
+        recheckSource = false;
+        sourceRow = -1;
+        readbackRow = -1;
+        profileReady = false;
+        sourceCompared = false;
         names = null;
         warnings = null;
         selectedProfile = null;
@@ -221,6 +233,17 @@ final class FeishuAccountSwitch {
         // 复核依据只交给紧接着的一次读表。后面的行表初始化也会调用 resetRows。
         boolean rechecking = recheckSelection;
         recheckSelection = false;
+        // 每份读数只传给下一次观察。行表可能在本次重新建立，不能因内部清表丢掉上帧的比较依据。
+        int previousSourceRow = sourceRow;
+        int previousSourceWindow = sourceWindow;
+        sourceRow = -1;
+        recheckSource = false;
+        readbackRow = -1;
+        profileReady = false;
+        sourceCompared = false;
+        if (!selecting && run.phase() == TaskRun.Phase.SWITCH_SENT) {
+            problem = null;
+        }
         String prefix = FeishuAccountManager.PACKAGE + ":id/";
         int visibleCount = list.getChildCount();
         if (visibleCount == 0) {
@@ -372,6 +395,11 @@ final class FeishuAccountSwitch {
         if (profiles.size() == 1 && profiles.get(0).isVisibleToUser() && profiles.get(0).getText() != null) {
             profile = profiles.get(0).getText().toString().trim();
         }
+        if (!selecting && run.phase() == TaskRun.Phase.SWITCH_SENT && selectedOnPage == current && visible.containsKey(current)) {
+            // 只记录本页直接看到的选中行，之前分页缓存的行不能作为本次来源复核证据。
+            readbackRow = current;
+            profileReady = !profile.isEmpty();
+        }
         if (warnings[current]) {
             LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=CURRENT_ACCOUNT_WARNING");
             return AppNavigator.Result.REJECTED;
@@ -466,7 +494,21 @@ final class FeishuAccountSwitch {
         // 普通试切或回切手势已经发出，仍读到来源身份时等资料刷新，不先为了缺失行发滚动。
         List<String> sources = run.probeSources();
         int pending = run.pendingRank();
-        if (!legacy && pending >= 0 && (selecting || sources.isEmpty() || identity.equals(sources.get(sources.size() - 1)))) {
+        if (!legacy && pending >= 0 && (selecting || sources.isEmpty())) {
+            return AppNavigator.Result.WAITING;
+        }
+        sourceCompared = !legacy && !restoring && pending >= 0 && readbackRow >= 0 && profileReady;
+        if (!legacy && pending >= 0 && identity.equals(sources.get(sources.size() - 1))) {
+            if (sourceCompared) {
+                // 仍是本次出发身份时跨帧重新取证。稳定后只等真实变化，不轮询、不重发手势，也不提前判失败。
+                sourceWindow = list.getWindowId();
+                sourceRow = current;
+                recheckSource = previousSourceWindow != sourceWindow || previousSourceRow != sourceRow;
+                if (!recheckSource) {
+                    problem = "SWITCH_SOURCE";
+                }
+                names = null;
+            }
             return AppNavigator.Result.WAITING;
         }
         // 失败回切不允许探索未知身份。普通回切可用本轮已有的原身份位置，仍须在手势后独立读回。
@@ -758,6 +800,7 @@ final class FeishuAccountSwitch {
             }
             probeGroup = group;
             probeSource = identity;
+            originalPosition = current;
             probeOrder = order;
             probeKnown = eligible.size();
             probePrefix = readPrefix;

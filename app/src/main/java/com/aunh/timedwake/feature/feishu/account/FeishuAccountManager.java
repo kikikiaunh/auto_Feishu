@@ -37,6 +37,12 @@ public final class FeishuAccountManager {
     private boolean verifyingOriginal;
     private boolean pageUnavailable;
     private Choreographer.FrameCallback selectionFrame;
+    // 一次换号对应一个管理器。只记录读回时实际看到的侧栏状态，不从手势回调推断侧栏已关闭。
+    private String drawerState;
+    private boolean readingSwitch;
+    private boolean closedSeen;
+    private String lastReadback;
+    private String readbackProblem;
 
     public FeishuAccountManager(WindowAccess windows, Handler handler, Runnable signal, boolean legacy, TaskRun run, List<Config.FeishuIdentity> remaining) {
         this.run = run;
@@ -73,6 +79,9 @@ public final class FeishuAccountManager {
         if (pageUnavailable) {
             return "PAGE";
         }
+        if (readbackProblem != null) {
+            return readbackProblem;
+        }
         return account == null ? null : account.problem;
     }
 
@@ -86,6 +95,8 @@ public final class FeishuAccountManager {
         if (account != null) {
             account.resetRows();
         }
+        lastReadback = null;
+        readbackProblem = null;
         // 遮挡期间收起侧栏的手势可能已完成也可能被取消，恢复后以新窗口为准，不再等待旧动画。
         if (phase == Phase.CLOSE_BEFORE_FIRST) {
             failed = false;
@@ -122,7 +133,71 @@ public final class FeishuAccountManager {
             boolean verifyOnly = run.phase() == TaskRun.Phase.SWITCH_SENT || run.phase() == TaskRun.Phase.RESTORE_SENT || run.verifiedAccount();
             phase = verifyOnly ? Phase.VERIFY : Phase.OPEN_LIST;
         }
-        return inspect(root, closeDrawer, false);
+        // 普通手势被 USB 打断时先完成选行步骤，不能把这次交接当成身份已确认。
+        if (failed || cancelled) {
+            return inspect(root, closeDrawer, false);
+        }
+        // 直接命中当前身份和回切不属于普通换号。真正发出过换号时，确认身份后的收起仍归本次读回。
+        if (run.phase() == TaskRun.Phase.SWITCH_SENT) {
+            readingSwitch = true;
+        }
+        if (!readingSwitch) {
+            return inspect(root, closeDrawer, false);
+        }
+        if (selectionFrame != null && root != null) {
+            return AppNavigator.Result.WAITING;
+        }
+        // 普通换号读回期间只允许检查侧栏及当前身份。没有活动窗口时作废旧的跨帧来源观察。
+        drawerState = "UNKNOWN";
+        AppNavigator.Result result = inspect(root, closeDrawer, false);
+        boolean inspected = "OPEN".equals(drawerState);
+        // 只撤销当前窗口的证据，不重置已经消耗的试切和滚动次数。
+        if (!inspected) {
+            account.sourceRow = -1;
+            account.readbackRow = -1;
+            account.profileReady = false;
+            account.sourceCompared = false;
+        }
+        String state;
+        if (result == AppNavigator.Result.REJECTED) {
+            state = "REJECTED";
+        } else if (result == AppNavigator.Result.COMPLETE) {
+            state = account.nextCandidate ? "OTHER_IDENTITY" : "CONFIRMED";
+        } else if (pageUnavailable || root == null) {
+            state = "SWITCH_WINDOW";
+        } else if (run.verifiedAccount()) {
+            state = "SWITCH_CLOSE";
+        } else if (!inspected) {
+            state = "SWITCH_DRAWER";
+        } else if (account.problem != null) {
+            state = account.problem;
+        } else if (account.recheckSource) {
+            state = "SOURCE_PENDING";
+        } else if (account.readbackRow < 0) {
+            state = "SWITCH_SELECTION";
+        } else if (!account.profileReady) {
+            state = "SWITCH_PROFILE";
+        } else {
+            state = "SWITCH_UNCONFIRMED";
+        }
+        // 不记录名称、摘要或坐标。选中行变化只作诊断，同一行也可能已被飞书替换为另一身份。
+        String moved = "UNKNOWN";
+        if (account.originalPosition >= 0 && account.readbackRow >= 0) {
+            moved = Boolean.toString(account.originalPosition != account.readbackRow);
+        }
+        String changed = account.sourceCompared ? Boolean.toString(account.sourceRow < 0) : "UNKNOWN";
+        String observation = " state=" + state + " drawer=" + drawerState + " closedSeen=" + closedSeen
+                + " selectedRow=" + account.readbackRow + " rowChanged=" + moved + " profileReady=" + account.profileReady + " identityChanged=" + changed;
+        if (!observation.equals(lastReadback)) {
+            LogBuffer.i("STAGE=FEISHU_SWITCH_READBACK id=" + run.id + observation);
+            lastReadback = observation;
+        }
+        // 等待依据只对本次读回有效。下一次读取和已有具体错误不沿用之前的推断。
+        readbackProblem = null;
+        if (result == AppNavigator.Result.WAITING) {
+            readbackProblem = "SOURCE_PENDING".equals(state) ? "SWITCH_UNCONFIRMED" : state;
+        }
+        return result;
     }
 
     /** 初次匹配并确认侧栏关闭后，重开侧栏独立复核。此步骤没有选择候选和派发切换手势的权限。 */
@@ -204,6 +279,7 @@ public final class FeishuAccountManager {
         }
         // 跳过的控件不能当作已隐藏。旧列表仍可见时也不能作为重新展开后的复核证据。
         if (movingList || listVisible != panelVisible) {
+            drawerState = "MOVING";
             return AppNavigator.Result.WAITING;
         }
 
@@ -218,6 +294,10 @@ public final class FeishuAccountManager {
                 return AppNavigator.Result.WAITING;
             }
             // 列表和资料区都已隐藏，且唯一头像可见。即使飞书自行收起，也只能进入重新展开复核的入口。
+            drawerState = "CLOSED";
+            if (run.phase() == TaskRun.Phase.SWITCH_SENT) {
+                closedSeen = true;
+            }
             if (run.restoring() && !verifyingOriginal && (phase == Phase.RESTORE_MATCHED || phase == Phase.CLOSE_AFTER_VERIFY)) {
                 phase = Phase.OPEN_FOR_RECHECK;
                 return AppNavigator.Result.COMPLETE;
@@ -263,6 +343,7 @@ public final class FeishuAccountManager {
         panel.getBoundsInScreen(panelBounds);
         // 侧栏平移动画期间只会露出部分内容，等待完整的列表和个人资料区。
         if (listBounds.isEmpty() || panelBounds.isEmpty() || listBounds.left != 0 || panelBounds.left < listBounds.right) {
+            drawerState = "MOVING";
             return AppNavigator.Result.WAITING;
         }
         if (phase == Phase.READY && !closeDrawer) {
@@ -277,12 +358,13 @@ public final class FeishuAccountManager {
         if (phase != Phase.READY && phase != Phase.RESTORE_MATCHED) {
             boolean selecting = phase == Phase.OPEN_LIST || phase == Phase.SELECT;
             Rect tapBounds = new Rect();
+            drawerState = "OPEN";
             AppNavigator.Result result = account.inspect(list, panel, listBounds, selecting, verifyingOriginal, tapBounds);
-            if (account.recheckSelection) {
-                // 选中行真在屏外时，静止页面可能没有后续事件。下一帧只唤醒原步骤，重新取窗口并沿用原截止时间。
+            if (account.recheckSelection || account.recheckSource) {
+                // 静止页面可能没有后续事件。首次缺标记或读到来源时，下一帧只唤醒原步骤重新取窗口，不续期。
                 selectionFrame = frameTimeNanos -> {
                     selectionFrame = null;
-                    if (!cancelled && account.recheckSelection) {
+                    if (!cancelled && (account.recheckSelection || account.recheckSource)) {
                         signal.run();
                     }
                 };

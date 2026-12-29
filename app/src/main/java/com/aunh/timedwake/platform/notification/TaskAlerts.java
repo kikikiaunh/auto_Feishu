@@ -69,6 +69,13 @@ public final class TaskAlerts {
             case "PUNCH_RANGE": message = "未能确认已进入打卡范围，请检查飞书定位状态。本轮未提交。"; break;
             case "PUNCH_SENT": message = "打卡结果未确认，请在飞书核实。本轮不会重复提交。"; break;
             case "SWITCH_SENT": message = "切换结果未确认，请在飞书核实当前身份。"; break;
+            case "SWITCH_WINDOW": message = "换号后无法核验飞书窗口，请检查当前页面是否被遮挡。"; break;
+            case "SWITCH_DRAWER": message = "换号后未能读取完整的飞书侧栏，请核对当前账号。"; break;
+            case "SWITCH_SELECTION": message = "换号后未能确认侧栏的选中账号，请核对当前身份。"; break;
+            case "SWITCH_PROFILE": message = "换号后未能读取选中账号的个人显示名，请核对当前身份。"; break;
+            case "SWITCH_SOURCE": message = "换号后复核仍为切换前的账号，本轮未重复点击。请核对飞书当前身份。"; break;
+            case "SWITCH_UNCONFIRMED": message = "换号后未能确认目标身份，本轮未重复点击。请核对飞书当前身份。"; break;
+            case "SWITCH_CLOSE": message = "已确认换号后的身份，但未能确认侧栏收起。请核对本轮执行结果。"; break;
             case "STORAGE": message = "无法保存或读取执行状态，已停止本轮操作。"; break;
             case "TASK_LIST": message = "任务列表读取失败，已保留原数据，请检查任务配置。"; break;
             case "ALARM": message = "无法登记闹钟，请检查「闹钟和提醒」权限。"; break;

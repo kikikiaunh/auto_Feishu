@@ -113,6 +113,10 @@ final class TaskPlan {
         if (listening == null) {
             return "TIMEOUT";
         }
+        // 未取得有效观察时只报告读回未确认，不把窗口等待误报为目标身份配置错误。
+        if ("SWITCH_READBACK".equals(listening.name())) {
+            return "SWITCH_UNCONFIRMED";
+        }
         if ("VERIFY_ORIGINAL".equals(listening.name())) {
             return "ORIGINAL_VERIFY";
         }
@@ -266,7 +270,12 @@ final class TaskPlan {
             }
             // 仅换号步骤遇到可重新核验的身份或列表问题时尝试恢复。尚未派发、已取消及打卡未决时不触发。
             boolean switchStep = verifying || "ACCOUNT_HOME".equals(owner.name());
-            boolean recoverable = "ACCOUNT_LIST".equals(result.reason) || "IDENTITY".equals(result.reason) || "PROBE_EXHAUSTED".equals(result.reason);
+            // 读回诊断细分后仍走原来的受限回切，不能清空业务失败或重新派发普通换号。
+            boolean readbackFailure = "SWITCH_READBACK".equals(owner.name()) && ("SWITCH_WINDOW".equals(result.reason)
+                    || "SWITCH_DRAWER".equals(result.reason) || "SWITCH_SELECTION".equals(result.reason)
+                    || "SWITCH_PROFILE".equals(result.reason) || "SWITCH_SOURCE".equals(result.reason)
+                    || "SWITCH_UNCONFIRMED".equals(result.reason) || "SWITCH_CLOSE".equals(result.reason));
+            boolean recoverable = readbackFailure || "ACCOUNT_LIST".equals(result.reason) || "IDENTITY".equals(result.reason) || "PROBE_EXHAUSTED".equals(result.reason);
             boolean switched = run.phase() == TaskRun.Phase.SWITCH_SENT || run.phase() == TaskRun.Phase.ACCOUNT_CONFIRMED
                     || (run.phase() == TaskRun.Phase.LAUNCHING && (run.accountIndex() > 0 || !run.probeSources().isEmpty()));
             if (switchStep && recoverable && switched && !run.originalNameDigest().isEmpty() && !run.originalIdentityDigest().isEmpty()) {
@@ -431,6 +440,13 @@ final class TaskPlan {
                 }
                 AccessibilityNodeInfo root = windows.root(pkg);
                 if (root == null) {
+                    // 暂无飞书窗口时撤销上一次来源复核依据，已识别的网络问题仍由原分支处理。
+                    if ("SWITCH_READBACK".equals(name)) {
+                        action.apply(null);
+                        if (!"NETWORK".equals(problem)) {
+                            problem = "SWITCH_WINDOW";
+                        }
+                    }
                     return;
                 }
                 seenWindow = true;
@@ -469,11 +485,11 @@ final class TaskPlan {
                     String accountProblem = accounts.problem();
                     if (result == AppNavigator.Result.WAITING && "PAGE".equals(accountProblem)) {
                         // 页面不可操作时本次只诊断。已复查过网络或没有匹配文案时仍等新窗口，保留原有超时归因。
-                        if (checkFirst) {
-                            return;
-                        }
-                        String status = FeishuStatus.problem(root);
+                        String status = checkFirst ? null : FeishuStatus.problem(root);
                         if (status == null) {
+                            if ("SWITCH_READBACK".equals(name)) {
+                                problem = "SWITCH_WINDOW";
+                            }
                             return;
                         }
                         problem = status;
