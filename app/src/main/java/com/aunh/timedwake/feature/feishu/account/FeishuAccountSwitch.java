@@ -124,23 +124,25 @@ final class FeishuAccountSwitch {
     }
 
     /** 只滚动账号列表或直接包裹它的飞书账号滚动区。可读行范围没有变化时不重复发送滚动动作。 */
-    private AppNavigator.Result scroll(AccessibilityNodeInfo list, int first, int last, int target) {
+    private AppNavigator.Result scroll(AccessibilityNodeInfo list, int first, int last, int target, int missing, String reason) {
         problem = "ACCOUNT_LIST";
         if (first == scrollFirst && last == scrollLast) {
             return AppNavigator.Result.WAITING;
         }
-        String range = " id=" + run.id + " phase=" + run.phase() + " first=" + first + " last=" + last + " target=" + target + " restoring=" + restoring;
+        // target 是本次要定位的行，missing 是首个未读行。失败日志保留原有 reason，另记触发滚动的原因。
+        String range = " id=" + run.id + " phase=" + run.phase() + " first=" + first + " last=" + last + " target=" + target + " restoring=" + restoring + " missing=" + missing;
+        String trigger = " scrollReason=" + reason;
         // 可读首尾之间的空缺只能等列表补齐。向任一方向翻页都可能把目标移出窗口。
         if (first < target && target < last) {
             names = null;
-            LogBuffer.i("STAGE=FEISHU_LIST_INVALID reason=ROWS_NOT_READY container=tenant_list action=NONE direction=NONE attempted=false accepted=false" + range);
+            LogBuffer.i("STAGE=FEISHU_LIST_INVALID reason=ROWS_NOT_READY container=tenant_list action=NONE direction=NONE attempted=false accepted=false" + range + trigger);
             return AppNavigator.Result.WAITING;
         }
         AccessibilityAction action = target <= first ? AccessibilityAction.ACTION_SCROLL_BACKWARD : AccessibilityAction.ACTION_SCROLL_FORWARD;
         String direction = action == AccessibilityAction.ACTION_SCROLL_BACKWARD ? "BACKWARD" : "FORWARD";
         // 从中间向上、再向下扫完整表、最后定位目标，每趟最多经过总行数个窗口。
         if (++scrollCount > 3L * names.length) {
-            LogBuffer.i("STAGE=FEISHU_LIST_STOP reason=SCROLL_LIMIT container=NONE action=NONE attempted=false accepted=false direction=" + direction + range);
+            LogBuffer.i("STAGE=FEISHU_LIST_STOP reason=SCROLL_LIMIT container=NONE action=NONE attempted=false accepted=false direction=" + direction + range + trigger);
             return AppNavigator.Result.REJECTED;
         }
         scrollFirst = first;
@@ -160,7 +162,7 @@ final class FeishuAccountSwitch {
                             scrollCount--;
                             names = null;
                             LogBuffer.i("STAGE=FEISHU_LIST_INVALID reason=WINDOW_CHANGED container=sv_tenant_list action=NONE"
-                                    + " attempted=false accepted=false direction=" + direction + range);
+                                    + " attempted=false accepted=false direction=" + direction + range + trigger);
                             return AppNavigator.Result.WAITING;
                         }
                         if (parent.isScrollable() && parent.getActionList().contains(action)) {
@@ -206,7 +208,7 @@ final class FeishuAccountSwitch {
             // 可滚动不表示当前方向可用，等新窗口更新后再读表，未派发不消耗动作预算。
             scrollCount--;
             names = null;
-            LogBuffer.i("STAGE=FEISHU_LIST_INVALID reason=ROWS_NOT_READY" + details);
+            LogBuffer.i("STAGE=FEISHU_LIST_INVALID reason=ROWS_NOT_READY" + details + trigger);
             return AppNavigator.Result.WAITING;
         }
         boolean changed = rowsChanged;
@@ -217,14 +219,14 @@ final class FeishuAccountSwitch {
         // 失效证据只用于这一次派发。保留已消耗的滚动次数和原截止时间，稳定窗口仍拒绝时立即失败。
         if (!accepted && (changed || stale)) {
             names = null;
-            LogBuffer.i("STAGE=FEISHU_LIST_INVALID reason=SCROLL_STALE" + details + " rowsChanged=" + changed + " stale=" + stale);
+            LogBuffer.i("STAGE=FEISHU_LIST_INVALID reason=SCROLL_STALE" + details + " rowsChanged=" + changed + " stale=" + stale + trigger);
             return AppNavigator.Result.WAITING;
         }
         if (!accepted) {
-            LogBuffer.i("STAGE=FEISHU_LIST_STOP reason=SCROLL_REJECTED" + details);
+            LogBuffer.i("STAGE=FEISHU_LIST_STOP reason=SCROLL_REJECTED" + details + trigger);
             return AppNavigator.Result.REJECTED;
         }
-        LogBuffer.i("STAGE=FEISHU_LIST_SCROLL" + details);
+        LogBuffer.i("STAGE=FEISHU_LIST_SCROLL" + details + " reason=" + reason);
         return AppNavigator.Result.WAITING;
     }
 
@@ -384,7 +386,8 @@ final class FeishuAccountSwitch {
         }
         if (current < 0) {
             if (missing >= 0) {
-                return scroll(list, first, last, selectedOnPage >= 0 ? selectedOnPage : missing);
+                String reason = selectedOnPage >= 0 ? "SELECTED_NAME_MISSING" : "SELECTION_MISSING";
+                return scroll(list, first, last, selectedOnPage >= 0 ? selectedOnPage : missing, missing, reason);
             }
             resetRows();
             return AppNavigator.Result.WAITING;
@@ -408,7 +411,7 @@ final class FeishuAccountSwitch {
             // 滚动时选中行可能不在当前页。先核对资料再定位候选，跨页资料发生变化时不得拼接两份列表。
             if (selectedProfile == null) {
                 if (selectedOnPage != current || !visible.containsKey(current)) {
-                    return scroll(list, first, last, current);
+                    return scroll(list, first, last, current, missing, "CURRENT_ROW_OFFSCREEN");
                 }
                 if (profile.isEmpty()) {
                     return AppNavigator.Result.WAITING;
@@ -448,11 +451,11 @@ final class FeishuAccountSwitch {
         if (capture) {
             // 旧单目标沿用完整读表规则。新列表首读及独立复核只要求选中行和个人资料同时可见。
             if (legacy && missing >= 0) {
-                return scroll(list, first, last, missing);
+                return scroll(list, first, last, missing, missing, "LEGACY_INITIAL_SCAN");
             }
             // 已在本次复核窗口看清起点后，允许继续翻页定位屏外目标。重排、遮挡和新窗口会清空 initialGroup。
             if (initialGroup == null && (selectedOnPage != current || !visible.containsKey(current))) {
-                return scroll(list, first, last, current);
+                return scroll(list, first, last, current, missing, "ORIGINAL_ROW_OFFSCREEN");
             }
             if (candidateIdentity == null) {
                 candidateIdentity = identity;
@@ -516,7 +519,11 @@ final class FeishuAccountSwitch {
             boolean originalMatched = restoring && currentGroup.equals(targetAccount) && identity.equals(run.originalIdentityDigest());
             boolean requireOrder = restoring && !originalMatched && (readPrefix == 0 || !run.switchFailure().isEmpty());
             if (requireOrder || (legacy && selecting)) {
-                return scroll(list, first, last, missing);
+                String reason = "LEGACY_SELECTION";
+                if (requireOrder) {
+                    reason = readPrefix == 0 ? "RESTORE_PREFIX_MISSING" : "FAILURE_RESTORE_SCAN";
+                }
+                return scroll(list, first, last, missing, missing, reason);
             }
         }
         if (!legacy && !restoring) {
@@ -577,7 +584,11 @@ final class FeishuAccountSwitch {
             // 仅填名称必须核实全表唯一。资料明确命中时无需组内位置，未命中时必须能安全确定候选的序号。
             boolean direct = expected != null && currentName.equals(expected.name) && !expected.profile.isEmpty() && profile.equals(expected.profile);
             if (missing >= 0 && (expected == null || expected.profile.isEmpty() || (!direct && readPrefix == 0))) {
-                return scroll(list, first, last, missing);
+                String reason = "TARGET_NOT_FOUND";
+                if (expected != null) {
+                    reason = expected.profile.isEmpty() ? "TARGET_NAME_UNIQUENESS" : "TARGET_PREFIX_MISSING";
+                }
+                return scroll(list, first, last, missing, missing, reason);
             }
             if (expected == null) {
                 problem = "PROBE_EXHAUSTED";
@@ -604,7 +615,7 @@ final class FeishuAccountSwitch {
         int candidate = -1;
         if (!legacy) {
             if (matchingRows == 0 && missing >= 0) {
-                return scroll(list, first, last, missing);
+                return scroll(list, first, last, missing, missing, "GROUP_NOT_FOUND");
             }
             if (matchingRows == 0 || (!restoring && matchingRows > 1 && expected.profile.isEmpty())) {
                 LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=IDENTITY_NOT_UNIQUE");
@@ -624,7 +635,7 @@ final class FeishuAccountSwitch {
             }
             boolean matched = currentRank >= 0 && (identity.equals(targetIdentity) || (!restoring && expected.profile.isEmpty()));
             if (matched && (selectedOnPage != current || !visible.containsKey(current))) {
-                return scroll(list, first, last, current);
+                return scroll(list, first, last, current, missing, "MATCHED_ROW_OFFSCREEN");
             }
             String group = currentGroup;
             if (currentRank < 0) {
@@ -686,7 +697,7 @@ final class FeishuAccountSwitch {
                 // 当前范围没有下一次试切机会时先查未读行，保留待回读手势及来源，不能提前报告已穷尽。
                 boolean exhausted = sources.size() >= run.probeLimit(eligible.size()) || candidates == 0;
                 if (!matched && missing >= 0 && exhausted) {
-                    return scroll(list, first, last, missing);
+                    return scroll(list, first, last, missing, missing, "READBACK_EXHAUSTED");
                 }
                 // 实测切换会让所选行前移。若回读位置、已知身份或名单与推断冲突，丢弃旧位置再按实况建立提示。
                 boolean consistent = pending < order.size() && (currentRank == 0 || currentRank == pending);
@@ -701,6 +712,10 @@ final class FeishuAccountSwitch {
                     Collections.fill(order, "");
                     order.set(currentRank, identity);
                 }
+                // 读回时只记录同名组内序号及本次是否清空排序，不输出身份内容或摘要。
+                LogBuffer.i("STAGE=FEISHU_LIST_ORDER id=" + run.id + " phase=" + run.phase() + " reason=READBACK"
+                        + " currentRank=" + currentRank + " pendingRank=" + pending + " orderCleared=" + !consistent
+                        + " eligibleCount=" + eligible.size() + " missing=" + missing);
                 // 命中普通目标时保留已发送证据，直到下面的 confirmAccount 连同身份和排序一起提交。
                 if ((!matched || restoring) && !run.finishProbe(group, order, readPrefix, matched)) {
                     problem = "STORAGE";
@@ -744,23 +759,34 @@ final class FeishuAccountSwitch {
             boolean revisiting = sources.contains(identity);
             if (sources.size() >= probeLimit || revisiting || candidates == 0) {
                 if (missing >= 0 && !revisiting) {
-                    return scroll(list, first, last, missing);
+                    return scroll(list, first, last, missing, missing, "CANDIDATES_EXHAUSTED");
                 }
                 problem = "PROBE_EXHAUSTED";
                 return AppNavigator.Result.REJECTED;
             }
+            // 仅标记本次选行是否发生排序冲突，不能把下一次查询不到原位置当成清空证据。
+            boolean orderCleared = false;
             if (currentRank >= 0) {
                 String guess = order.get(currentRank);
                 if ((!guess.isEmpty() && !guess.equals(identity)) || (order.contains(identity) && !guess.equals(identity))) {
                     Collections.fill(order, "");
+                    orderCleared = true;
                 }
                 order.set(currentRank, identity);
             }
             // 优先尝试已知的任一待办身份。没有可靠提示时才从组尾探索未知行。
             probeRank = restoring ? order.indexOf(targetIdentity) : -1;
+            if (restoring || orderCleared) {
+                // 普通选行尚未确定候选。仅在回切时记录原身份的位置提示，-1 表示未找到。
+                String decision = restoring ? " reason=RESTORE_LOOKUP probeRank=" + probeRank : " reason=SELECT_CONFLICT";
+                LogBuffer.i("STAGE=FEISHU_LIST_ORDER id=" + run.id + " phase=" + run.phase() + decision
+                        + " currentRank=" + currentRank + " pendingRank=" + pending + " orderCleared=" + orderCleared
+                        + " eligibleCount=" + eligible.size() + " missing=" + missing);
+            }
             // 历史尾部只用于保留顺序。没有在本次连续范围内确认原位置时，先补读，不能直接按旧行号触摸。
             if (restoring && missing >= 0 && (probeRank < 0 || probeRank >= eligible.size())) {
-                return scroll(list, first, last, missing);
+                String reason = probeRank < 0 ? "RESTORE_RANK_UNKNOWN" : "RESTORE_RANK_OUTSIDE_PREFIX";
+                return scroll(list, first, last, missing, missing, reason);
             }
             // 失败回切没有普通试切的探索权限。仅唯一、未冲突的原身份提示可用于选行，成功仍须独立复核。
             if (failureRestore && (probeRank < 0 || probeRank != order.lastIndexOf(targetIdentity))) {
@@ -792,7 +818,7 @@ final class FeishuAccountSwitch {
                 }
             }
             if (probeRank < 0 && missing >= 0) {
-                return scroll(list, first, last, missing);
+                return scroll(list, first, last, missing, missing, "NO_UNTRIED_CANDIDATE");
             }
             if (probeRank < 0 || probeRank == currentRank || sources.contains(order.get(probeRank))) {
                 problem = "PROBE_EXHAUSTED";
@@ -823,7 +849,7 @@ final class FeishuAccountSwitch {
             }
             AccessibilityNodeInfo row = visible.get(candidate);
             if (row == null && (paged || scrollCount > 0)) {
-                return scroll(list, first, last, candidate);
+                return scroll(list, first, last, candidate, missing, "CANDIDATE_OFFSCREEN");
             }
             if (row == null || !row.isClickable() || !row.isEnabled() || !row.isVisibleToUser()) {
                 return AppNavigator.Result.WAITING;
@@ -861,7 +887,7 @@ final class FeishuAccountSwitch {
             if (rowBounds.isEmpty() || !listBounds.contains(rowBounds)) {
                 // 外层滚动区可能只露出行名。首次局部选行也要将这行移入可触摸范围。
                 boolean clipped = missing >= 0 && !rowBounds.isEmpty();
-                return paged || scrollCount > 0 || clipped ? scroll(list, first, last, candidate) : AppNavigator.Result.WAITING;
+                return paged || scrollCount > 0 || clipped ? scroll(list, first, last, candidate, missing, "CANDIDATE_BOUNDS") : AppNavigator.Result.WAITING;
             }
             if (legacy) {
                 targetAccount = selectedName;
