@@ -2,6 +2,8 @@ package com.aunh.timedwake.platform.accessibility;
 
 import android.view.accessibility.AccessibilityNodeInfo;
 
+import com.aunh.timedwake.common.log.LogBuffer;
+
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -49,11 +51,22 @@ public final class AppNavigator {
                 return Result.WAITING;
             }
             AccessibilityNodeInfo entry = step.findEntry.apply(root);
-            if (entry == null || !entry.isVisibleToUser() || !entry.isEnabled() || !entry.isClickable()) {
+            if (entry == null) {
+                return Result.WAITING;
+            }
+            // 工作台刷新时应用入口可能随整组列表被替换。只能对仍属于本次窗口的可操作节点发出请求。
+            if (entry.getWindowId() != root.getWindowId() || !entry.refresh()) {
+                LogBuffer.i("STAGE=FEISHU_NAVIGATION_CHANGED step=" + index + " action=NONE");
+                return Result.WAITING;
+            }
+            if (!entry.isVisibleToUser() || !entry.isEnabled() || !entry.isClickable()) {
                 return Result.WAITING;
             }
             if (!entry.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-                return Result.REJECTED;
+                // 系统拒绝时区分入口已撤销和有效入口拒绝。只在页面变化后重新定位，不能重复已接受的点击。
+                boolean changed = !entry.refresh() || !entry.isVisibleToUser() || !entry.isEnabled() || !entry.isClickable();
+                LogBuffer.i("STAGE=FEISHU_NAVIGATION_REJECTED step=" + index + " changed=" + changed);
+                return changed ? Result.WAITING : Result.REJECTED;
             }
             clickSent = true;
             return Result.WAITING;
