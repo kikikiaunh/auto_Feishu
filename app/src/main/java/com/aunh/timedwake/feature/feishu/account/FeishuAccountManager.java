@@ -12,6 +12,7 @@ import com.aunh.timedwake.data.task.TaskRun;
 import com.aunh.timedwake.platform.accessibility.AppNavigator;
 import com.aunh.timedwake.platform.accessibility.WindowAccess;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -38,6 +39,11 @@ public final class FeishuAccountManager {
     private boolean verifyingOriginal;
     private boolean pageUnavailable;
     private Choreographer.FrameCallback selectionFrame;
+    // 只保存同一次收起的几何快照。下一帧核验与已派发手势的依据分开，不跨帧持有控件。
+    private List<?> closeSnapshot;
+    private List<?> sentClose;
+    private boolean closeInFlight;
+    private int closeAttempts;
     // 一次换号对应一个管理器。只记录读回时实际看到的侧栏状态，不从手势回调推断侧栏已关闭。
     private String drawerState;
     private boolean readingSwitch;
@@ -55,6 +61,8 @@ public final class FeishuAccountManager {
 
     public void cancel() {
         cancelled = true;
+        closeSnapshot = null;
+        sentClose = null;
         if (account != null) {
             account.candidateSnapshot = null;
         }
@@ -92,6 +100,10 @@ public final class FeishuAccountManager {
     /** USB 窗口可能打断侧栏动画或分页。只作废屏幕读取结果，保留本轮已提交的动作和身份依据。 */
     public void onUsbDialog() {
         // 遮挡前的首屏观察不能与解除遮挡后的窗口合并。恢复由原窗口事件重新驱动。
+        closeSnapshot = null;
+        sentClose = null;
+        closeInFlight = false;
+        closeAttempts = 0;
         if (selectionFrame != null) {
             Choreographer.getInstance().removeFrameCallback(selectionFrame);
             selectionFrame = null;
@@ -214,7 +226,7 @@ public final class FeishuAccountManager {
 
     /** 初次匹配并确认侧栏关闭后，重开侧栏独立复核。此步骤没有选择候选和派发切换手势的权限。 */
     public AppNavigator.Result verifyOriginalAccount(AccessibilityNodeInfo root) {
-        if (!verifyingOriginal) {
+        if (root != null && !verifyingOriginal) {
             if (phase != Phase.OPEN_FOR_RECHECK || !run.restoring() || account.nextCandidate) {
                 account.problem = "ORIGINAL_VERIFY";
                 return AppNavigator.Result.REJECTED;
@@ -228,6 +240,12 @@ public final class FeishuAccountManager {
 
     private AppNavigator.Result inspect(AccessibilityNodeInfo root, boolean closeDrawer, boolean pageReady) {
         pageUnavailable = false;
+        // 同帧通知不推进核验。空窗口、失焦和中途返回均不能保留上帧可直接使用的触摸依据。
+        if (selectionFrame != null && root != null) {
+            return AppNavigator.Result.WAITING;
+        }
+        List<?> previousClose = closeSnapshot;
+        closeSnapshot = null;
         if (failed && gestureObscured) {
             // 手势取消和焦点变化通知的顺序不固定。切换动作已预登记，只能读回，不再触摸账号行。
             failed = false;
@@ -241,8 +259,7 @@ public final class FeishuAccountManager {
         if (failed || cancelled) {
             return AppNavigator.Result.REJECTED;
         }
-        // 同一帧的多次窗口通知不能当成首屏已经稳定的依据。
-        if (root == null || selectionFrame != null || phase == Phase.TAPPING_ACCOUNT || phase == Phase.WAIT_AFTER_TAP) {
+        if (root == null || phase == Phase.TAPPING_ACCOUNT || phase == Phase.WAIT_AFTER_TAP) {
             return AppNavigator.Result.WAITING;
         }
         if (account != null) {
@@ -280,8 +297,9 @@ public final class FeishuAccountManager {
             drawerState = listVisible ? "LEAVING" : "HIDDEN";
             return AppNavigator.Result.WAITING;
         }
-        boolean awaitingHide = phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.CLOSE_FOR_ORIGINAL
-                || phase == Phase.CLOSE_AFTER_VERIFY || phase == Phase.OPEN_FOR_RECHECK;
+        // 收起时仍要区分完整展开和动画中，不能仅凭列表可见就把静止的侧栏一直判为动画。
+        boolean closing = phase == Phase.CLOSE_FOR_ORIGINAL || phase == Phase.CLOSE_AFTER_VERIFY;
+        boolean awaitingHide = phase == Phase.CLOSE_BEFORE_FIRST || phase == Phase.OPEN_FOR_RECHECK;
         boolean awaitingShow = phase == Phase.SELECT || phase == Phase.READ_BACK;
         boolean movingList = (awaitingHide && listVisible) || (awaitingShow && lists.size() == 1 && !listVisible);
         boolean readPanel = lists.size() <= 1 && !movingList;
@@ -296,6 +314,10 @@ public final class FeishuAccountManager {
         // 跳过的控件不能当作已隐藏。旧列表仍可见时也不能作为重新展开后的复核证据。
         if (movingList || listVisible != panelVisible) {
             drawerState = "MOVING";
+            if (closing && sentClose != null) {
+                LogBuffer.i("STAGE=FEISHU_DRAWER_CLOSE id=" + run.id + " phase=" + phase + " state=MOVING");
+                sentClose = null;
+            }
             return AppNavigator.Result.WAITING;
         }
 
@@ -311,6 +333,13 @@ public final class FeishuAccountManager {
             }
             // 列表和资料区都已隐藏，且唯一头像可见。即使飞书自行收起，也只能进入重新展开复核的入口。
             drawerState = "CLOSED";
+            if (closing) {
+                LogBuffer.i("STAGE=FEISHU_DRAWER_CLOSE id=" + run.id + " phase=" + phase + " state=HIDDEN attempts=" + closeAttempts
+                        + " recheck=" + verifyingOriginal);
+                closeInFlight = false;
+                closeAttempts = 0;
+                sentClose = null;
+            }
             if (run.phase() == TaskRun.Phase.SWITCH_SENT) {
                 closedSeen = true;
             }
@@ -349,6 +378,9 @@ public final class FeishuAccountManager {
                 account.resetRows();
                 // 点击请求被接受后仍要等侧栏展开，按实际选中行和个人资料核验身份。
                 boolean accepted = avatar.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                if (account != null && run.originalIdentityDigest().isEmpty()) {
+                    LogBuffer.i("STAGE=FEISHU_ORIGINAL_OPEN id=" + run.id + " recheck=" + account.closeForOriginal + " accepted=" + accepted);
+                }
                 if (!accepted) {
                     LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=AVATAR_CLICK_REJECTED");
                     return AppNavigator.Result.REJECTED;
@@ -373,6 +405,10 @@ public final class FeishuAccountManager {
         // 侧栏平移动画期间只会露出部分内容，等待完整的列表和个人资料区。
         if (listBounds.isEmpty() || panelBounds.isEmpty() || listBounds.left != 0 || panelBounds.left < listBounds.right) {
             drawerState = "MOVING";
+            if (closing && sentClose != null) {
+                LogBuffer.i("STAGE=FEISHU_DRAWER_CLOSE id=" + run.id + " phase=" + phase + " state=MOVING");
+                sentClose = null;
+            }
             return AppNavigator.Result.WAITING;
         }
         if (phase == Phase.READY && !closeDrawer) {
@@ -383,8 +419,8 @@ public final class FeishuAccountManager {
             pageUnavailable = true;
             return AppNavigator.Result.WAITING;
         }
-        // 首次匹配的下一步只按当前窗口计算收起位置，不再扫描账号行或触发试切。
-        if (phase != Phase.READY && phase != Phase.RESTORE_MATCHED) {
+        // 已匹配的身份只待确认侧栏隐藏，跨帧核验、手势回调和补收起都不能再读表、选行或提交。
+        if (!closing && phase != Phase.READY && phase != Phase.RESTORE_MATCHED) {
             boolean selecting = phase == Phase.OPEN_LIST || phase == Phase.SELECT;
             Rect tapBounds = new Rect();
             drawerState = "OPEN";
@@ -449,13 +485,69 @@ public final class FeishuAccountManager {
         if (avatarBounds.isEmpty() || !window.contains(x, y)) {
             return AppNavigator.Result.WAITING;
         }
-        phase = phase == Phase.READY ? Phase.CLOSE_BEFORE_FIRST : Phase.CLOSE_AFTER_VERIFY;
-        if (account != null && account.closeForOriginal) {
-            phase = Phase.CLOSE_FOR_ORIGINAL;
-        }
-        if (verifyingOriginal) {
-            // 独立复核仍要确认本次侧栏收起，才能把结果交给计划。
-            LogBuffer.i("STAGE=FEISHU_RESTORE_MATCHED recheck=true");
+        if (account == null) {
+            // 未开启换号的单账号入口沿用原有的关闭方式。
+            phase = Phase.CLOSE_BEFORE_FIRST;
+        } else {
+            if (!closing) {
+                phase = account.closeForOriginal ? Phase.CLOSE_FOR_ORIGINAL : Phase.CLOSE_AFTER_VERIFY;
+                LogBuffer.i("STAGE=FEISHU_DRAWER_CLOSE id=" + run.id + " phase=" + phase + " state=PREPARE recheck=" + verifyingOriginal);
+                if (verifyingOriginal) {
+                    LogBuffer.i("STAGE=FEISHU_RESTORE_MATCHED recheck=true");
+                }
+            }
+            if (closeInFlight) {
+                return AppNavigator.Result.WAITING;
+            }
+            List<?> snapshot = Arrays.asList(root.getWindowId(), phase, verifyingOriginal, window, listBounds, panelBounds, avatarBounds);
+            if (closeAttempts > 0) {
+                // 已有离场迹象、窗口切换或布局变化时只等隐藏，不能在动画中再次触摸下层页面。
+                if (sentClose == null || !sentClose.equals(snapshot)) {
+                    if (sentClose != null) {
+                        LogBuffer.i("STAGE=FEISHU_DRAWER_CLOSE id=" + run.id + " phase=" + phase + " state=MOVING");
+                        sentClose = null;
+                    }
+                    return AppNavigator.Result.WAITING;
+                }
+                if (closeAttempts >= 2) {
+                    return AppNavigator.Result.WAITING;
+                }
+            }
+            // 首次触摸和完成后的观察各自要求连续两帧相同，静止侧栏也能被下一帧唤醒。
+            if (!snapshot.equals(previousClose)) {
+                closeSnapshot = snapshot;
+                selectionFrame = frameTimeNanos -> {
+                    selectionFrame = null;
+                    if (!cancelled) {
+                        signal.run();
+                    }
+                };
+                Choreographer.getInstance().postFrameCallback(selectionFrame);
+                return AppNavigator.Result.WAITING;
+            }
+            // 两帧之间仍可能有迟到的动画。触摸前再次刷新资料区，避免在侧栏已隐藏时点击底层页面。
+            if (!panel.refresh() || !panel.isVisibleToUser()) {
+                return AppNavigator.Result.WAITING;
+            }
+            Rect latestPanel = new Rect();
+            panel.getBoundsInScreen(latestPanel);
+            if (!latestPanel.equals(panelBounds)) {
+                return AppNavigator.Result.WAITING;
+            }
+            // 只对当前仍获焦的同一飞书窗口派发遮罩触摸。
+            AccessibilityNodeInfo active = windows.root(PACKAGE);
+            if (active == null || active.getWindowId() != root.getWindowId()) {
+                pageUnavailable = true;
+                return AppNavigator.Result.WAITING;
+            }
+            if (closeAttempts == 1) {
+                LogBuffer.i("STAGE=FEISHU_DRAWER_CLOSE id=" + run.id + " phase=" + phase + " state=STILL_OPEN recheck=" + verifyingOriginal);
+            }
+            sentClose = snapshot;
+            closeInFlight = true;
+            closeAttempts++;
+            LogBuffer.i("STAGE=FEISHU_DRAWER_CLOSE id=" + run.id + " phase=" + phase + " state=STABLE attempt=" + closeAttempts
+                    + " recheck=" + verifyingOriginal);
         }
         dispatchTap(x, y);
         return AppNavigator.Result.WAITING;
@@ -470,6 +562,10 @@ public final class FeishuAccountManager {
                 return;
             }
             if (sent != Phase.TAPPING_ACCOUNT) {
+                if (closeInFlight) {
+                    closeInFlight = false;
+                    LogBuffer.i("STAGE=FEISHU_DRAWER_CLOSE id=" + run.id + " phase=" + sent + " state=GESTURE_DONE attempt=" + closeAttempts);
+                }
                 signal.run();
                 return;
             }
@@ -484,7 +580,7 @@ public final class FeishuAccountManager {
         }, () -> {
             if (!cancelled && phase == sent) {
                 failed = true;
-                LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=GESTURE_FAILED phase=" + phase);
+                LogBuffer.i("STAGE=FEISHU_SWITCH_STOP reason=GESTURE_FAILED phase=" + phase + " id=" + run.id + " closeAttempt=" + closeAttempts);
                 signal.run();
             }
         });

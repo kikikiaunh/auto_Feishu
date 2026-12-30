@@ -110,6 +110,12 @@ final class TaskPlan {
     }
 
     String timeoutReason() {
+        if (switching && listening != null) {
+            // 保留原有超时归因，补充超时时是否已有起始身份、业务身份以及最近一次可用的判断。
+            LogBuffer.i("STAGE=FEISHU_ACCOUNT_TIMEOUT id=" + run.id + " step=" + listening.name() + " phase=" + run.phase()
+                    + " originalSaved=" + !run.originalIdentityDigest().isEmpty() + " verified=" + run.verifiedAccount()
+                    + " problem=" + (problem == null ? "NONE" : problem));
+        }
         if (problem != null) {
             return problem;
         }
@@ -457,8 +463,9 @@ final class TaskPlan {
                 }
                 AccessibilityNodeInfo root = windows.root(pkg);
                 if (root == null) {
-                    // 窗口消失时作废选行或来源复核依据，不能用两个不同窗口共同证明候选已稳定。
-                    if ("VERIFY_ACCOUNT".equals(name) || "RESTORE_ACCOUNT".equals(name)) {
+                    // 临时失去窗口时作废候选和遮罩快照，重新获焦后必须重新取得连续两帧证据。
+                    if ("VERIFY_ACCOUNT".equals(name) || "RESTORE_ACCOUNT".equals(name) || "RESTORE_READBACK".equals(name)
+                            || "RESTORE_CLOSE".equals(name) || "VERIFY_ORIGINAL".equals(name)) {
                         action.apply(null);
                     }
                     if ("SWITCH_READBACK".equals(name)) {

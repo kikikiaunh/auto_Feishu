@@ -40,11 +40,12 @@ final class FeishuAccountSwitch {
     private int current = -1;
     private int scrollFirst = -1;
     private int scrollLast = -1;
+    private int scrollTarget = -1;
     private int scrollCount;
     private boolean rowsChanged;
     // 顶部首次缺少选中标记时只保留窗口和可读范围，跨帧不持有控件或点击坐标。
     boolean recheckSelection;
-    // 普通换号只比较相邻两次读表的候选依据，不持有控件，触摸始终使用最新一帧。
+    // 换号与回切只比较相邻两次读表的候选依据，不持有控件，触摸始终使用最新一帧。
     List<?> candidateSnapshot;
     // 只保留本次手势读回的窗口和行号。来源身份仍以轮次里最后一次预登记的摘要为准。
     boolean recheckSource;
@@ -122,16 +123,14 @@ final class FeishuAccountSwitch {
         current = -1;
         scrollFirst = -1;
         scrollLast = -1;
+        scrollTarget = -1;
         scrollCount = 0;
         rowsChanged = false;
     }
 
-    /** 只滚动账号列表或直接包裹它的飞书账号滚动区。可读行范围没有变化时不重复发送滚动动作。 */
+    /** 只滚动账号列表或其直接滚动区。对同一目标按请求方向核对新读到的行。 */
     private AppNavigator.Result scroll(AccessibilityNodeInfo list, int first, int last, int target, int missing, String reason) {
         problem = "ACCOUNT_LIST";
-        if (first == scrollFirst && last == scrollLast) {
-            return AppNavigator.Result.WAITING;
-        }
         // target 是本次要定位的行，missing 是首个未读行。失败日志保留原有 reason，另记触发滚动的原因。
         String range = " id=" + run.id + " phase=" + run.phase() + " first=" + first + " last=" + last + " target=" + target + " restoring=" + restoring + " missing=" + missing;
         String trigger = " scrollReason=" + reason;
@@ -141,15 +140,20 @@ final class FeishuAccountSwitch {
             LogBuffer.i("STAGE=FEISHU_LIST_INVALID reason=ROWS_NOT_READY container=tenant_list action=NONE direction=NONE attempted=false accepted=false" + range + trigger);
             return AppNavigator.Result.WAITING;
         }
-        AccessibilityAction action = target <= first ? AccessibilityAction.ACTION_SCROLL_BACKWARD : AccessibilityAction.ACTION_SCROLL_FORWARD;
+        // 动画中过渡帧可能只丢失另一端的名称。上翻要看到更小的首行，下翻要看到更大的末行。
+        boolean backward = target <= first;
+        if (target == scrollTarget && backward == (scrollTarget <= scrollFirst)) {
+            if (backward ? first >= scrollFirst : last <= scrollLast) {
+                return AppNavigator.Result.WAITING;
+            }
+        }
+        AccessibilityAction action = backward ? AccessibilityAction.ACTION_SCROLL_BACKWARD : AccessibilityAction.ACTION_SCROLL_FORWARD;
         String direction = action == AccessibilityAction.ACTION_SCROLL_BACKWARD ? "BACKWARD" : "FORWARD";
         // 从中间向上、再向下扫完整表、最后定位目标，每趟最多经过总行数个窗口。
         if (++scrollCount > 3L * names.length) {
             LogBuffer.i("STAGE=FEISHU_LIST_STOP reason=SCROLL_LIMIT container=NONE action=NONE attempted=false accepted=false direction=" + direction + range + trigger);
             return AppNavigator.Result.REJECTED;
         }
-        scrollFirst = first;
-        scrollLast = last;
         String method = direction;
         boolean usedParent = false;
         boolean accepted = false;
@@ -161,7 +165,7 @@ final class FeishuAccountSwitch {
                 while (parent != null) {
                     if ((FeishuAccountManager.PACKAGE + ":id/sv_tenant_list").equals(parent.getViewIdResourceName())) {
                         if (parent.getWindowId() != list.getWindowId() || !parent.isVisibleToUser()) {
-                            // 不能操作旧窗口，也不能保留尚未派发时的可读范围阻止下一次补读。
+                            // 窗口失效时作废本次读表，未发出的请求不消耗滚动预算。
                             scrollCount--;
                             names = null;
                             LogBuffer.i("STAGE=FEISHU_LIST_INVALID reason=WINDOW_CHANGED container=sv_tenant_list action=NONE"
@@ -229,6 +233,10 @@ final class FeishuAccountSwitch {
             LogBuffer.i("STAGE=FEISHU_LIST_STOP reason=SCROLL_REJECTED" + details + trigger);
             return AppNavigator.Result.REJECTED;
         }
+        // 仅以系统已经接受的请求为基准，目标或方向改变时可立即转向。
+        scrollFirst = first;
+        scrollLast = last;
+        scrollTarget = target;
         LogBuffer.i("STAGE=FEISHU_LIST_SCROLL" + details + " reason=" + reason);
         return AppNavigator.Result.WAITING;
     }
