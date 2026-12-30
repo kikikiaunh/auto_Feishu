@@ -810,7 +810,7 @@ final class FeishuAccountSwitch {
                 }
                 order.set(currentRank, identity);
             }
-            // 优先尝试已知的任一待办身份。没有可靠提示时才从组尾探索未知行。
+            // 优先尝试已知的任一待办身份，再决定未知候选的试切顺序。
             probeRank = restoring ? order.indexOf(targetIdentity) : -1;
             if (restoring || orderCleared) {
                 // 普通选行尚未确定候选。仅在回切时记录原身份的位置提示，-1 表示未找到。
@@ -844,6 +844,19 @@ final class FeishuAccountSwitch {
             // 名称唯一且未指定个人显示名时，配置摘要不带个人名，仍可使用唯一的非当前行。
             if (!restoring && matchingRows == 1 && expected.profile.isEmpty() && candidates == 1) {
                 probeRank = 0;
+            }
+            // 只有已完成的唯一一项是列表外原账号，剩余一项才代表单目标，避免影响多目标的最后一次换号。
+            boolean firstSingleTargetProbe = !restoring && probeRank < 0 && sources.isEmpty() && remaining.size() == 1
+                    && run.accountIndex() == 1 && run.accountDone(TaskRun.ORIGINAL_ACCOUNT_ID, null) && !run.accountFailed();
+            // 回切后上次目标可能紧随原账号。仅在同名组首位仍是原账号、两个未知候选均可用时优先试相邻行，身份仍须读回核验。
+            if (firstSingleTargetProbe && currentRank == 0 && run.originalIdentityDigest().equals(observedIdentity)
+                    && matchingRows == 3 && eligible.size() == 3 && order.size() == 3 && order.get(1).isEmpty() && order.get(2).isEmpty()) {
+                AccessibilityNodeInfo adjacent = visible.get(eligible.get(1));
+                AccessibilityNodeInfo lastCandidate = visible.get(eligible.get(2));
+                if (adjacent != null && adjacent.isEnabled() && adjacent.isClickable()
+                        && lastCandidate != null && lastCandidate.isEnabled() && lastCandidate.isClickable()) {
+                    probeRank = 1;
+                }
             }
             if (probeRank < 0) {
                 for (int i = eligible.size() - 1; i >= 0; i--) {
